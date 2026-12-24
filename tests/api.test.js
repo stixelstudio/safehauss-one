@@ -51,7 +51,8 @@ test('S01 wrong code denied, rate limited, no session without code', async () =>
   const noCsrf = await call('POST', '/api/host/bookings', {}, { cookie: H.cookie });
   assert.equal(noCsrf.status, 403);
   // no code in any public file
-  for (const f of fs.readdirSync(path.join(__dirname, '..', 'public'))) assert.ok(!fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8').includes(CODE));
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
+  for (const f of walk(path.join(__dirname, '..', 'public'))) assert.ok(!fs.readFileSync(f, 'utf8').includes(CODE), f);
 });
 
 let b01;

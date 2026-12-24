@@ -1,0 +1,192 @@
+[
+ {
+  "id": "S01-ui",
+  "ok": true,
+  "note": "wrong code shows inline error"
+ },
+ {
+  "id": "HOST-today",
+  "ok": true,
+  "note": "Today with Action Centre after code"
+ },
+ {
+  "id": "B01-ui",
+  "ok": true,
+  "note": "live summary RM600 + RM100 deposit = RM700"
+ },
+ {
+  "id": "B03-ui",
+  "ok": true,
+  "note": "Agoda shows RM0 + gate notice"
+ },
+ {
+  "id": "B01-ui-create",
+  "ok": true,
+  "note": "created with invoice; scripted fill+create 0.4s"
+ },
+ {
+  "id": "B05-ui",
+  "ok": true,
+  "note": "see conflict check below"
+ },
+ {
+  "id": "B05-ui-conflict",
+  "ok": true,
+  "note": "Room 1 vs Entire Home conflict shown inline"
+ },
+ {
+  "id": "HOST-detail",
+  "ok": true,
+  "note": "booking detail opens"
+ },
+ {
+  "id": "UX01-host-1440",
+  "ok": true,
+  "note": "host Today no horizontal scroll at 1440px"
+ },
+ {
+  "id": "UX01-host-1024",
+  "ok": true,
+  "note": "host Today no horizontal scroll at 1024px"
+ },
+ {
+  "id": "UX01-host-768",
+  "ok": true,
+  "note": "host Today no horizontal scroll at 768px"
+ },
+ {
+  "id": "UX01-host-390",
+  "ok": true,
+  "note": "host Today no horizontal scroll at 390px"
+ },
+ {
+  "id": "UX01-form-390",
+  "ok": true,
+  "note": "form fits 390"
+ },
+ {
+  "id": "UX01-host-375",
+  "ok": true,
+  "note": "host Today no horizontal scroll at 375px"
+ },
+ {
+  "id": "UX01-host-320",
+  "ok": true,
+  "note": "host Today no horizontal scroll at 320px"
+ },
+ {
+  "id": "UX01-guest-1440",
+  "ok": true,
+  "note": "guest no horizontal scroll at 1440px"
+ },
+ {
+  "id": "UX01-guest-1024",
+  "ok": true,
+  "note": "guest no horizontal scroll at 1024px"
+ },
+ {
+  "id": "UX01-guest-768",
+  "ok": true,
+  "note": "guest no horizontal scroll at 768px"
+ },
+ {
+  "id": "UX01-guest-390",
+  "ok": true,
+  "note": "guest no horizontal scroll at 390px"
+ },
+ {
+  "id": "G01",
+  "ok": true,
+  "note": "next action = arrival, no login"
+ },
+ {
+  "id": "B02-page",
+  "ok": true,
+  "note": "direct guest sees accommodation (direct is allowed)"
+ },
+ {
+  "id": "B04-kk",
+  "ok": true,
+  "note": "KK car → no vehicle questions"
+ },
+ {
+  "id": "B04-save",
+  "ok": true,
+  "note": "arrival saved, next action moved (0.1s)"
+ },
+ {
+  "id": "G02-ui",
+  "ok": true,
+  "note": "Entire Home shows both room tours"
+ },
+ {
+  "id": "G04-noautoplay",
+  "ok": true,
+  "note": "no video iframe until play pressed"
+ },
+ {
+  "id": "G04-lightbox",
+  "ok": true,
+  "note": "keyboard + swipe navigation (1 / 48 → 2 / 48 → 3 / 48)"
+ },
+ {
+  "id": "G04-close",
+  "ok": true,
+  "note": "Esc closes lightbox"
+ },
+ {
+  "id": "G01-bm",
+  "ok": true,
+  "note": "BM toggle works"
+ },
+ {
+  "id": "G06-kk-img",
+  "ok": true,
+  "note": "KK step photos load"
+ },
+ {
+  "id": "G04-play",
+  "ok": true,
+  "note": "video embeds only after explicit play"
+ },
+ {
+  "id": "UX01-guest-375",
+  "ok": true,
+  "note": "guest no horizontal scroll at 375px"
+ },
+ {
+  "id": "UX01-guest-320",
+  "ok": true,
+  "note": "guest no horizontal scroll at 320px"
+ },
+ {
+  "id": "B04-kj",
+  "ok": true,
+  "note": "Kajang car asks for plate"
+ },
+ {
+  "id": "G06-kj-img",
+  "ok": true,
+  "note": "Kajang quick-guide photos load"
+ },
+ {
+  "id": "G03-ui",
+  "ok": true,
+  "note": "Kajang gallery has no invented tour"
+ },
+ {
+  "id": "B07-ui",
+  "ok": true,
+  "note": "invalid link shows friendly message"
+ },
+ {
+  "id": "S03-csp",
+  "ok": true,
+  "note": "no CSP violations"
+ },
+ {
+  "id": "JS-errors",
+  "ok": true,
+  "note": "no console/page errors"
+ }
+]

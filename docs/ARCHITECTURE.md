@@ -64,6 +64,6 @@ GitHub Pages cannot run it (static only). Steps:
 |---|---|
 | P00 | ✅ Inventory, manifest and missing register |
 | P01 | ✅ Architecture, schema, API core, permissions, flowcharts, tests running |
-| P02 | 🟡 Backend done (booking, dual-key, link, blocks, calendar, arrival, gallery projection); UI next |
+| P02 | ✅ Host Today/Bookings/Calendar + one-form booking; guest portal + Gallery (see CHECKPOINT_P02) |
 | P03–P08 | ⏳ |
 | P09 | 🔒 Only with your explicit approval |

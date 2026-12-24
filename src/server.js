@@ -8,6 +8,7 @@ const { ensureSetup } = require('./setup');
 const auth = require('./auth');
 const B = require('./bookings');
 const G = require('./guest');
+const T = require('./today');
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
@@ -84,6 +85,10 @@ function createApp(cfgOver = {}) {
       hostSession(req, { mutate: false });
       return { units: db.prepare('SELECT u.id, u.name, u.max_guests, u.property_id, p.name property, p.checkin_time, p.checkout_time, p.deposit_default_sen FROM units u JOIN properties p ON p.id=u.property_id WHERE u.active=1 ORDER BY p.id, u.id').all(),
         policies: db.prepare('SELECT property_id, source, allow_offplatform, policy_verified_at FROM source_policies').all() };
+    }],
+    ['GET', /^\/api\/host\/today$/, async (req, res, m, url) => {
+      const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'booking.read');
+      return T.today(db, cfg, Object.fromEntries(url.searchParams));
     }],
     // ---- bookings ----
     ['GET', /^\/api\/host\/bookings$/, async (req, res, m, url) => {

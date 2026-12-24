@@ -31,11 +31,26 @@ function galleryFor(propertyId, unitId) {
 }
 
 // Non-sensitive property content safe for anyone holding the booking link.
+// Legacy content points at assets/guide/x.jpg; serve the copied web derivative that exists.
+function img(rel) {
+  if (typeof rel !== 'string' || !/^assets\/(guide|photos)\//.test(rel)) return rel;
+  const base = rel.replace(/\.jpg$/, '');
+  for (const cand of [base + '-1280.webp', rel]) if (fs.existsSync(path.join(ROOT, cand))) return '/' + cand;
+  return null;
+}
+function mapImgs(v) {
+  if (Array.isArray(v)) return v.map(mapImgs);
+  if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = (k === 'img' || k === 'ig') ? img(x) : mapImgs(x); return o; }
+  return v;
+}
 function contentFor(propertyId) {
+  return mapImgs(rawContent(propertyId));
+}
+function rawContent(propertyId) {
   const c = CONTENT[propertyId];
   const pick = (k) => c[k] === undefined ? null : c[k];
   return {
-    name: c.name, area: c.area, address: pick('address'), maps: c.maps, waze: c.waze,
+    name: c.name, area: c.area, hero: img(c.hero), highlights: pick('highlights'), checkIn: c.checkIn, checkOut: c.checkOut, address: pick('address'), maps: c.maps, waze: c.waze,
     checkinSummary: pick('checkinSummary'), quickSteps: pick('quickSteps'), checkinSteps: pick('checkinSteps'),
     ehailing: pick('ehailing'), ehailingSteps: pick('ehailingSteps'), parking: pick('parking'), visitorPassInfo: pick('visitorPassInfo'),
     homeGuide: pick('homeGuide'), homeTips: pick('homeTips'), aircond: pick('aircond'), facilities: pick('facilities'), facilityNote: pick('facilityNote'),
@@ -85,7 +100,8 @@ function saveArrival(db, cfg, tok, f) {
   if (b.status !== 'confirmed') throw bad('This booking is not active');
   const transport = f.transport;
   if (!['car', 'ehailing', 'other'].includes(transport)) throw bad('Choose how you are arriving');
-  const car = transport === 'car';
+  // Vehicle details only matter where the guardhouse needs them (Kajang visitor QR). KK: none asked.
+  const car = transport === 'car' && b.property_id === 'kajang2';
   const plate = car ? String(f.plate || '').toUpperCase().replace(/\s+/g, ' ').trim().slice(0, 15) : null;
   if (car && !plate) throw bad('Car plate number is needed for the guardhouse');
   const eta = f.eta === 'unsure' || !f.eta ? 'unsure' : (/^([01]\d|2[0-3]):[0-5]\d$/.test(f.eta) ? f.eta : null);
