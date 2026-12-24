@@ -32,11 +32,12 @@ function render(doc, issuer = {}) {
   }
   // issuer / recipient
   const iss = staging ? { name: 'SafeHauss (staging — issuer details not configured)', lines: ['Registration and address to be confirmed'] } : issuer;
-  pdf.fillColor(C.ink3).font('Helvetica-Bold').fontSize(8).text('FROM', 50, y).text(doc.audience === 'internal' ? 'BOOKING' : 'TO', 50 + W / 2, y);
+  pdf.fillColor(C.ink3).font('Helvetica-Bold').fontSize(8).text('FROM', 50, y).text(p.guest ? (doc.audience === 'internal' ? 'BOOKING' : 'TO') : (doc.doc_type === 'RV' ? 'RECEIVED FROM' : 'PAID TO'), 50 + W / 2, y);
   pdf.fillColor(C.ink).font('Helvetica-Bold').fontSize(10).text(iss.name, 50, y + 12, { width: W / 2 - 10 });
   pdf.font('Helvetica').fontSize(9).fillColor(C.ink2).text((iss.lines || []).join('\n'), { width: W / 2 - 10 });
-  pdf.font('Helvetica-Bold').fontSize(10).fillColor(C.ink).text(p.guest ? p.guest.name : '', 50 + W / 2, y + 12, { width: W / 2 });
-  pdf.font('Helvetica').fontSize(9).fillColor(C.ink2).text([p.guest && p.guest.phone, 'Booking ' + (p.booking_ref || '')].filter(Boolean).join('\n'), { width: W / 2 });
+  pdf.font('Helvetica-Bold').fontSize(10).fillColor(C.ink).text(p.guest ? p.guest.name : (p.to ? p.to.name : ''), 50 + W / 2, y + 12, { width: W / 2 });
+  pdf.font('Helvetica').fontSize(9).fillColor(C.ink2).text((p.guest ? [p.guest.phone, 'Booking ' + (p.booking_ref || '')]
+    : [p.title_note, p.property, p.period ? `Period ${fmtDate(p.period.from)} – ${fmtDate(p.period.to)}` : null]).filter(Boolean).join('\n'), { width: W / 2 });
   y += 62;
   // stay box
   if (p.stay) {
@@ -46,6 +47,12 @@ function render(doc, issuer = {}) {
     y += 54;
     pdf.fillColor(C.ink2).fontSize(9).text(`${p.unit} · ${p.stay.pax} guest${p.stay.pax > 1 ? 's' : ''}`, 60, y);
     y += 20;
+  }
+  if (p.formula) {
+    pdf.roundedRect(50, y, W, 40, 8).fill(C.sand50);
+    pdf.fillColor(C.ink3).font('Helvetica-Bold').fontSize(7.5).text('AGREEMENT & CALCULATION', 60, y + 8);
+    pdf.fillColor(C.ink).font('Helvetica').fontSize(9.5).text(`${p.agreement || ''} · ${p.formula}`, 60, y + 20, { width: W - 20 });
+    y += 50;
   }
   // lines
   const lines = p.lines || (p.allocations || []).map(a => ({ description: `${a.description} [${a.target}]`, amount_sen: a.amount_sen }));
@@ -60,7 +67,7 @@ function render(doc, issuer = {}) {
   }
   const total = p.total_sen ?? (p.payment && p.payment.transaction_amount_sen) ?? lines.reduce((s, l) => s + l.amount_sen, 0);
   y += 8;
-  const TOTAL = { INV: 'Total payable', RF: 'Total refunded', PV: 'Total paid out', DS: p.transfer ? 'Refunded to guest' : 'Refund due' };
+  const TOTAL = { INV: 'Total payable', RF: 'Total refunded', PV: 'Total paid out', OS: 'Settlement amount payable', HC: 'Commission payable', PC: 'Amount paid', CN: 'Total credited', DS: p.transfer ? 'Refunded to guest' : 'Refund due' };
   if (doc.doc_type === 'DS' && p.retained_sen != null) { pdf.font('Helvetica').fontSize(9.5).fillColor(C.ink2).text('Total retained (deductions)', 60, y).text(rm(p.retained_sen), 50, y, { width: W - 10, align: 'right' }); y += 18; pdf.fillColor(C.ink); }
   pdf.font('Helvetica-Bold').fontSize(11).text(TOTAL[doc.doc_type] || 'Total received', 60, y).text(rm(total), 50, y, { width: W - 10, align: 'right' });
   y += 20;

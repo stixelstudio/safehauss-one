@@ -99,3 +99,29 @@ Access release policy: arrival form + rules agreed, nothing owed, and from `prop
 | GET | `/api/hk/:token` · POST `/inspection` · `/task/:kind` | task link | No guest contact, bank or amounts; cannot deduct |
 
 Refund status: `awaiting_inspection → (decide) → awaiting_details | under_review (verify) | ready → transferred`, or `zero`, `failed`, `disputed`. Unit is "ready" only when inspection passed/reviewed AND cleaning AND laundry are done AND no active block.
+
+## P05 — Finance Centre (added 24 Dec 2026)
+
+All under `/api/host/finance`. Read = `finance.read` (host, admin, accountant). Write = `finance.write` (host, admin). Money is entered as RM strings, stored in sen.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/summary?from&to&property` | Cash in/out, net cash (not profit), deposit liability, guest outstanding, OTA expected/received/holds, payables, unreconciled count |
+| GET | `/meta` | Categories (money out / money in), agreement bases, payee kinds, properties |
+| GET | `/ledger?from&to&property` | Every bank movement with voucher, payee, booking, reconciled flag; `duplicates` = same amount/date/direction |
+| POST | `/reconcile` | `{ids, on}` tick lines seen on the bank statement |
+| POST | `/transactions/:id/reverse` | `{reason}` → opposite entry, documents void, CN for guest/payee docs; linked expense/settlement/payout re-opened. Idempotent. Refund reversal not supported |
+| GET/POST | `/payees` | `{kind, name, bank_name?, account?}` account encrypted, list shows `•••• last4` |
+| GET | `/payees/:id/reveal` | finance.write only; audited |
+| POST | `/agreements` · `/agreements/:id/end` | Owner: fixed monthly or % share; host: per completed booking, fixed monthly, or %. % base = gross / net of platform fees / net after operating costs. Overlap → 409. Optional signed copy |
+| GET/POST | `/payouts` | `{platform, payout_ref, lines:[{booking_id\|ref, gross, fee, adjust}]}` expected net = Σ(gross − fee + adj); duplicate ref or booking already in a payout → 409 |
+| POST | `/payouts/:id/receive` | `{amount, bank_ref, received_date}` → ONE bank-in transaction + RV; allocates to OTA receivable line by line; status expected/partial/received/unmatched |
+| POST | `/payouts/:id/resolve` | `{reason}` records the difference as an adjustment line → reconciled |
+| GET/POST | `/expenses` | `{category, description, amount, incurred_date, property_id \| split[], payee_id \| payee_name, file?, is_asset?, pay?}` → payable; possible duplicate → 409 `possible_duplicate` (resend with `confirm_duplicate`) |
+| POST | `/expenses/:id/pay` | `{method, bank_ref, paid_date, file?}` receipt required → bank-out + PV |
+| POST | `/expenses/:id/void` | `{reason}` only while unpaid |
+| POST | `/receipts` | Other money in (supplier refund, other) → RV |
+| GET | `/settlements` · POST `/settlements/preview` | Preview shows each booking (eligible or why excluded), totals, formula, amount |
+| POST | `/settlements` → `/:id/approve` → `/:id/pay` | Draft → approved → `{bank_ref, paid_date, proof?}` → bank-out + OS (owner) or HC (host) + PC to payee + PV internal. `/:id/void` before payment |
+| GET | `/report?from&to&property` · `/report.csv` | Management report (accountant to review); CSV needs `reports.export` and is audited |
+| GET | `/documents` · `/files/:id` | Document list; internal receipts / agreements |

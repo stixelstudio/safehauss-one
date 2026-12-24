@@ -1,7 +1,7 @@
 # Acceptance test register (masterlist §20)
 
 **Run:** `npm test` (real HTTP server + temp SQLite).
-**Last run:** 24 Dec 2026 — API **31/31 pass** (`npm test`: `api` + `payments` + `refunds`); browser **58/58 checks pass** (`tests/ui.e2e.js`, Chromium; `docs/screenshots/ui-results.json`).
+**Last run:** 24 Dec 2026 — API **38/38 pass** (`npm test`: `api` + `payments` + `refunds` + `finance`); browser **68/68 checks pass** (`tests/ui.e2e.js`, Chromium; `docs/screenshots/ui-results.json`).
 
 **Status values:**
 - **Pass** = automated test passes now.
@@ -42,9 +42,15 @@
 | R04 | **Pass** (API) | Deductions > held → 422, nothing saved |
 | R05 | **Pass** (API) | Changed recipient → re-verify; failed transfer → no docs, retry OK; dispute → re-decide (history kept) |
 | R06 | **Pass** (API) | 4 concurrent confirms → 1 transfer, 1 PV; overpayment returned with deposit; liability 0, credit 0 |
-| F01–F07 | Not Run | P05/P06 |
-| D01 | **Pass** | Unique `SH-XX-YYYY-0001` serials; guest downloads own INV/OR/DR only, never RV or another booking; samples in `docs/samples/` |
-| D02 | Partial | Void/credit-note flow in P05 |
+| F01 | **Pass** (API) | Airbnb gross 350 − fee 15 = net 335 → ONE bank-in RM335 + one RV; revenue counted once at gross, fee shown as cost; no fee cash-out row; guest sees nothing |
+| F02 | **Pass** (API) | Aggregated Agoda payout, partial credits allocated line by line; duplicate bank ref 409; short/over → held until a reason is written; lines then balance to the bank |
+| F03 | **Pass** (API+UI) | Owner (60% net of fees) and host (RM20 × eligible booking) separate payees/agreements; draft → approve → transfer; OS/HC + PC + PV each; unpaid OTA excluded with reason; overlapping settlement refused |
+| F04 | **Pass** (API+UI) | Cleaner, laundry, toiletries (split 2 properties), AC service: own category/property; receipt required before paid; PV only after paid; duplicate warning |
+| F05 | **Pass** (API+UI) | Bill unpaid → no PV; cash reimbursement → PV; void only before payment; supplier refund → RV |
+| F06 | Not Run | Stock OK/Low/Empty + shopping list → P06 |
+| F07 | **Pass** (API+UI) | Period report: cash in/out equals ledger; result = gross − fees + adj + retained − expenses − owner − host; CSV export (accountant can export, cannot write or reveal bank) |
+| D01 | **Pass** | Unique `SH-XX-YYYY-0001` serials incl. OS/HC/PC/CN; guest downloads own docs only, never RV/PV; payee docs show masked account; samples in `docs/samples/` |
+| D02 | **Pass** (API) | Wrong payment reversed: opposite entry, original docs void, credit note to guest, balance due again; once only (409), idempotent replay; same ref reusable after reversal |
 | S01 | **Pass** | Wrong code 401; 6th failure 429; CSRF required; host code not in any public file |
 | S02 | **Pass** | Guest has no host API; random token 404; accountant write/refund 403; guest token ≠ task token (both 404 cross-use) |
 | S03 | Partial | CSP, no-referrer, no-store and noindex headers tested; full asset scan in P07 |

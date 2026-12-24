@@ -275,6 +275,56 @@
   "note": "refund view fits at 768px"
  },
  {
+  "id": "F-ui-overview",
+  "ok": true,
+  "note": "overview: cash in/out, net cash (not profit), deposit liability"
+ },
+ {
+  "id": "F04-ui",
+  "ok": true,
+  "note": "expense with receipt, paid → PV: Saved · SH-PV-2026-0002"
+ },
+ {
+  "id": "F05-ui",
+  "ok": true,
+  "note": "bill saved as payable, split across properties, no PV"
+ },
+ {
+  "id": "F05-ui-receipt",
+  "ok": true,
+  "note": "cannot mark paid without the real receipt"
+ },
+ {
+  "id": "F03-ui-preview",
+  "ok": true,
+  "note": "settlement shows calculation before saving: AmountRM20.00"
+ },
+ {
+  "id": "F03-ui",
+  "ok": true,
+  "note": "host commission paid → HC + PC + PV: Paid · SH-HC-2026-0001, SH-PC-2026-0001, SH-PV-2026-0004"
+ },
+ {
+  "id": "F-ui-ledger",
+  "ok": true,
+  "note": "ledger lists each bank movement with reference"
+ },
+ {
+  "id": "F07-ui",
+  "ok": true,
+  "note": "report with accountant-review note"
+ },
+ {
+  "id": "UX01-finance-390",
+  "ok": true,
+  "note": "finance fits at 390px"
+ },
+ {
+  "id": "UX01-finance-320",
+  "ok": true,
+  "note": "finance fits at 320px"
+ },
+ {
   "id": "B07-ui",
   "ok": true,
   "note": "invalid link shows friendly message"

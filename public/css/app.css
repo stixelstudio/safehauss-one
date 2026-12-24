@@ -239,3 +239,17 @@ h2 > svg, h3 > svg { width: 1.15em; height: 1.15em; vertical-align: -.2em; margi
 .seg-sm span { min-height: 40px; padding: .3rem .7rem; font-size: .9rem; }
 .thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 .ded { padding: .75rem; }
+/* P05 finance */
+.row.wrap { flex-wrap: wrap; }
+.row.gap, .gap { gap: .5rem; }
+.fin-filter { margin-bottom: .75rem; align-items: flex-end; }
+.fin-filter .f { flex: 1 1 140px; }
+.kpi.neg b { color: var(--bad, #9b2c2c); }
+.ledger { padding: 0; }
+.ledger-row { display: flex; gap: .7rem; align-items: center; padding: .7rem .9rem; border-bottom: 1px solid var(--line); }
+.ledger-row:last-child { border-bottom: 0; }
+.ledger-row input[type=checkbox] { width: 22px; height: 22px; min-height: 0; flex: none; accent-color: var(--mocha-900); }
+.ledger-row .grow { min-width: 0; overflow-wrap: anywhere; }
+.mono.in { color: var(--ok, #2f6b3a); white-space: nowrap; }
+.mono.out { color: var(--ink); white-space: nowrap; }
+.kpi b.mono { font-size: 1.25rem; overflow-wrap: anywhere; }

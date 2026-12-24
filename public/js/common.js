@@ -2,7 +2,7 @@
 'use strict';
 const SH = window.SH = {};
 SH.esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-SH.rm = (sen) => 'RM' + (Number(sen || 0) / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+SH.rm = (sen) => (Number(sen || 0) < 0 ? '−' : '') + 'RM' + (Math.abs(Number(sen || 0)) / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 SH.d = (iso, opt = { day: 'numeric', month: 'short' }) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { ...opt, timeZone: 'UTC' });
 SH.t = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 SH.nights = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);

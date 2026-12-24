@@ -300,6 +300,74 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   for (const w of [320, 768]) { await g3.setViewportSize({ width: w, height: 800 }); check('UX01-refund-' + w, await noHScroll(g3), `refund view fits at ${w}px`); }
   await g3.close(); await hp.close();
 
+  // ---- P05: Finance Centre ----
+  const fp = await newPage(1440, 1000);
+  await fp.context().addCookies(cookies);
+  await fp.goto(BASE + '/host#finance'); await fp.waitForSelector('#fv .kpis');
+  const ov = await fp.textContent('#fv');
+  check('F-ui-overview', /Net cash movement/.test(ov) && /not profit/.test(ov) && /Deposits held/.test(ov), 'overview: cash in/out, net cash (not profit), deposit liability');
+  // money out with receipt, paid now → PV
+  await fp.click('#fv [data-fa=expense]'); await fp.waitForSelector('#fxf');
+  await fp.selectOption('#fxf [name=category]', 'laundry');
+  await fp.fill('#fxf [name=description]', 'Demo laundry — bedsheets + towels');
+  await fp.fill('#fxf [name=amount]', '35');
+  await fp.fill('#fxf [name=payee_name]', 'Demo Laundry');
+  await fp.setInputFiles('#fxf [name=file]', await mk('DEMO LAUNDRY RECEIPT', 360, 480));
+  await fp.fill('#fxf [name=bank_ref]', 'E2E-EXP-1');
+  await fp.screenshot({ path: `${SHOTS}/host-expense-1440.png` });
+  await fp.click('#fxf [type=submit]'); await fp.waitForSelector('.toast');
+  check('F04-ui', /SH-PV-/.test(await fp.textContent('.toast')), 'expense with receipt, paid → PV: ' + await fp.textContent('.toast'));
+  // bill without paying → no PV
+  await fp.click('[data-ft=expenses]'); await fp.waitForSelector('#fv [data-fa=expense]');
+  await fp.click('#fv [data-fa=expense]'); await fp.waitForSelector('#fxf');
+  await fp.selectOption('#fxf [name=category]', 'maintenance');
+  await fp.fill('#fxf [name=description]', 'Demo aircond service (bill)'); await fp.fill('#fxf [name=amount]', '160');
+  await fp.selectOption('#fxf [name=property_id]', 'split');
+  await fp.fill('#fxf [name=split_kajang2]', '80'); await fp.fill('#fxf [name=split_suterabay]', '80');
+  await fp.uncheck('#fxf [name=paid_now]');
+  await fp.click('#fxf [type=submit]'); await fp.waitForSelector('#fxf', { state: 'detached' });
+  await fp.waitForSelector('#fv [data-epay]');
+  const ex = await fp.textContent('#fv');
+  check('F05-ui', /To pay/.test(ex) && /No receipt/.test(ex) && /Kajang 2 RM80\.00 \+ Sutera Bay KK RM80\.00/.test(ex), 'bill saved as payable, split across properties, no PV');
+  await fp.click('#fv [data-epay]'); await fp.waitForSelector('#fxf');
+  await fp.fill('#fxf [name=bank_ref]', 'E2E-EXP-2');
+  await fp.click('#fxf [type=submit]'); await fp.waitForSelector('#fxe:not(.hidden)');
+  check('F05-ui-receipt', /receipt/i.test(await fp.textContent('#fxe')), 'cannot mark paid without the real receipt');
+  await fp.setInputFiles('#fxf [name=file]', await mk('DEMO AIRCOND INVOICE', 360, 480));
+  await fp.click('#fxf [type=submit]'); await fp.waitForSelector('#fxf', { state: 'detached' });
+  await fp.screenshot({ path: `${SHOTS}/host-expenses-1440.png`, fullPage: true });
+  // payees + agreement + settlement
+  await fp.click('[data-ft=settle]'); await fp.waitForSelector('#fv [data-fa=payee]');
+  await fp.click('#fv [data-fa=payee]'); await fp.waitForSelector('#fxf');
+  await fp.selectOption('#fxf [name=kind]', 'host'); await fp.fill('#fxf [name=name]', 'Demo Co-host'); await fp.fill('#fxf [name=account]', '7009876543');
+  await fp.click('#fxf [type=submit]'); await fp.waitForSelector('#fxf', { state: 'detached' });
+  await fp.waitForSelector('#fv [data-fa=agreement]'); await fp.click('#fv [data-fa=agreement]'); await fp.waitForSelector('#fxf');
+  await fp.selectOption('#fxf [name=basis]', 'host_per_booking'); await fp.fill('#fxf [name=amount]', '20'); await fp.fill('#fxf [name=effective_from]', '2026-01-01');
+  await fp.click('#fxf [type=submit]'); await fp.waitForSelector('#fxf', { state: 'detached' });
+  await fp.waitForSelector('#fv [data-fa=settle]'); await fp.click('#fv [data-fa=settle]'); await fp.waitForSelector('#fxf');
+  const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  const plus = (n) => new Date(Date.parse(today) + n * 86400e3).toISOString().slice(0, 10);
+  await fp.fill('#fxf [name=period_from]', '2026-01-01'); await fp.fill('#fxf [name=period_to]', plus(3)); // Demo Aina checked out (stay ends day+2)
+  await fp.click('#spv'); await fp.waitForSelector('#spr .money-line.total');
+  check('F03-ui-preview', /RM20\.00 × [1-9]/.test(await fp.textContent('#spr')) && !/RM0\.00$/.test(await fp.textContent('#spr .money-line.total')), 'settlement shows calculation before saving: ' + (await fp.textContent('#spr .money-line.total')));
+  await fp.screenshot({ path: `${SHOTS}/host-settlement-1440.png` });
+  await fp.click('#fxf [type=submit]'); await fp.waitForSelector('#fxf', { state: 'detached' });
+  await fp.waitForSelector('#fv [data-sapp]'); await fp.click('#fv [data-sapp]'); await fp.waitForSelector('#fv [data-spay]');
+  await fp.click('#fv [data-spay]'); await fp.waitForSelector('#fxf');
+  await fp.fill('#fxf [name=bank_ref]', 'E2E-HC-1'); await fp.click('#fxf [type=submit]'); await fp.waitForSelector('.toast');
+  const st = await fp.textContent('.toast');
+  check('F03-ui', /SH-HC-/.test(st) && /SH-PC-/.test(st) && /SH-PV-/.test(st), 'host commission paid → HC + PC + PV: ' + st);
+  // ledger + report
+  await fp.click('[data-ft=ledger]'); await fp.waitForSelector('#fv .ledger');
+  const lg = await fp.textContent('#fv');
+  check('F-ui-ledger', /E2E-EXP-1/.test(lg) && /E2E-HC-1/.test(lg), 'ledger lists each bank movement with reference');
+  await fp.click('[data-ft=overview]'); await fp.waitForSelector('#rpt'); await fp.click('#rpt'); await fp.waitForSelector('#rptv .money-line.total');
+  check('F07-ui', /Result before tax/.test(await fp.textContent('#rptv')) && /accountant/i.test(await fp.textContent('#rptv')), 'report with accountant-review note');
+  await fp.screenshot({ path: `${SHOTS}/host-finance-1440.png`, fullPage: true });
+  for (const w of [390, 320]) { await fp.setViewportSize({ width: w, height: 844 }); check('UX01-finance-' + w, await noHScroll(fp), `finance fits at ${w}px`); }
+  await fp.setViewportSize({ width: 390, height: 844 }); await fp.screenshot({ path: `${SHOTS}/host-finance-390.png`, fullPage: true });
+  await fp.close();
+
   // revoked / bad link page
   const bad = await newPage(375);
   await bad.goto(BASE + '/g/' + 'A'.repeat(43)); await bad.waitForSelector('h1');

@@ -67,5 +67,6 @@ GitHub Pages cannot run it (static only). Steps:
 | P02 | ✅ Host Today/Bookings/Calendar + one-form booking; guest portal + Gallery (see CHECKPOINT_P02) |
 | P03 | ✅ | Payment Centre, OR/DR/RV PDFs, access release, Visitor QR (CHECKPOINT_P03) |
 | P04 | ✅ | Checkout, housekeeping link, inspection, deductions, refund RF/DS/PV (CHECKPOINT_P04) |
-| P05–P08 | ⏳ |
+| P05 | ✅ | Finance Centre: payouts, money out, owner/host settlements, reversal + CN, ledger, report (CHECKPOINT_P05) |
+| P06–P08 | ⏳ |
 | P09 | 🔒 Only with your explicit approval |

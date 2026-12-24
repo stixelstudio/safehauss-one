@@ -47,6 +47,23 @@ const MIGRATIONS = [
        CREATE INDEX IF NOT EXISTS proofs_booking ON payment_proofs(booking_id, status);
        CREATE INDEX IF NOT EXISTS alloc_booking ON allocations(booking_id);
        CREATE INDEX IF NOT EXISTS alloc_charge ON allocations(charge_id);`],
+  [3, `ALTER TABLE transactions ADD COLUMN link_kind TEXT;
+       ALTER TABLE transactions ADD COLUMN link_id TEXT;
+       ALTER TABLE transactions ADD COLUMN reconciled_at TEXT;
+       ALTER TABLE transactions ADD COLUMN reconciled_by TEXT;
+       ALTER TABLE payees ADD COLUMN bank_last4 TEXT;
+       ALTER TABLE payees ADD COLUMN archived_at TEXT;
+       ALTER TABLE expenses ADD COLUMN note TEXT;
+       ALTER TABLE expenses ADD COLUMN void_reason TEXT;
+       ALTER TABLE ota_payouts ADD COLUMN hold_reason TEXT;
+       ALTER TABLE ota_payouts ADD COLUMN resolved_note TEXT;
+       ALTER TABLE settlements ADD COLUMN property_id TEXT;
+       ALTER TABLE settlements ADD COLUMN agreement_id TEXT;
+       ALTER TABLE settlements ADD COLUMN approved_by TEXT;
+       CREATE TABLE expense_splits (expense_id TEXT NOT NULL REFERENCES expenses(id), property_id TEXT NOT NULL, amount_sen INTEGER NOT NULL CHECK (amount_sen > 0), PRIMARY KEY (expense_id, property_id));
+       CREATE INDEX IF NOT EXISTS txn_link ON transactions(link_kind, link_id);
+       CREATE INDEX IF NOT EXISTS txn_date ON transactions(txn_date);
+       CREATE INDEX IF NOT EXISTS payout_lines_booking ON ota_payout_lines(booking_id);`],
 ];
 function migrate(db) {
   const cur = Number(db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v);
@@ -59,6 +76,11 @@ function migrate(db) {
 }
 // Serialised write transaction (BEGIN IMMEDIATE takes the write lock up front).
 function tx(db, fn) {
+  if (db.__txDepth) return fn(); // nested call joins the outer transaction
+  db.__txDepth = 1;
+  try { return tx0(db, fn); } finally { db.__txDepth = 0; }
+}
+function tx0(db, fn) {
   db.exec('BEGIN IMMEDIATE');
   try { const r = fn(); db.exec('COMMIT'); return r; }
   catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; }

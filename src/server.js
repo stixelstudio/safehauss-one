@@ -15,6 +15,7 @@ const F = require('./files');
 const PDF = require('./pdf');
 const R = require('./refunds');
 const HK = require('./housekeeping');
+const FN = require('./finance');
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
@@ -64,6 +65,7 @@ function createApp(cfgOver = {}) {
     return s;
   }
   // Idempotency for host POSTs: same key → same response, no double effect.
+  const audit_ = (s, action, after) => require('./core').audit(db, s.actor, action, 'report', null, null, after);
   function idem(req, scope, fn) {
     const k = req.headers['idempotency-key'];
     if (!k) return fn();
@@ -212,6 +214,45 @@ function createApp(cfgOver = {}) {
     ['GET', /^\/api\/hk\/([A-Za-z0-9_-]+)$/, async (req, res, m) => HK.view(db, cfg, m[1])],
     ['POST', /^\/api\/hk\/([A-Za-z0-9_-]+)\/inspection$/, async (req, res, m) => { const t = HK.resolve(db, cfg, m[1]); HK.inspect(db, cfg, t.booking_id, await readJson(req, 30 << 20), 'housekeeping:' + t.id); return HK.view(db, cfg, m[1]); }],
     ['POST', /^\/api\/hk\/([A-Za-z0-9_-]+)\/task\/(cleaning|laundry)$/, async (req, res, m) => { const t = HK.resolve(db, cfg, m[1]); HK.setTask(db, t.booking_id, m[2], (await readJson(req)).status, 'housekeeping:' + t.id); return HK.view(db, cfg, m[1]); }],
+    // ---- finance (P05) ----
+    ...(() => {
+      const rd = (perm) => (req) => { const s = hostSession(req, { mutate: false }); auth.requirePerm(s, perm); return s; };
+      const wr = (req) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'finance.write'); return s; };
+      const q = (url) => ({ from: url.searchParams.get('from') || undefined, to: url.searchParams.get('to') || undefined, property: url.searchParams.get('property') || undefined, status: url.searchParams.get('status') || undefined });
+      const R_ = rd('finance.read');
+      return [
+        ['GET', /^\/api\/host\/finance\/summary$/, async (req, res, m, url) => { R_(req); return FN.summary(db, q(url)); }],
+        ['GET', /^\/api\/host\/finance\/meta$/, async (req) => { R_(req); return { out_categories: FN.OUT_CATS, expense_categories: FN.EXPENSE_CATS, in_categories: FN.IN_CATS, bases: FN.BASES, payee_kinds: FN.PAYEE_KINDS, properties: db.prepare('SELECT id, name FROM properties ORDER BY name').all() }; }],
+        ['GET', /^\/api\/host\/finance\/ledger$/, async (req, res, m, url) => { R_(req); return { rows: FN.ledger(db, q(url)), duplicates: FN.duplicates(db) }; }],
+        ['POST', /^\/api\/host\/finance\/reconcile$/, async (req) => { const s = wr(req); const b = await readJson(req); return FN.reconcile(db, s.actor, b.ids, b.on !== false); }],
+        ['POST', /^\/api\/host\/finance\/transactions\/([\w-]+)\/reverse$/, async (req, res, m) => { const s = wr(req); const b = await readJson(req); return idem(req, 'txn.reverse', () => FN.reverse(db, cfg, s.actor, m[1], b.reason)); }],
+        ['GET', /^\/api\/host\/finance\/payees$/, async (req) => { R_(req); return { payees: FN.listPayees(db), agreements: FN.listAgreements(db) }; }],
+        ['POST', /^\/api\/host\/finance\/payees$/, async (req) => { const s = wr(req); return FN.savePayee(db, cfg, s.actor, await readJson(req)); }],
+        ['GET', /^\/api\/host\/finance\/payees\/([\w-]+)\/reveal$/, async (req, res, m) => { const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'finance.write'); return FN.revealPayee(db, cfg, s.actor, m[1]); }],
+        ['POST', /^\/api\/host\/finance\/agreements$/, async (req) => { const s = wr(req); return FN.saveAgreement(db, cfg, s.actor, await readJson(req, 14 << 20)); }],
+        ['POST', /^\/api\/host\/finance\/agreements\/([\w-]+)\/end$/, async (req, res, m) => { const s = wr(req); return FN.endAgreement(db, s.actor, m[1], (await readJson(req)).effective_to); }],
+        ['GET', /^\/api\/host\/finance\/payouts$/, async (req) => { R_(req); return { payouts: FN.listPayouts(db), not_in_payout: FN.otaExpected(db) }; }],
+        ['POST', /^\/api\/host\/finance\/payouts$/, async (req) => { const s = wr(req); return FN.createPayout(db, cfg, s.actor, await readJson(req, 14 << 20)); }],
+        ['POST', /^\/api\/host\/finance\/payouts\/([\w-]+)\/receive$/, async (req, res, m) => { const s = wr(req); const b = await readJson(req); return idem(req, 'payout.receive', () => FN.receivePayout(db, cfg, s.actor, m[1], b)); }],
+        ['POST', /^\/api\/host\/finance\/payouts\/([\w-]+)\/resolve$/, async (req, res, m) => { const s = wr(req); return FN.resolvePayout(db, s.actor, m[1], await readJson(req)); }],
+        ['GET', /^\/api\/host\/finance\/expenses$/, async (req, res, m, url) => { R_(req); return { expenses: FN.listExpenses(db, q(url)) }; }],
+        ['POST', /^\/api\/host\/finance\/expenses$/, async (req) => { const s = wr(req); const b = await readJson(req, 14 << 20); return idem(req, 'expense.create', () => FN.createExpense(db, cfg, s.actor, b)); }],
+        ['POST', /^\/api\/host\/finance\/expenses\/([\w-]+)\/pay$/, async (req, res, m) => { const s = wr(req); const b = await readJson(req, 14 << 20); return idem(req, 'expense.pay', () => FN.payExpense(db, cfg, s.actor, m[1], b)); }],
+        ['POST', /^\/api\/host\/finance\/expenses\/([\w-]+)\/void$/, async (req, res, m) => { const s = wr(req); return FN.voidExpense(db, s.actor, m[1], (await readJson(req)).reason); }],
+        ['GET', /^\/api\/host\/finance\/files\/([\w-]+)$/, async (req, res, m) => { R_(req); const f = F.get(db, m[1]); if (!f || f.visibility !== 'internal') throw new HttpError(404, 'Not found'); F.send(res, cfg, f, SEC_HEADERS); }],
+        ['POST', /^\/api\/host\/finance\/receipts$/, async (req) => { const s = wr(req); const b = await readJson(req, 14 << 20); return idem(req, 'receipt.other', () => FN.receiveOther(db, cfg, s.actor, b)); }],
+        ['GET', /^\/api\/host\/finance\/settlements$/, async (req) => { R_(req); return { settlements: FN.listSettlements(db) }; }],
+        ['POST', /^\/api\/host\/finance\/settlements\/preview$/, async (req) => { R_(req); return FN.calcSettlement(db, await readJson(req)); }],
+        ['POST', /^\/api\/host\/finance\/settlements$/, async (req) => { const s = wr(req); return FN.createSettlement(db, s.actor, await readJson(req)); }],
+        ['POST', /^\/api\/host\/finance\/settlements\/([\w-]+)\/approve$/, async (req, res, m) => { const s = wr(req); return FN.approveSettlement(db, s.actor, m[1]); }],
+        ['POST', /^\/api\/host\/finance\/settlements\/([\w-]+)\/pay$/, async (req, res, m) => { const s = wr(req); const b = await readJson(req, 9 << 20); return idem(req, 'settlement.pay', () => FN.paySettlement(db, cfg, s.actor, m[1], b)); }],
+        ['POST', /^\/api\/host\/finance\/settlements\/([\w-]+)\/void$/, async (req, res, m) => { const s = wr(req); return FN.voidSettlement(db, s.actor, m[1], (await readJson(req)).reason); }],
+        ['GET', /^\/api\/host\/finance\/report$/, async (req, res, m, url) => { rd('finance.read')(req); return FN.report(db, q(url)); }],
+        ['GET', /^\/api\/host\/finance\/report\.csv$/, async (req, res, m, url) => { const s = rd('reports.export')(req); const r = FN.report(db, q(url)); audit_(s, 'report.export', r.period);
+          const body = '\ufeff' + FN.reportCsv(r); res.writeHead(200, { ...SEC_HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="safehauss-report-${r.period.from}-${r.period.to}.csv"` }); res.end(body); }],
+        ['GET', /^\/api\/host\/finance\/documents$/, async (req) => { R_(req); return { documents: db.prepare("SELECT serial, doc_type, audience, status, booking_id, settlement_id, created_at FROM documents ORDER BY created_at DESC LIMIT 300").all() }; }],
+      ];
+    })(),
     ['GET', /^\/api\/health$/, async () => ({ ok: true, schema: db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v, staging: cfg.staging })],
   ];
 
