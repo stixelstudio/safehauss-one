@@ -45,12 +45,26 @@
 
 ## Deployment (staging; not production)
 
-You need a host that runs a Node process with a persistent disk:
+**Current staging: GitHub Pages + Google Apps Script** (no server to rent). See docs/DEPLOY_PAGES_APPS_SCRIPT.md.
 
-- Render, Railway or Fly.io with a volume, or
-- a small VPS with Caddy for HTTPS.
+```
+Phone / laptop ──HTTPS──▶ GitHub Pages (host.html, guest.html, hk.html, assets, backend bundle)
+      │  one POST per action (text/plain JSON envelope; no cookies)
+      ▼
+Apps Script web app (gas/Code.gs, pasted once) ── loads backend/manifest.json + parts from Pages (sha256-checked, cached)
+      │  script lock → load SQLite file from Drive → src/router.js (same code as Node) → save if changed
+      ▼
+Google Drive › SAFEHAUSS_ONE_V9.1 (database, private uploads, filed PDFs, daily backups)
+```
 
-GitHub Pages cannot run it (static only). Steps:
+- **Same business code.** `src/router.js` is transport-agnostic; `src/platform.js` is the only seam. Node: disk + `node:sqlite` (`src/platform-node.js`). Apps Script: Drive + sql.js (`gas/platform-gas.js`).
+- **Bundle.** `gas/build.js` replaces Node built-ins with `gas/shims/` (crypto on audited `@noble/*` with SecureRandom from `Utilities.getUuid`; `Buffer`; `URLSearchParams`). sql.js (SQLite compiled to JS) is patched to start synchronously, because Apps Script handlers cannot await.
+- **PDF.** Rendered as HTML (`gas/pdf.js`) and converted by Apps Script's HTML→PDF.
+- **Sessions.** Apps Script cannot set cookies. The session id comes back in the response envelope and is kept in localStorage. It expires on the server after 12 h and is cleared on sign-out. CSRF is still required for writes.
+- **Rate limit.** No client IP is available, so failures are counted per tab id, and the global limit still applies.
+- **Tests.** `tests/gas.test.js` runs the built bundle in `gas/emulator.js`: a bare V8 context per request, with in-memory Drive, Properties, Cache and Lock. `scripts/gas-local.js` serves Pages plus the emulator, so `tests/ui.e2e.js` runs unchanged against it.
+
+**Alternative: a Node host with a persistent disk** (Render, Railway, Fly.io with a volume, or a VPS with Caddy):
 
 1. Set `APP_SECRET`, `PUBLIC_BASE_URL` (https) and `STAGING=1`.
 2. Run `npm run seed:demo` once.

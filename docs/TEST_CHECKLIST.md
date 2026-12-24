@@ -4,7 +4,7 @@ Isi Status: Lulus / Gagal. Simpan screenshot dengan nama dalam lajur 'Screenshot
 
 | ID | Situasi | Langkah | Jangkaan | Peranti | Screenshot |
 |---|---|---|---|---|---|
-| A1 | Kod salah, kemudian kod betul | Buka /host, masukkan kod salah, kemudian kod betul | Kod salah: mesej 'Wrong code'. Kod betul: masuk ke Today (Action Centre) | Laptop | `A1.png` |
+| A1 | Kod salah, kemudian kod betul | Buka https://stixelstudio.github.io/safehauss-one/ , masukkan kod salah, kemudian kod betul | Kod salah: mesej 'Wrong code'. Kod betul: masuk ke Today (Action Centre) | Laptop | `A1.png` |
 | A2 | Cubaan kod salah berulang | Masukkan kod salah 6 kali berturut-turut | Cubaan ke-6 disekat sementara (terlalu banyak cubaan) | Laptop | `A2.png` |
 | A3 | Log keluar | More → Log out, kemudian muat semula halaman | Kembali ke skrin kod; perlu kod semula | Laptop | `A3.png` |
 | B1 | Tempahan direct Kajang RM350 + deposit RM100 | New booking: Kajang 2, 2 malam, RM350, sumber Direct | Jumlah RM450; invois SH-INV; butang WhatsApp dengan link tetamu (tiada QR akses) | Laptop | `B1.png` |
@@ -49,4 +49,4 @@ Isi Status: Lulus / Gagal. Simpan screenshot dengan nama dalam lajur 'Screenshot
 | H2 | Dua peranti | Buat tempahan di laptop; buka Bookings di telefon (log masuk) | Tempahan muncul di telefon | Telefon + laptop | `H2.png` |
 | H3 | Link rosak | Ubah satu huruf dalam link tetamu | Mesej 'not active', tiada data | Telefon | `H3.png` |
 | H4 | Dokumen tetamu lain | Dengan link tetamu A, cuba buka dokumen tetamu B (tukar nombor siri dalam URL) | Ditolak | Telefon | `H4.png` |
-| I1 | Sandaran dan pemulihan | Dalam terminal Codespaces: npm run backup -- backups | 'Backup written … books check: OK' | Codespaces | `I1.png` |
+| I1 | Sandaran dan pemulihan | Apps Script editor: pilih fungsi dailyBackup › Run, kemudian buka Drive › SAFEHAUSS_ONE_V9.1 › 99 Backups & Previous Versions › App database | Log: 'Backup saved: safehauss-one-… · books check OK'; fail .db baharu dalam folder | Laptop | `I1.png` |

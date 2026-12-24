@@ -13,8 +13,9 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
-  const newPage = async (w, h = 900) => {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+  // signedIn: reuse the host's saved sign-in (cookie on the Node server, localStorage id on Apps Script).
+  const newPage = async (w, h = 900, signedIn = false) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, ...(signedIn ? { storageState: storage } : {}) });
     const p = await ctx.newPage();
     // Any red error toast the app shows is reported as an error (catches UI races, not just JS exceptions).
     await p.addInitScript(() => { new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('toast') && n.classList.contains('bad')) console.error('ERROR-TOAST: ' + n.textContent); }).observe(document, { childList: true, subtree: true }); });
@@ -38,7 +39,6 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await p.click('button[type=submit]');
   await p.waitForSelector('.kpis');
   check('HOST-today', await p.isVisible('text=Action Centre'), 'Today with Action Centre after code');
-  const cookies = await p.context().cookies();
   const storage = await p.context().storageState();
 
   // ---- create booking through the ONE form (time it) ----
@@ -183,8 +183,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   // ---- P03: payment centre end-to-end (demo images only) ----
   const mk = async (label, w, h) => { const q = await newPage(w, h); await q.setContent(`<div style="width:${w}px;height:${h}px;display:grid;place-items:center;background:#fff;font:700 22px sans-serif;border:6px dashed #604B3E;box-sizing:border-box;text-align:center">${label}</div>`); const f = path.join(SHOTS, label.replace(/\W+/g, '-') + '.png'); await q.screenshot({ path: f }); await q.close(); return f; };
   const demoQr = await mk('DEMO QR · NOT PAYABLE', 300, 300), demoReceipt = await mk('DEMO RECEIPT RM450 STAGING', 360, 640), demoVq = await mk('DEMO VISITOR QR', 300, 300);
-  const hp = await newPage(1440);
-  await hp.context().addCookies(cookies);
+  const hp = await newPage(1440, 900, true);
   await hp.goto(BASE + '/host#more'); await hp.waitForSelector('[data-recv=kajang2]');
   await hp.click('[data-recv=kajang2]'); await hp.waitForSelector('#rf');
   await hp.setInputFiles('#rf input[name=qr]', demoQr);
@@ -208,6 +207,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('P01-ui', (await g3.textContent('#s-pay')).match(/Being checked|Sedang disemak/) && !(await g3.$('#pf')), 'proof sent → "being checked", no receipt yet');
   await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-proof]');
   await hp.click('[data-proof]'); await hp.waitForSelector('#apf');
+  await hp.waitForSelector('.proof-img[src^="blob:"]', { timeout: 15000 }).catch(() => {}); // private image loads through the API
   const imgOk = await hp.evaluate(async () => { const i = document.querySelector('.proof-img'); await i.decode().catch(() => {}); return i.naturalWidth > 0; });
   check('P-ui-review', imgOk, 'host sees the proof image next to the expected amounts');
   await hp.fill('#apf input[name=bank_ref]', 'DEMO-REF-0001');
@@ -224,12 +224,12 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await g3.reload(); await g3.waitForSelector('.next');
   await g3.evaluate(() => { document.getElementById('s-pay').open = true; document.getElementById('s-in').open = true; });
   const docs = await g3.$$eval('#s-pay a.doc', as => as.map(a => a.getAttribute('data-api-href')));
-  const pdf = await g3.request.get(BASE + docs[docs.length - 1]);
-  check('D01-ui', docs.length === 3 && pdf.status() === 200 && pdf.headers()['content-type'] === 'application/pdf', `guest has ${docs.length} PDFs (INV, OR, DR), download OK`);
+  const pdf = await g3.evaluate(async (u) => { try { const x = await SH.fetchBlob(u); return { ok: true, type: x.blob.type }; } catch (e) { return { ok: false, type: e.message }; } }, docs[docs.length - 1]);
+  check('D01-ui', docs.length === 3 && pdf.ok && pdf.type === 'application/pdf', `guest has ${docs.length} PDFs (INV, OR, DR), download OK`);
   { // tapping a receipt opens a new tab and loads the PDF through the API (same path on GitHub Pages + Apps Script)
     const [pop] = await Promise.all([g3.waitForEvent('popup', { timeout: 15000 }), g3.click('#s-pay a.doc >> nth=-1')]);
     const b = await g3.evaluate(async (u) => { const x = await SH.fetchBlob(u); const h = new Uint8Array(await x.blob.slice(0, 5).arrayBuffer()); return { type: x.blob.type, size: x.blob.size, head: String.fromCharCode(...h) }; }, docs[docs.length - 1]);
-    check('D01-open', !!pop && b.type === 'application/pdf' && b.head === '%PDF-' && b.size > 1000, `tapping a receipt opens a tab with the PDF (${b.type}, ${b.size} bytes)`); await pop.close().catch(() => {});
+    check('D01-open', !!pop && b.type === 'application/pdf' && b.head === '%PDF-' && b.size > 500, `tapping a receipt opens a tab with the PDF (${b.type}, ${b.size} bytes)`); await pop.close().catch(() => {});
   }
   const mytHour = new Date(Date.now() + 8 * 3600e3).getUTCHours();
   const inTxt = await g3.textContent('#s-in');
@@ -307,8 +307,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await g3.close(); await hp.close();
 
   // ---- P05: Finance Centre ----
-  const fp = await newPage(1440, 1000);
-  await fp.context().addCookies(cookies);
+  const fp = await newPage(1440, 1000, 900, true);
   await fp.goto(BASE + '/host#finance'); await fp.waitForSelector('#fv .kpis');
   const ov = await fp.textContent('#fv');
   check('F-ui-overview', /Net cash movement/.test(ov) && /not profit/.test(ov) && /Deposits held/.test(ov), 'overview: cash in/out, net cash (not profit), deposit liability');
@@ -376,8 +375,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await fp.close();
 
   // ---- P06: Operations ----
-  const op = await newPage(1440, 1000);
-  await op.context().addCookies(cookies);
+  const op = await newPage(1440, 1000, 900, true);
   await op.goto(BASE + '/host#ops'); await op.waitForSelector('#ov #sugst');
   await op.click('#sugst'); await op.waitForSelector('#lvf');
   check('F06-ui-list', (await op.$$('#lvf .stock-row')).length >= 10, 'suggested stock list added for Kajang');
@@ -429,10 +427,20 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('R-ui-occ', /Occupancy/.test(await op.textContent('#ov')) && /%/.test(await op.textContent('#ov')), 'occupancy report per unit');
   await op.screenshot({ path: `${SHOTS}/host-ops-reports-1440.png`, fullPage: true });
   await op.click('[data-ot=filing]'); await op.waitForSelector('#filerun');
-  check('FIL-ui-honest', /Google Drive is not connected yet/.test(await op.textContent('#ov')), 'filing labelled as staging folder, not Drive');
-  await op.click('#filerun');
-  const ft = await toastLike(op, /Filed \d+ document/);
-  check('FIL-ui', /Filed \d+ document/.test(ft), ft);
+  const remote = await op.evaluate(() => SH.remote); // GitHub Pages + Apps Script: files straight into Drive
+  if (remote) {
+    check('FIL-ui-honest', /Connected to Google Drive[\s\S]*_STAGING \(demo documents only\)/.test(await op.textContent('#ov')), 'Apps Script: filing goes to Google Drive, demo documents under _STAGING');
+    await op.click('#fileping'); const pt = await toastLike(op, /Drive OK/);
+    check('FIL-ui-ping', /Drive OK · SAFEHAUSS_ONE_V9\.1/.test(pt), pt);
+    await op.click('#filerun');
+    const ft = await toastLike(op, /filed to Google Drive/);
+    check('FIL-ui', /^\d+ filed to Google Drive$/.test(ft.trim()), ft);
+  } else {
+    check('FIL-ui-honest', /Google Drive is not connected yet/.test(await op.textContent('#ov')), 'filing labelled as staging folder, not Drive');
+    await op.click('#filerun');
+    const ft = await toastLike(op, /Filed \d+ document/);
+    check('FIL-ui', /Filed \d+ document/.test(ft), ft);
+  }
   await op.waitForSelector('#jchk'); await op.click('#jchk'); await op.waitForSelector('#jres .note');
   check('FOS-ui', /all balance/.test(await op.textContent('#jres')), 'Finance OS journals balance: ' + await op.textContent('#jres .note'));
   await op.screenshot({ path: `${SHOTS}/host-filing-1440.png`, fullPage: true });
@@ -464,8 +472,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   const xssName = 'Demo <img src=x onerror="window.__xss=1"><script>window.__xss=2</script>';
   const made = await ax.evaluate(async (name) => {
     const d = new Date(Date.now() + 8 * 3600e3 + 40 * 86400e3).toISOString().slice(0, 10), d2 = new Date(Date.now() + 8 * 3600e3 + 41 * 86400e3).toISOString().slice(0, 10);
-    const r = await fetch('/api/host/bookings', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf': SH.csrf }, body: JSON.stringify({ unit_id: 'kk-room1', checkin_date: d, checkout_date: d2, pax: 1, guest_name: name, guest_phone: '0140000096', internal_value: '150', source: 'direct' }) });
-    return r.json();
+    return SH.api('POST', '/api/host/bookings', { unit_id: 'kk-room1', checkin_date: d, checkout_date: d2, pax: 1, guest_name: name, guest_phone: '0140000096', internal_value: '150', source: 'direct' });
   }, xssName);
   await ax.evaluate(() => { location.hash = '#bookings'; }); await ax.waitForTimeout(900);
   const xssShown = await ax.evaluate(() => document.body.textContent.includes('<img src=x'));

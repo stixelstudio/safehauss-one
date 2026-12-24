@@ -11,22 +11,26 @@ SH.addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400e3).toIS
 SH.csrf = null;
 // Transport. Same-origin Node server by default; when config.js sets SH_CONFIG.api (Google Apps Script
 // web app URL) every call is sent there as one POST. Apps Script cannot set cookies, so the host session
-// id lives in sessionStorage (cleared when the tab closes) and is sent in the request body.
+// id is kept in this browser's localStorage (like the 12-hour cookie of the Node server: it expires on the
+// server after 12 hours and is removed on sign-out) and is sent in the request body.
 const CFG = window.SH_CONFIG || {};
 SH.remote = !!CFG.api;
-const ss = { get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} } };
-const device = () => { let d = null; try { d = localStorage.getItem('sh1_dev'); if (!d) { d = SH.uid(); localStorage.setItem('sh1_dev', d); } } catch {} return d || 'x'; };
+const store = (S) => ({ get: (k) => { try { return S().getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? S().removeItem(k) : S().setItem(k, v); } catch {} } });
+const ss = store(() => sessionStorage), ls = store(() => localStorage);
+// Per-tab id used only for the host-code attempt limit (Apps Script cannot see the caller's IP); not stored after the tab closes.
+const device = () => { let d = ss.get('sh1_dev'); if (!d) { d = SH.uid(); ss.set('sh1_dev', d); } return d; };
 function fail(status, j) { const e = new Error((j && j.error) || (status ? 'Request failed' : 'No connection. Check your internet and try again.')); e.status = status; e.code = j && j.code; e.details = j && j.details; return e; }
 async function remote(method, url, body, opt = {}) {
   const [p, q = ''] = url.split('?');
   const h = {}; if (SH.csrf && method !== 'GET') h['x-csrf'] = SH.csrf; if (opt.idem) h['idempotency-key'] = opt.idem;
-  const msg = { m: method, p, q, h, b: body ? JSON.stringify(body) : null, sid: ss.get('sh1_sid'), d: device(), t: 1 };
+  const msg = { m: method, p, q, h, b: body ? JSON.stringify(body) : null, sid: p.startsWith('/api/host/') ? ls.get('sh1_sid') : undefined, d: p === '/api/host/login' ? device() : undefined, t: 1 };
   let r;
   try { r = await fetch(CFG.api, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(msg), redirect: 'follow', credentials: 'omit', referrerPolicy: 'no-referrer' }); }
   catch { throw fail(0); }
   const env = await r.json().catch(() => null);
   if (!env || typeof env.status !== 'number') throw fail(r.ok ? 502 : r.status, { error: 'The server did not answer properly. Please try again.' });
-  if (env.session) ss.set('sh1_sid', env.session.clear ? null : env.session.set);
+  if (env.session) ls.set('sh1_sid', env.session.clear ? null : env.session.set);
+  if (env.status === 401 && env.json && env.json.code === 'no_session') ls.set('sh1_sid', null);
   if (env.status >= 400) throw fail(env.status, env.json);
   return env;
 }

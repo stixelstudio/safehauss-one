@@ -163,4 +163,19 @@ function audit(db, actor, action, entity, entityId, before, after, reason) {
     .run(now(), actor, action, entity, entityId || null, before ? JSON.stringify(before) : null, after ? JSON.stringify(after) : null, reason || null);
 }
 
-module.exports = { ROOT, loadConfig, openDb, tx, id, token, sha256, encrypt, decrypt, tokenHash, toSen, rm, now, isDate, nights, phoneE164, HttpError, bad, audit };
+// Run a generator that yields values or promises: stays synchronous when nothing it yields is a promise
+// (Apps Script, where handlers cannot await), becomes a promise otherwise (Node PDF rendering, HTTP).
+function flow(gen) {
+  const it = gen();
+  const step = (input, isErr) => {
+    for (;;) {
+      const r = isErr ? it.throw(input) : it.next(input);
+      if (r.done) return r.value;
+      if (r.value && typeof r.value.then === 'function') return r.value.then((v) => step(v, false), (e) => step(e, true));
+      input = r.value; isErr = false;
+    }
+  };
+  return step(undefined, false);
+}
+
+module.exports = { flow, ROOT, loadConfig, openDb, tx, id, token, sha256, encrypt, decrypt, tokenHash, toSen, rm, now, isDate, nights, phoneE164, HttpError, bad, audit };

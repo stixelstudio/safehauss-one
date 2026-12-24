@@ -47,8 +47,7 @@ function decodeUpload(f) {
 function store(db, cfg, { upload, ownerKind, ownerId, visibility }) {
   const { buf, mime } = decodeUpload(upload);
   const fid = id('file');
-  const key = crypto.randomBytes(16).toString('hex') + TYPES[mime];
-  platform.get().blobPut(cfg, key, buf);
+  const key = platform.get().blobPut(cfg, crypto.randomBytes(16).toString('hex') + TYPES[mime], buf, mime);
   const sha = crypto.createHash('sha256').update(buf).digest('hex');
   db.prepare('INSERT INTO files (id, owner_kind, owner_id, mime, bytes, sha256, storage_key, visibility, created_at) VALUES (?,?,?,?,?,?,?,?,?)')
     .run(fid, ownerKind, ownerId || null, mime, buf.length, sha, key, visibility, now());

@@ -102,7 +102,7 @@ test('S05 backup → restore into a new place: checksums, counts, books and cash
 test('S01/S02 role matrix over every route: no session → 401; accountant cannot write (403); missing CSRF → 403; guest/task tokens never 500', async () => {
   const all = routes();
   assert.ok(all.length >= 90, 'found ' + all.length + ' routes');
-  const host = all.filter(r => r.path.startsWith('/api/host/') && !/\/login$/.test(r.path));
+  const host = all.filter(r => r.path.startsWith('/api/host/') && !/\/(login|setup)$/.test(r.path)); // setup: one-time token route, tested in tests/gas.test.js
   const res = { anon: {}, acc: {}, csrf: {}, token: {} };
   for (const r of host) {
     const s = (await call(r.method, r.path, r.method === 'POST' ? {} : undefined)).status;
@@ -217,6 +217,7 @@ test('S03 public surface scan: no secrets, admin media, host QR, trackers or thi
     if (/03_ADMIN_ONLY|duitnow-qr-host-preview/i.test(s)) problems.push('private media reference in ' + f);
     if (/[?&](code|pin|host_code)=/i.test(s)) problems.push('query-string code in ' + f);
     if (/localStorage\.setItem\((?!'sh1_lang')/.test(s)) problems.push('localStorage use beyond language in ' + f);
+    if (/\b(ls|ss)\.set\('(?!sh1_sid'|sh1_dev')/.test(s)) problems.push('browser storage key beyond session/limit id in ' + f);
   }
   for (const f of assets) if (/admin|duitnow|qr|pin|plate|passport|ic[-_]?card|face/i.test(path.basename(f))) problems.push('suspicious asset name ' + path.relative(ROOT, f));
   for (const f of walk(path.join(ROOT, 'content'))) if (/"(pin|password|wifi_password|door_code|lock_code)"\s*:/i.test(fs.readFileSync(f, 'utf8'))) problems.push('secret field in ' + f);

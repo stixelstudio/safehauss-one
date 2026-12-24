@@ -5,7 +5,7 @@
 //
 // Request:  { method, path, query: URLSearchParams, headers (lower-case), raw: string|null, ip, sid, wantsToken }
 // Response: { status, json } | { status, file: { mime, buf, name, disposition } } | plus `session` (set/clear)
-const { openDb, HttpError, now, tx, audit } = require('./core');
+const { openDb, HttpError, now, tx, audit, sha256 } = require('./core');
 const { ensureSetup } = require('./setup');
 const auth = require('./auth');
 const B = require('./bookings');
@@ -272,7 +272,27 @@ function createRouter(cfg, dbIn) {
         ['POST', /^\/api\/hk\/([A-Za-z0-9_-]+)\/stock$/, (req, m) => { const t = HK.resolve(db, cfg, m[1]); const b = db.prepare('SELECT property_id FROM bookings WHERE id=?').get(t.booking_id); OPS.setLevels(db, 'housekeeping:' + t.id, b.property_id, req.json().levels, t.booking_id); return HK.view(db, cfg, m[1]); }],
       ];
     })(),
-    ['GET', /^\/api\/health$/, () => ({ ok: true, schema: db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v, staging: cfg.staging })],
+    ['GET', /^\/api\/health$/, () => ({ ok: true, schema: db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v, staging: cfg.staging,
+      ...(cfg.setupTokenHash && !db.prepare('SELECT 1 FROM host_users WHERE active=1').get() ? { needs_setup: true } : {}) })],
+    // First-time setup (Apps Script): claim the empty system with the one-time token from the owner's script log.
+    ['POST', /^\/api\/host\/setup$/, (req) => {
+      const body = req.json(4096);
+      if (!cfg.setupTokenHash || db.prepare('SELECT 1 FROM host_users WHERE active=1').get()) throw new HttpError(409, 'Setup is already done — sign in with your host code', 'setup_done');
+      if (cfg.setupTokenExpires && now() > cfg.setupTokenExpires) throw new HttpError(410, 'Setup token expired — run setup again in Apps Script', 'setup_expired');
+      const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+      if (db.prepare("SELECT COUNT(*) n FROM login_attempts WHERE ip='setup' AND ok=0 AND at>?").get(since).n >= 10) throw new HttpError(429, 'Too many attempts. Try again in 15 minutes.', 'rate_limited');
+      const okTok = typeof body.token === 'string' && auth.safeEqualHex(sha256(body.token), cfg.setupTokenHash);
+      db.prepare('INSERT INTO login_attempts (ip, ok, at) VALUES (?,?,?)').run('setup', okTok ? 1 : 0, now());
+      if (!okTok) throw new HttpError(401, 'Setup token is not correct', 'bad_token');
+      const name = String(body.name || 'Host').trim().slice(0, 60) || 'Host';
+      const r = tx(db, () => {
+        const hid = auth.createHostUser(db, { name, role: 'admin', code: body.code });
+        audit(db, 'host:' + hid, 'setup', 'host_user', hid);
+        return body.demo && cfg.staging ? require('./demo').seedDemo(db, cfg).length : 0;
+      });
+      if (cfg.onSetupDone) cfg.onSetupDone();
+      return { ok: true, demo_bookings: r };
+    }],
   ];
 
   function handle(req) {

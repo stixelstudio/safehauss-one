@@ -5,3 +5,6 @@ data/
 *.db-wal
 *.db-shm
 screenshots/tmp/
+dist/
+_site/
+gas/build/

@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { tx, id, now, toSen, HttpError, bad, audit, isDate } = require('./core');
+const { tx, id, now, toSen, HttpError, bad, audit, isDate, flow } = require('./core');
 const files = require('./files');
 const FN = require('./finance');
 
@@ -279,7 +279,7 @@ function folderFor(d) { return path.join('03 Finance Documents', d.created_at.sl
 const STAGING_TOP = '_STAGING (demo documents only)';
 // Two adapters: 'local-staging' (private server folder) always; 'drive' when the Drive bridge is configured.
 // Staging documents go under _STAGING (demo documents only)/… in Drive so demo PDFs never mix with real finance folders.
-async function fileDocuments(db, cfg, actor, { limit = 500, adapter } = {}) {
+function fileDocuments(db, cfg, actor, { limit = 500, adapter } = {}) { return flow(function* () {
   const D = require('./drive');
   const useDrive = adapter ? adapter === 'drive' : D.configured(cfg);
   if (useDrive && !D.configured(cfg)) throw new HttpError(409, 'Google Drive bridge is not set up yet — see docs/DRIVE_SETUP.md', 'not_configured');
@@ -290,7 +290,7 @@ async function fileDocuments(db, cfg, actor, { limit = 500, adapter } = {}) {
     const docs = db.prepare('SELECT d.* FROM documents d LEFT JOIN filing_log f ON f.document_id=d.id WHERE f.id IS NULL ORDER BY d.created_at LIMIT ?').all(limit);
     for (const d of docs) {
       const rel = path.join(folderFor(d), fileName(db, d));
-      const buf = await PDF.toBuffer(d);
+      const buf = yield PDF.toBuffer(d);
       const abs = path.join(root, rel);
       fs.mkdirSync(path.dirname(abs), { recursive: true, mode: 0o700 });
       fs.writeFileSync(abs, buf, { mode: 0o600 });
@@ -306,9 +306,9 @@ async function fileDocuments(db, cfg, actor, { limit = 500, adapter } = {}) {
     const parts = folderFor(d).split(path.sep);
     const remotePath = d.staging ? [STAGING_TOP, ...parts] : parts;
     const name = fileName(db, d);
-    const buf = await PDF.toBuffer(d);
+    const buf = yield PDF.toBuffer(d);
     try {
-      const r = await D.put(cfg, { path: remotePath, name, buf });
+      const r = yield D.put(cfg, { path: remotePath, name, buf });
       const sha = crypto.createHash('sha256').update(buf).digest('hex');
       db.prepare('INSERT OR IGNORE INTO filing_remote (id, document_id, adapter, remote_id, path, sha256, bytes, created_at) VALUES (?,?,?,?,?,?,?,?)').run(id('fir'), d.id, 'drive', r.id, [...remotePath, name].join('/'), sha, buf.length, now());
       done.push({ serial: d.serial, path: [...remotePath, name].join('/'), drive_id: r.id, existing: !!r.existing });
@@ -320,7 +320,7 @@ async function fileDocuments(db, cfg, actor, { limit = 500, adapter } = {}) {
   audit(db, actor, 'filing.run', 'documents', null, null, { adapter: 'drive', filed: done.length, failed: failed.length });
   return { adapter: 'drive', note: failed.length ? `${done.length} filed to Google Drive, ${failed.length} not filed — they stay pending and are retried next run.` : `Filed to Google Drive (SAFEHAUSS_ONE_V9.1)${cfg.staging ? ' under ' + STAGING_TOP : ''}.`,
     filed: done, failed, total_filed: db.prepare("SELECT COUNT(*) n FROM filing_remote WHERE adapter='drive'").get().n };
-}
+}); }
 function filingStatus(db, cfg) {
   const drive = !!(cfg && require('./drive').configured(cfg));
   return { adapter: drive ? 'drive' : 'local-staging', live_drive: drive, staging_subfolder: drive && cfg.staging ? STAGING_TOP : null,

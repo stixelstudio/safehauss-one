@@ -10,7 +10,11 @@ const unitShort = { 'kj-entire': 'Kajang 2', 'kk-room1': 'KK Room 1', 'kk-room2'
 
 // ---------- boot / login ----------
 async function boot() {
-  try { const h = await api('GET', '/api/health'); S.staging = h.staging; } catch {}
+  let h = null;
+  try { h = await api('GET', '/api/health'); S.staging = h.staging; } catch (e) {
+    if (e.status === 0 || e.status === 404 || e.status >= 500) { app.innerHTML = `<main class="login"><div class="card stack"><h1>Server not reachable</h1><p>${esc(e.message)}</p><p class="small muted">If this is a new setup, the Apps Script web app may not be deployed or connected yet (see the setup guide).</p></div></main>`; return; }
+  }
+  if (h && h.needs_setup) return setupView();
   try { const me = await api('GET', '/api/host/me'); SH.csrf = me.csrf; S.user = me.user; await loadUnits(); route(); }
   catch (e) { if (e.status === 401) loginView(); else app.innerHTML = `<div class="login"><div class="card err">${esc(e.message)}</div></div>`; }
 }
@@ -31,6 +35,34 @@ function loginView(msg) {
     busy(btn, async () => {
       try { const r = await api('POST', '/api/host/login', { code: document.getElementById('code').value }); SH.csrf = r.csrf; S.user = r.user; await loadUnits(); location.hash = '#today'; route(); }
       catch (e) { const el = document.getElementById('lerr'); el.textContent = e.message; el.classList.remove('hidden'); document.getElementById('code').select(); }
+    });
+  };
+}
+
+// First run on Apps Script: no host user yet. The one-time setup token is shown only in the
+// Apps Script editor log after running setup(), so nobody else can claim the system first.
+function setupView() {
+  app.innerHTML = `<div class="staging">STAGING · first-time setup</div>
+  <main class="login"><form class="card stack" id="sf" autocomplete="off">
+    <img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="180" height="75">
+    <h1>First-time setup</h1>
+    <p class="small muted">Copy the setup token from the Apps Script log (after running <b>setup</b>), then choose your host code.</p>
+    <label class="f">Setup token<input name="token" required autocomplete="off" spellcheck="false"></label>
+    <label class="f">Your name<input name="name" required maxlength="60" value="Host"></label>
+    <label class="f">New host code (min 10 characters)<input name="code" type="password" minlength="10" required autocomplete="new-password"></label>
+    <label class="f">Type the host code again<input name="code2" type="password" minlength="10" required autocomplete="new-password"></label>
+    <label class="check"><input type="checkbox" name="demo" checked> Add demo bookings for testing (staging only)</label>
+    <div id="serr" class="err hidden" role="alert"></div>
+    <button class="btn btn-primary btn-block" type="submit">Save and continue</button>
+  </form></main>`;
+  const f = document.getElementById('sf');
+  f.onsubmit = (ev) => {
+    ev.preventDefault();
+    const x = Object.fromEntries(new FormData(f)); const err = document.getElementById('serr');
+    if (x.code !== x.code2) { err.textContent = 'The two host codes are different'; err.classList.remove('hidden'); return; }
+    busy(f.querySelector('button'), async () => {
+      try { await api('POST', '/api/host/setup', { token: x.token.trim(), name: x.name, code: x.code, demo: !!x.demo }); toast('Saved — sign in with your new host code'); loginView(); }
+      catch (e) { err.textContent = e.message; err.classList.remove('hidden'); }
     });
   };
 }

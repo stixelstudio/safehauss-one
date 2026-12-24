@@ -14,7 +14,7 @@ module.exports = {
     return db;
   },
   schemaSql() { return fs.readFileSync(path.join(ROOT, 'db', 'schema.sql'), 'utf8'); },
-  blobPut(cfg, key, buf) { fs.mkdirSync(cfg.filesDir, { recursive: true }); fs.writeFileSync(path.join(cfg.filesDir, key), buf, { mode: 0o600 }); },
+  blobPut(cfg, key, buf) { fs.mkdirSync(cfg.filesDir, { recursive: true }); fs.writeFileSync(path.join(cfg.filesDir, key), buf, { mode: 0o600 }); return key; },
   blobGet(cfg, key) { const p = path.join(cfg.filesDir, key); return fs.existsSync(p) ? fs.readFileSync(p) : null; },
   assetExists(rel) { return fs.existsSync(path.join(ROOT, rel)); },
 };
