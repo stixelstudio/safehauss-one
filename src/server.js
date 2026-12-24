@@ -9,6 +9,10 @@ const auth = require('./auth');
 const B = require('./bookings');
 const G = require('./guest');
 const T = require('./today');
+const P = require('./payments');
+const A = require('./access');
+const F = require('./files');
+const PDF = require('./pdf');
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
@@ -28,8 +32,9 @@ function send(res, status, body, headers = {}) {
 function readJson(req, limit = 1 << 20) {
   return new Promise((resolve, reject) => {
     let n = 0; const chunks = [];
-    req.on('data', c => { n += c.length; if (n > limit) { reject(new HttpError(413, 'Request too large')); req.destroy(); } else chunks.push(c); });
-    req.on('end', () => { if (!chunks.length) return resolve({}); try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { reject(new HttpError(400, 'Invalid JSON')); } });
+    // Over the limit: stop buffering but drain, so the client gets a clean 413 instead of a reset.
+    req.on('data', c => { n += c.length; if (n <= limit) chunks.push(c); else chunks.length = 0; });
+    req.on('end', () => { if (n > limit) return reject(new HttpError(413, 'File is too large (max 6 MB)')); if (!chunks.length) return resolve({}); try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { reject(new HttpError(400, 'Invalid JSON')); } });
     req.on('error', reject);
   });
 }
@@ -130,6 +135,51 @@ function createApp(cfgOver = {}) {
     // ---- guest (token scoped) ----
     ['GET', /^\/api\/g\/([A-Za-z0-9_-]+)$/, async (req, res, m) => G.view(db, cfg, m[1])],
     ['POST', /^\/api\/g\/([A-Za-z0-9_-]+)\/arrival$/, async (req, res, m) => G.saveArrival(db, cfg, m[1], await readJson(req, 16384))],
+    // ---- payments (host) ----
+    ['GET', /^\/api\/host\/proofs$/, async (req) => { const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'payment.review'); return { proofs: P.pendingProofs(db) }; }],
+    ['POST', /^\/api\/host\/proofs\/([\w-]+)\/approve$/, async (req, res, m) => {
+      const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'payment.review');
+      const body = await readJson(req);
+      return idem(req, 'proof.approve', () => P.approve(db, cfg, s.actor, m[1], body));
+    }],
+    ['POST', /^\/api\/host\/proofs\/([\w-]+)\/reject$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'payment.review'); return P.reject(db, s.actor, m[1], await readJson(req)); }],
+    ['GET', /^\/api\/host\/files\/([\w-]+)$/, async (req, res, m) => {
+      const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'booking.read');
+      const f = F.get(db, m[1]); if (!f) throw new HttpError(404, 'Not found');
+      F.send(res, cfg, f, SEC_HEADERS);
+    }],
+    ['GET', /^\/api\/host\/docs\/(SH-[A-Z]{2,3}-\d{4}-\d{4})\.pdf$/, async (req, res, m) => {
+      const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'booking.read');
+      const d = db.prepare('SELECT * FROM documents WHERE serial=?').get(m[1]); if (!d) throw new HttpError(404, 'Not found');
+      const buf = await PDF.toBuffer(d);
+      res.writeHead(200, { ...SEC_HEADERS, 'Content-Type': 'application/pdf', 'Content-Length': buf.length, 'Cache-Control': 'private, no-store', 'Content-Disposition': `inline; filename="${d.serial}.pdf"` }); res.end(buf);
+    }],
+    ['GET', /^\/api\/host\/properties\/(kajang2|suterabay)\/receiving$/, async (req, res, m) => { const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'settings.read'); return P.getReceiving(db, cfg, m[1]); }],
+    ['POST', /^\/api\/host\/properties\/(kajang2|suterabay)\/receiving$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'ops.write'); return P.setReceiving(db, cfg, s.actor, m[1], await readJson(req, 9 << 20)); }],
+    ['GET', /^\/api\/host\/properties\/(kajang2|suterabay)\/secrets$/, async (req, res, m) => { const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'ops.write'); return { items: A.listSecrets(db, cfg, m[1]) }; }],
+    ['POST', /^\/api\/host\/properties\/(kajang2|suterabay)\/secrets$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'ops.write'); return { items: A.setSecrets(db, cfg, s.actor, m[1], (await readJson(req)).items) }; }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/access\/(release|revoke)$/, async (req, res, m) => {
+      const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write'); const body = await readJson(req);
+      return m[2] === 'release' ? A.override(db, s.actor, m[1], body.reason) : A.revoke(db, s.actor, m[1], body.reason);
+    }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/visitor-qr$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write'); return A.setVisitorQr(db, cfg, s.actor, m[1], await readJson(req, 9 << 20)); }],
+    // ---- payments / files (guest, token scoped) ----
+    ['POST', /^\/api\/g\/([A-Za-z0-9_-]+)\/proofs$/, async (req, res, m) => { const bid = G.resolve(db, cfg, m[1]); P.submitProof(db, cfg, bid, await readJson(req, 9 << 20)); return G.view(db, cfg, m[1]); }],
+    ['GET', /^\/api\/g\/([A-Za-z0-9_-]+)\/file\/(payqr|visitor-qr)$/, async (req, res, m) => {
+      const bid = G.resolve(db, cfg, m[1]); const b = B.row(db, bid);
+      let fid = null;
+      if (m[2] === 'payqr') { if (B.money(db, bid).due_sen > 0) fid = P.getReceiving(db, cfg, b.property_id).qr_file_id; }
+      else { const st = A.state(db, b); const v = A.visitorQr(db, bid); if (v && !['revoked', 'expired'].includes(st.status)) fid = v.file_id; }
+      const f = F.get(db, fid); if (!f) throw new HttpError(404, 'Not available');
+      F.send(res, cfg, f, SEC_HEADERS);
+    }],
+    ['GET', /^\/api\/g\/([A-Za-z0-9_-]+)\/docs\/(SH-[A-Z]{2,3}-\d{4}-\d{4})\.pdf$/, async (req, res, m) => {
+      const bid = G.resolve(db, cfg, m[1]);
+      const d = db.prepare("SELECT * FROM documents WHERE serial=? AND booking_id=? AND audience='guest'").get(m[2], bid);
+      if (!d) throw new HttpError(404, 'Not found');
+      const buf = await PDF.toBuffer(d);
+      res.writeHead(200, { ...SEC_HEADERS, 'Content-Type': 'application/pdf', 'Content-Length': buf.length, 'Cache-Control': 'private, no-store', 'Content-Disposition': `inline; filename="${d.serial}.pdf"` }); res.end(buf);
+    }],
     ['GET', /^\/api\/health$/, async () => ({ ok: true, schema: db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v, staging: cfg.staging })],
   ];
 

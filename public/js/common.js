@@ -53,3 +53,23 @@ SH.icon = (name) => {
   };
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
 };
+// Read a chosen file for upload. Large photos are downscaled in the browser (re-encoding also drops
+// EXIF/GPS); PDFs are sent as-is. The server checks type and size again.
+SH.readFile = async (file, maxSide = 1800) => {
+  if (!file) throw new Error('Please choose a file');
+  if (file.size > 15 * 1024 * 1024) throw new Error('File is too large');
+  if (/^image\/(jpeg|png|webp)$/.test(file.type) && window.createImageBitmap) {
+    try {
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86));
+      if (blob) file = blob;
+    } catch { /* fall back to the original bytes */ }
+  }
+  if (file.size > 6 * 1024 * 1024) throw new Error('File is too large (max 6 MB)');
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return { name: file.name || 'upload', data: btoa(s) };
+};

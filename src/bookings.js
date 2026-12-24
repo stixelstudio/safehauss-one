@@ -207,6 +207,12 @@ function hostView(db, cfg, bookingId) {
     status: { booking: b.status, guest: b.guest_status, payment: m.status, access: b.access_status, refund: b.refund_status,
       inspection: b.inspection_status, cleaning: b.cleaning_status, financial_close: b.financial_close },
     money: m, link_active: hasToken, version: b.version, share: hasToken ? share(db, cfg, b.id) : null,
+    arrival: db.prepare('SELECT transport, eta, driver_name, plate, car_model, extra_vehicles FROM arrivals WHERE booking_id=?').get(b.id) || null,
+    proofs: db.prepare('SELECT id, claimed_amount_sen, claimed_ref, claimed_date, status, review_note, file_id, created_at FROM payment_proofs WHERE booking_id=? ORDER BY created_at DESC').all(b.id),
+    documents: db.prepare('SELECT serial, doc_type, audience, status, created_at FROM documents WHERE booking_id=? ORDER BY created_at').all(b.id),
+    access: require('./access').state(db, b), access_override_at: b.access_override_at,
+    visitor_qr: !!db.prepare('SELECT 1 FROM visitor_qr WHERE booking_id=?').get(b.id),
+    deposit_held_sen: require('./payments').depositHeld(db, b.id),
   };
 }
 

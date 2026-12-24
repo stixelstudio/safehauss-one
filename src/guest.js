@@ -6,6 +6,8 @@ const path = require('path');
 const { ROOT, tokenHash, now, HttpError, bad, tx, audit } = require('./core');
 const B = require('./bookings');
 const docs = require('./documents');
+const P = require('./payments');
+const A = require('./access');
 
 const CONTENT = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'properties.json'), 'utf8'));
 const GALLERY = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'gallery.json'), 'utf8'));
@@ -76,7 +78,7 @@ function view(db, cfg, tok) {
   const b = B.row(db, bid);
   const m = B.money(db, bid);
   const arrival = db.prepare('SELECT transport, eta, driver_name, plate, car_model, extra_vehicles FROM arrivals WHERE booking_id=?').get(bid) || null;
-  const proofPending = !!db.prepare("SELECT 1 FROM payment_proofs WHERE booking_id=? AND status='under_review'").get(bid);
+  const proofPending = !!db.prepare("SELECT 1 FROM payment_proofs WHERE booking_id=? AND status IN ('under_review','duplicate_hold')").get(bid);
   return {
     booking: {
       ref: b.ref, property_id: b.property_id, property: b.property_name, unit_id: b.unit_id, unit: b.unit_name,
@@ -86,7 +88,12 @@ function view(db, cfg, tok) {
       rules_agreed: !!b.rules_agreed_at,
     },
     // Only what is payable to the host directly. No internal value, no OTA gross/fee/payout.
-    payment: { lines: m.charges.map(c => ({ kind: c.kind, description: c.description, amount_sen: c.amount_sen })), total_sen: m.total_sen, received_sen: m.received_sen, due_sen: m.due_sen, under_review: proofPending },
+    payment: { lines: m.charges.map(c => ({ kind: c.kind, description: c.description, amount_sen: c.amount_sen })), total_sen: m.total_sen, received_sen: m.received_sen, due_sen: m.due_sen,
+      credit_sen: m.credit_sen, under_review: proofPending, proofs: P.guestProofs(db, bid),
+      // Host receiving details only while something is actually owed.
+      receiving: m.due_sen > 0 ? (() => { const r = P.getReceiving(db, cfg, b.property_id); return { bank_name: r.bank_name, holder: r.holder, account: r.account, has_qr: !!r.qr_file_id }; })() : null },
+    access: A.guestAccess(db, cfg, b),
+    visitor_qr: b.property_id === 'kajang2' && arrival && arrival.transport === 'car' ? { available: !!A.visitorQr(db, bid) } : null,
     arrival, next_action: nextAction(b, m, arrival, proofPending, todayMyt()),
     documents: docs.listForBooking(db, bid, 'guest').map(d => ({ serial: d.serial, type: d.doc_type, status: d.status, date: d.created_at.slice(0, 10) })),
     content: contentFor(b.property_id), gallery: galleryFor(b.property_id, b.unit_id),

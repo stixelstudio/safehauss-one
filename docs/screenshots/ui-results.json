@@ -175,6 +175,51 @@
   "note": "Kajang gallery has no invented tour"
  },
  {
+  "id": "P-ui-qr",
+  "ok": true,
+  "note": "guest sees DEMO bank details + QR while amount is due"
+ },
+ {
+  "id": "P01-ui",
+  "ok": true,
+  "note": "proof sent → \"being checked\", no receipt yet"
+ },
+ {
+  "id": "P-ui-review",
+  "ok": true,
+  "note": "host sees the proof image next to the expected amounts"
+ },
+ {
+  "id": "P02-ui",
+  "ok": true,
+  "note": "Approve & record → Recorded · SH-DR-2026-0001, SH-OR-2026-0001, SH-RV-2026-0001"
+ },
+ {
+  "id": "D01-ui",
+  "ok": true,
+  "note": "guest has 3 PDFs (INV, OR, DR), download OK"
+ },
+ {
+  "id": "A01-ui",
+  "ok": true,
+  "note": "codes released after payment + arrival (after 12:00 MYT)"
+ },
+ {
+  "id": "A02-ui",
+  "ok": true,
+  "note": "guest sees the uploaded management Visitor QR"
+ },
+ {
+  "id": "UX01-pay-320",
+  "ok": true,
+  "note": "pay/access sections fit at 320px"
+ },
+ {
+  "id": "UX01-pay-1024",
+  "ok": true,
+  "note": "pay/access sections fit at 1024px"
+ },
+ {
   "id": "B07-ui",
   "ok": true,
   "note": "invalid link shows friendly message"

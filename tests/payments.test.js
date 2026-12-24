@@ -1,0 +1,254 @@
+'use strict';
+// P03 acceptance: payments, documents, access release, visitor QR, file safety.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const zlib = require('zlib');
+const crypto = require('crypto');
+const { createApp } = require('../src/server');
+const auth = require('../src/auth');
+const files = require('../src/files');
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sh1p-'));
+const CODE = 'pay-' + crypto.randomBytes(8).toString('hex');
+let app, base, H;
+
+function png(seed = 0) { // valid tiny PNG, distinct per seed
+  const crc = (b) => { let c, t = []; for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } c = 0xffffffff; for (const x of b) c = t[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(2, 0); ihdr.writeUInt32BE(2, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const raw = Buffer.from([0, seed & 255, 2, 3, 4, 5, 6, 0, 7, 8, 9, 10, 11, 12]);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+const up = (buf, name = 'proof.png') => ({ name, data: buf.toString('base64') });
+async function call(method, url, body, headers = {}) {
+  const r = await fetch(base + url, { method, headers: { 'content-type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined });
+  const buf = Buffer.from(await r.arrayBuffer());
+  let json; try { json = JSON.parse(buf.toString()); } catch { json = null; }
+  return { status: r.status, json, buf, text: buf.toString('latin1'), headers: r.headers };
+}
+const host = (method, url, body, extra = {}) => call(method, url, body, { cookie: H.cookie, 'x-csrf': H.csrf, ...extra });
+const tok = (link) => link.split('/g/')[1];
+const myt = (n) => new Date(Date.now() + 8 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
+let n = 0;
+async function book(over = {}) {
+  n++;
+  const r = await host('POST', '/api/host/bookings', { unit_id: 'kj-entire', checkin_date: myt(100 + n * 3), checkout_date: myt(101 + n * 3), pax: 2,
+    guest_name: 'Demo P' + n, guest_phone: '01200000' + String(n).padStart(2, '0'), internal_value: '350', source: 'direct', ...over });
+  assert.equal(r.status, 200, r.text);
+  return r.json;
+}
+const docsOf = (bid) => app.db.prepare('SELECT doc_type, serial, transaction_id, payload_json FROM documents WHERE booking_id=? ORDER BY serial').all(bid);
+const txOf = (bid) => app.db.prepare("SELECT * FROM transactions WHERE booking_id=? AND direction='in'").all(bid);
+async function proof(t, amount, seed, extra = {}) { return call('POST', `/api/g/${t}/proofs`, { file: up(png(seed)), amount, ref: 'REF' + seed, ...extra }); }
+const pending = async (bid) => (await host('GET', '/api/host/proofs')).json.proofs.filter(p => p.booking_id === bid);
+
+before(async () => {
+  app = createApp({ APP_SECRET: 'z'.repeat(40), DB_PATH: path.join(tmp, 'p.db'), FILES_DIR: path.join(tmp, 'files'), PUBLIC_BASE_URL: 'http://localhost', STAGING: '1' });
+  auth.createHostUser(app.db, { name: 'Pay Host', role: 'host', code: CODE });
+  await new Promise(r => app.server.listen(0, r));
+  base = 'http://127.0.0.1:' + app.server.address().port;
+  const r = await call('POST', '/api/host/login', { code: CODE });
+  H = { cookie: r.headers.get('set-cookie').split(';')[0], csrf: r.json.csrf };
+  await host('POST', '/api/host/properties/kajang2/receiving', { bank_name: 'DEMO BANK (staging)', holder: 'SAFEHAUSS DEMO', account: '0000 1111 2222', qr: up(png(250), 'qr.png') });
+});
+after(() => { app.server.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+
+test('P01 proof uploaded but unverified → pending, no OR/DR/RV, no money', async () => {
+  const b = await book();
+  const g0 = await call('GET', '/api/g/' + tok(b.share.link));
+  assert.equal(g0.json.payment.receiving.account, '0000 1111 2222');
+  assert.equal(g0.json.payment.receiving.has_qr, true);
+  assert.equal((await call('GET', `/api/g/${tok(b.share.link)}/file/payqr`)).status, 200);
+  await call('POST', `/api/g/${tok(b.share.link)}/arrival`, { transport: 'ehailing', eta: 'unsure', agree_rules: true });
+  const r = await proof(tok(b.share.link), '450', 1);
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.payment.due_sen, 45000);
+  assert.equal(r.json.payment.under_review, true);
+  assert.equal(r.json.next_action, 'payment_review');
+  assert.deepEqual(docsOf(b.id).map(d => d.doc_type), ['INV']);
+  assert.equal(txOf(b.id).length, 0);
+});
+
+test('P02 verified RM450 → OR RM350 + DR RM100 + exactly one RV RM450; deposit liability RM100', async () => {
+  const b = await book();
+  await proof(tok(b.share.link), '450', 2);
+  const [p] = await pending(b.id);
+  assert.equal(p.claimed_amount_sen, 45000);
+  const r = await host('POST', `/api/host/proofs/${p.id}/approve`, { amount: '450', bank_ref: 'MBB-0002', received_date: myt(0) });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.money.due_sen, 0);
+  assert.equal(r.json.deposit_held_sen, 10000);
+  const d = docsOf(b.id);
+  assert.deepEqual(d.map(x => x.doc_type).sort(), ['DR', 'INV', 'OR', 'RV']);
+  const pl = Object.fromEntries(d.map(x => [x.doc_type, JSON.parse(x.payload_json)]));
+  assert.equal(pl.OR.total_sen, 35000); assert.equal(pl.DR.total_sen, 10000);
+  assert.equal(pl.RV.payment.transaction_amount_sen, 45000);
+  assert.equal(txOf(b.id).length, 1);
+  const g = await call('GET', '/api/g/' + tok(b.share.link));
+  assert.equal(g.json.payment.receiving, null, 'no bank details once paid');
+  assert.deepEqual(g.json.documents.map(x => x.type).sort(), ['DR', 'INV', 'OR']);
+  assert.equal((await call('GET', `/api/g/${tok(b.share.link)}/file/payqr`)).status, 404);
+});
+
+test('P03 partial then balance; overpay → credit; duplicate bank ref blocked; duplicate image held; reject shows reason', async () => {
+  const b = await book();
+  const t = tok(b.share.link);
+  await proof(t, '200', 3);
+  let [p] = await pending(b.id);
+  let r = await host('POST', `/api/host/proofs/${p.id}/approve`, { amount: '200', bank_ref: 'CIMB-03' });
+  assert.equal(r.json.money.status, 'partial'); assert.equal(r.json.money.due_sen, 25000); assert.equal(r.json.deposit_held_sen, 0);
+  assert.deepEqual(r.json.documents.map(s => s.split('-')[1]).sort(), ['OR', 'RV']);
+  // duplicate bank reference
+  await proof(t, '250', 4);
+  [p] = await pending(b.id);
+  const dup = await host('POST', `/api/host/proofs/${p.id}/approve`, { amount: '250', bank_ref: 'CIMB-03' });
+  assert.equal(dup.status, 409); assert.equal(dup.json.code, 'duplicate_ref');
+  // overpay 300 against 250 due → 50 credit
+  r = await host('POST', `/api/host/proofs/${p.id}/approve`, { amount: '300', bank_ref: 'CIMB-04' });
+  assert.equal(r.json.money.due_sen, 0); assert.equal(r.json.money.status, 'overpaid'); assert.equal(r.json.money.credit_sen, 5000);
+  assert.equal(r.json.deposit_held_sen, 10000);
+  assert.equal(txOf(b.id).length, 2);
+  // same image re-used for another booking → held, guest just sees "under review"
+  const b2 = await book();
+  const t2 = tok(b2.share.link);
+  await call('POST', `/api/g/${t2}/arrival`, { transport: 'ehailing', eta: 'unsure', agree_rules: true });
+  const again = await proof(t2, '450', 4);
+  assert.equal(again.json.payment.proofs[0].status, 'under_review');
+  const [held] = await pending(b2.id);
+  assert.equal(held.status, 'duplicate_hold');
+  const rej = await host('POST', `/api/host/proofs/${held.id}/reject`, { kind: 'correction', reason: 'This screenshot was already used. Please send the receipt for your transfer.' });
+  assert.equal(rej.status, 200);
+  const g2 = await call('GET', '/api/g/' + t2);
+  assert.equal(g2.json.payment.proofs[0].status, 'rejected');
+  assert.match(g2.json.payment.proofs[0].note, /already used/);
+  assert.equal(g2.json.payment.due_sen, 45000);
+  assert.equal(g2.json.next_action, 'pay');
+  // nothing due → cannot upload
+  assert.equal((await proof(t, '10', 9)).status, 400);
+});
+
+test('P04 concurrent approvals / double click / retry → exactly one transaction and one document group', async () => {
+  const b = await book();
+  await proof(tok(b.share.link), '450', 5);
+  const [p] = await pending(b.id);
+  const rs = await Promise.all([1, 2, 3, 4].map(i => host('POST', `/api/host/proofs/${p.id}/approve`, { amount: '450', bank_ref: 'RHB-05' }, i < 3 ? { 'idempotency-key': 'same-key-0005' } : {})));
+  assert.ok(rs.every(r => r.status === 200), rs.map(r => r.status).join());
+  assert.equal(txOf(b.id).length, 1);
+  assert.equal(docsOf(b.id).filter(d => d.doc_type === 'RV').length, 1);
+  assert.equal(docsOf(b.id).filter(d => d.doc_type === 'OR').length, 1);
+  assert.equal(new Set(rs.map(r => r.json.transaction_id)).size, 1);
+});
+
+test('B02/P OTA guest (policy ON for test) gets DR only; no internal value in any guest doc', async () => {
+  app.db.prepare("UPDATE source_policies SET allow_offplatform=1 WHERE property_id='kajang2' AND source='airbnb'").run();
+  const b = await book({ source: 'airbnb', internal_value: '350', platform_ref: 'HM-SECRET' });
+  app.db.prepare("UPDATE source_policies SET allow_offplatform=0 WHERE property_id='kajang2' AND source='airbnb'").run();
+  await proof(tok(b.share.link), '100', 6);
+  const [p] = await pending(b.id);
+  await host('POST', `/api/host/proofs/${p.id}/approve`, { amount: '100', bank_ref: 'MBB-06' });
+  const g = await call('GET', '/api/g/' + tok(b.share.link));
+  assert.deepEqual(g.json.documents.map(d => d.type).sort(), ['DR', 'INV']);
+  for (const d of g.json.documents) {
+    const pdf = await call('GET', `/api/g/${tok(b.share.link)}/docs/${d.serial}.pdf`);
+    assert.equal(pdf.status, 200);
+    assert.ok(pdf.buf.slice(0, 5).toString() === '%PDF-');
+  }
+  for (const d of docsOf(b.id).filter(x => x.doc_type !== 'RV')) assert.ok(!/35000|HM-SECRET|internal_value/.test(d.payload_json), d.doc_type);
+});
+
+test('D01 PDFs: unique serials, guest can download own guest docs only, never RV or another booking', async () => {
+  const all = app.db.prepare('SELECT serial FROM documents').all().map(r => r.serial);
+  assert.equal(new Set(all).size, all.length);
+  assert.ok(all.every(s => /^SH-(INV|OR|DR|RV)-\d{4}-\d{4}$/.test(s)));
+  const [a, b] = [await book(), await book()];
+  await proof(tok(a.share.link), '450', 7);
+  const [p] = await pending(a.id);
+  await host('POST', `/api/host/proofs/${p.id}/approve`, { amount: '450', bank_ref: 'PBB-07' });
+  const rv = docsOf(a.id).find(d => d.doc_type === 'RV').serial;
+  const dr = docsOf(a.id).find(d => d.doc_type === 'DR').serial;
+  assert.equal((await call('GET', `/api/g/${tok(a.share.link)}/docs/${rv}.pdf`)).status, 404, 'RV is internal');
+  assert.equal((await call('GET', `/api/g/${tok(b.share.link)}/docs/${dr}.pdf`)).status, 404, 'other booking');
+  const h = await host('GET', `/api/host/docs/${rv}.pdf`);
+  assert.equal(h.status, 200); assert.equal(h.headers.get('content-type'), 'application/pdf');
+  const g = await call('GET', `/api/g/${tok(a.share.link)}/docs/${dr}.pdf`);
+  fs.mkdirSync(path.join(__dirname, '..', 'docs', 'samples'), { recursive: true });
+  fs.writeFileSync(path.join(__dirname, '..', 'docs', 'samples', 'sample-DR-staging.pdf'), g.buf);
+  fs.writeFileSync(path.join(__dirname, '..', 'docs', 'samples', 'sample-RV-staging.pdf'), h.buf);
+  const or = docsOf(a.id).find(d => d.doc_type === 'OR').serial, inv = docsOf(a.id).find(d => d.doc_type === 'INV').serial;
+  fs.writeFileSync(path.join(__dirname, '..', 'docs', 'samples', 'sample-OR-staging.pdf'), (await host('GET', `/api/host/docs/${or}.pdf`)).buf);
+  fs.writeFileSync(path.join(__dirname, '..', 'docs', 'samples', 'sample-INV-staging.pdf'), (await host('GET', `/api/host/docs/${inv}.pdf`)).buf);
+});
+
+test('A01 access codes held until arrival + payment + release time; early override audited; expired after checkout', async () => {
+  await host('POST', '/api/host/properties/kajang2/secrets', { items: [{ k: 'door_pin', value: '482913' }, { k: 'mailbox_pin', value: '7781' }, { k: 'wifi_password', value: 'demo-wifi-pass' }] });
+  // stay that already started (released window) but nothing done yet
+  const b = await book({ checkin_date: myt(-1), checkout_date: myt(1) });
+  const t = tok(b.share.link);
+  let g = await call('GET', '/api/g/' + t);
+  assert.equal(g.json.access.status, 'pending');
+  assert.deepEqual(g.json.access.reasons.sort(), ['arrival', 'payment']);
+  assert.ok(!g.text.includes('482913') && !g.text.includes('demo-wifi-pass'));
+  await call('POST', `/api/g/${t}/arrival`, { transport: 'ehailing', eta: 'unsure', agree_rules: true });
+  await proof(t, '450', 8);
+  const [p] = await pending(b.id);
+  await host('POST', `/api/host/proofs/${p.id}/approve`, { amount: '450', bank_ref: 'BIMB-08' });
+  g = await call('GET', '/api/g/' + t);
+  assert.equal(g.json.access.status, 'released');
+  assert.ok(g.json.access.items.some(i => i.value === '482913'));
+  // future stay, everything done → authorized but not released until release time; early override releases + audit
+  const f = await book({ source: 'agoda', internal_value: '300' });
+  const tf = tok(f.share.link);
+  await call('POST', `/api/g/${tf}/arrival`, { transport: 'ehailing', eta: '15:00', agree_rules: true });
+  g = await call('GET', '/api/g/' + tf);
+  assert.equal(g.json.access.status, 'authorized'); assert.equal(g.json.access.items.length, 0);
+  assert.equal((await host('POST', `/api/host/bookings/${f.id}/access/release`, {})).status, 400, 'reason required');
+  await host('POST', `/api/host/bookings/${f.id}/access/release`, { reason: 'Guest arriving early, unit ready' });
+  g = await call('GET', '/api/g/' + tf);
+  assert.equal(g.json.access.status, 'released');
+  assert.ok(app.db.prepare("SELECT 1 FROM audit_log WHERE action='access.early_release' AND entity_id=? AND reason LIKE 'Guest arriving%'").get(f.id));
+  // audit never stores secret values
+  assert.ok(!app.db.prepare('SELECT group_concat(after_json) j FROM audit_log').get().j.includes('482913'));
+  // past stay → expired
+  const old = await book({ checkin_date: myt(-5), checkout_date: myt(-3), source: 'agoda' });
+  g = await call('GET', '/api/g/' + tok(old.share.link));
+  assert.equal(g.json.access.status, 'expired'); assert.equal(g.json.access.items.length, 0);
+  // KK Room 1 sees only Room 1 mailbox PIN
+  await host('POST', '/api/host/properties/suterabay/secrets', { items: [{ k: 'mailbox_pin', unit_id: 'kk-room1', value: '1111' }, { k: 'mailbox_pin', unit_id: 'kk-room2', value: '2222' }] });
+  const kk = await book({ unit_id: 'kk-room1', checkin_date: myt(-1), checkout_date: myt(2), source: 'agoda' });
+  const tk = tok(kk.share.link);
+  await call('POST', `/api/g/${tk}/arrival`, { transport: 'ehailing', eta: 'unsure', agree_rules: true });
+  g = await call('GET', '/api/g/' + tk);
+  assert.deepEqual(g.json.access.items.map(i => i.value), ['1111']);
+});
+
+test('A02 Kajang visitor QR: real upload, own booking only, car only, never for KK', async () => {
+  const b = await book(), o = await book();
+  const t = tok(b.share.link);
+  await call('POST', `/api/g/${t}/arrival`, { transport: 'car', plate: 'WXY 1234', eta: '16:00', agree_rules: true });
+  let g = await call('GET', '/api/g/' + t);
+  assert.deepEqual(g.json.visitor_qr, { available: false });
+  assert.equal((await host('POST', `/api/host/bookings/${b.id}/visitor-qr`, { file: up(png(77), 'vqr.png') })).status, 200);
+  g = await call('GET', '/api/g/' + t);
+  assert.deepEqual(g.json.visitor_qr, { available: true });
+  assert.equal((await call('GET', `/api/g/${t}/file/visitor-qr`)).status, 200);
+  assert.equal((await call('GET', `/api/g/${tok(o.share.link)}/file/visitor-qr`)).status, 404);
+  const kk = await book({ unit_id: 'kk-room2' });
+  assert.equal((await host('POST', `/api/host/bookings/${kk.id}/visitor-qr`, { file: up(png(78)) })).status, 400);
+});
+
+test('Uploads: type sniffed from bytes, EXIF stripped, size limit, private storage', async () => {
+  const b = await book();
+  const t = tok(b.share.link);
+  const fake = await call('POST', `/api/g/${t}/proofs`, { file: { name: 'x.jpg', data: Buffer.from('<html>not an image</html>').toString('base64') }, amount: '450' });
+  assert.equal(fake.status, 400);
+  const exif = Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.from([0xff, 0xe1, 0x00, 0x11]), Buffer.from('Exif\0\0GPS-LAT-3'), Buffer.from([0xff, 0xda, 0x00, 0x02, 1, 2, 3, 0xff, 0xd9])]);
+  const s = files.stripJpegMeta(exif);
+  assert.ok(!s.includes(Buffer.from('GPS')) && s.slice(0, 2).equals(Buffer.from([0xff, 0xd8])));
+  const big = await call('POST', `/api/g/${t}/proofs`, { file: { name: 'b.png', data: Buffer.concat([png(1), Buffer.alloc(7 * 1024 * 1024)]).toString('base64') }, amount: '450' });
+  assert.ok([400, 413].includes(big.status));
+  assert.equal((await call('GET', '/files/anything')).status, 404);
+  assert.equal((await call('GET', '/api/host/files/' + app.db.prepare('SELECT id FROM files LIMIT 1').get().id)).status, 401);
+});

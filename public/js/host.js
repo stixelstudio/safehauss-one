@@ -67,7 +67,7 @@ async function todayView() {
   shell('today', 'Today', '<div class="empty">Loading…</div>');
   let T;
   try { T = await api('GET', '/api/host/today'); } catch (e) { if (!handle401(e)) document.getElementById('view').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
-  const act = T.actions.map(a => `<div class="card action ${a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · in ${esc(d(a.booking.checkin_date))}</span>
+  const act = T.actions.map(a => a.kind === 'proof' ? proofCard(a.proof) : `<div class="card action ${a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · in ${esc(d(a.booking.checkin_date))}</span>
       <div class="needs">${a.needs.map(n => `<span class="pill ${n.kind === 'payment_due' ? 'warn' : 'info'}">${esc(n.kind === 'payment_due' ? 'Payment due ' + rm(n.amount_sen) : n.label)}</span>`).join('')}</div>
       <div class="small muted">${esc(a.hint)}</div></div>
       <div class="action-btns"><button class="btn btn-soft btn-sm" data-share="${esc(a.booking.id)}">${icon('wa')} Send link</button><button class="btn btn-line btn-sm" data-bk="${esc(a.booking.id)}">Open</button></div></div></div>`).join('')
@@ -83,7 +83,14 @@ async function todayView() {
         <div><h2>Next 14 days</h2>${list(T.upcoming, () => '')}</div></section></div>`;
   wireRows();
 }
+function proofCard(p) {
+  return `<div class="card action p0"><div class="action-body"><div class="grow"><b>${esc(p.guest)}</b> <span class="muted small">· ${esc(unitShort[p.unit_id] || p.unit)} · in ${esc(d(p.checkin_date))}</span>
+    <div class="needs"><span class="pill warn">Proof ${rm(p.claimed_amount_sen)} to check</span>${p.status === 'duplicate_hold' ? '<span class="pill bad">Same image used before</span>' : ''}</div>
+    <div class="small muted">Check your bank app for the credit, then approve.</div></div>
+    <div class="action-btns"><button class="btn btn-primary btn-sm" data-proof="${esc(p.id)}">Review</button><button class="btn btn-line btn-sm" data-bk="${esc(p.booking_id)}">Open</button></div></div></div>`;
+}
 function wireRows(root = document) {
+  root.querySelectorAll('[data-proof]').forEach(b => b.onclick = () => reviewProof(b.dataset.proof));
   root.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => bookingDetail(b.dataset.bk));
   root.querySelectorAll('[data-share]').forEach(b => b.onclick = () => shareSheet(b.dataset.share));
 }
@@ -156,7 +163,13 @@ function moreView() {
     <button class="btn btn-line" id="lo">Log out</button></div>
     <div class="card stack"><h2>Charges by source</h2><p class="small muted">Agoda / Airbnb stay OFF until the platform policy is verified (owner decision, 24 Dec 2026).</p>${pol}</div>
     <div class="card stack"><h2>Properties</h2>${S.units.map(u => `<div class="money-line"><span>${esc(u.property)} · ${esc(u.name)}</span><span class="muted small">max ${u.max_guests}</span></div>`).join('')}</div>
+    <div class="card stack"><h2>Payment details shown to guests</h2><p class="small muted">Shown only to guests with an amount due. ${S.staging ? '<b>Staging:</b> use DEMO details and a DEMO QR image only.' : ''}</p>
+      <button class="btn btn-line" data-recv="kajang2">Kajang 2</button><button class="btn btn-line" data-recv="suterabay">Sutera Bay KK</button></div>
+    <div class="card stack"><h2>Access codes</h2><p class="small muted">Stored encrypted. Released to the guest only when arrival + rules are done, nothing is owed, and from 12:00 PM on check-in day. Changing a code here does not change the physical lock.</p>
+      <button class="btn btn-line" data-sec="kajang2">Kajang 2</button><button class="btn btn-line" data-sec="suterabay">Sutera Bay KK</button></div>
     <div class="card"><h2>Coming next</h2><p class="small muted">Stock, maintenance, owners &amp; hosts, housekeeping links and reports (P04–P06).</p></div></div>`);
+  document.querySelectorAll('[data-recv]').forEach(b => b.onclick = () => receivingForm(b.dataset.recv));
+  document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => secretsForm(b.dataset.sec));
   document.getElementById('lo').onclick = async () => { await api('POST', '/api/host/logout').catch(() => {}); S.user = null; SH.csrf = null; loginView(); };
 }
 
@@ -281,7 +294,7 @@ async function shareSheet(id) {
 }
 
 // ---------- Booking detail ----------
-const pillCls = { paid: 'ok', not_required: 'ok', unpaid: 'warn', partial: 'warn', overpaid: 'info', confirmed: 'ok', cancelled: 'bad', no_show: 'bad', revoked: 'bad', pending: '', preparing: '' };
+const pillCls = { released: 'ok', authorized: 'info', paid: 'ok', not_required: 'ok', unpaid: 'warn', partial: 'warn', overpaid: 'info', confirmed: 'ok', cancelled: 'bad', no_show: 'bad', revoked: 'bad', pending: '', preparing: '' };
 async function bookingDetail(id) {
   let b; try { b = await api('GET', '/api/host/bookings/' + id); } catch (e) { if (!handle401(e)) toast(e.message, true); return; }
   const st = b.status;
@@ -299,6 +312,8 @@ async function bookingDetail(id) {
       ${b.remarks ? `<div class="note info small">${esc(b.remarks)}</div>` : ''}</div>
     <div class="card"><h3>Payable to host</h3>${lines}<div class="money-line total"><span>Due now</span><span class="mono">${rm(b.money.due_sen)}</span></div>
       <p class="small muted">Booking value (internal${b.source !== 'direct' ? ', hidden from guest' : ''}): ${rm(b.internal_value_sen)}</p></div>
+    ${paySection(b)}
+    ${arrivalSection(b)}
     ${active ? `<div class="card stack">${shareHtml(b.share)}</div>` : ''}
     ${active ? `<details class="card"><summary><b>Change dates / room</b></summary><form id="ef" class="stack" novalidate>
       <div class="seg">${S.units.filter(u => u.property_id === b.property_id).map(u => `<label><input type="radio" name="unit_id" value="${esc(u.id)}" ${u.id === b.unit_id ? 'checked' : ''}><span>${esc(unitShort[u.id])}</span></label>`).join('')}</div>
@@ -312,6 +327,17 @@ async function bookingDetail(id) {
       <p class="small muted">Revoke only if the link was shared with the wrong person. The old link stops working.</p></div></details>` : ''}
   </div>`);
   wireShare(sh.el, b.share);
+  sh.el.querySelectorAll('[data-proof]').forEach(x => x.onclick = () => { sh.close(); reviewProof(x.dataset.proof); });
+  sh.el.querySelectorAll('[data-acc]').forEach(x => x.onclick = () => {
+    const rel = x.dataset.acc === 'release';
+    const reason = prompt(rel ? 'Release access codes early — reason (recorded):' : 'Hide access codes from the guest — reason:');
+    if (!reason) return;
+    busy(x, async () => { try { await api('POST', `/api/host/bookings/${b.id}/access/${x.dataset.acc}`, { reason }); toast(rel ? 'Codes released' : 'Codes hidden'); sh.close(); bookingDetail(b.id); } catch (e) { toast(e.message, true); } });
+  });
+  const vq = sh.el.querySelector('#vqf');
+  if (vq) vq.onsubmit = (ev) => { ev.preventDefault(); busy(vq.querySelector('[type=submit]'), async () => {
+    try { const file = await SH.readFile(vq.querySelector('input[type=file]').files[0], 1400); await api('POST', `/api/host/bookings/${b.id}/visitor-qr`, { file, plate: b.arrival && b.arrival.plate }); toast('Visitor QR saved — guest can see it now'); sh.close(); bookingDetail(b.id); refresh(); }
+    catch (e) { toast(e.message, true); } }); };
   const ef = sh.el.querySelector('#ef');
   if (ef) ef.onsubmit = (ev) => {
     ev.preventDefault();
@@ -333,6 +359,97 @@ async function bookingDetail(id) {
       } catch (e) { toast(e.message, true); }
     });
   });
+}
+
+// ---------- Payments: sections, review, settings ----------
+const ACC = { pending: 'Waiting', authorized: 'Ready at release time', released: 'Released', revoked: 'Hidden', expired: 'Ended' };
+const WHY = { arrival: 'arrival form + rules', payment: 'payment', time: 'release time' };
+const PST = { under_review: ['warn', 'To check'], duplicate_hold: ['bad', 'Same image used before'], approved: ['ok', 'Approved'], rejected: ['bad', 'Rejected'] };
+function paySection(b) {
+  const proofs = b.proofs.map(p => `<div class="money-line"><span>${esc(p.created_at.slice(0, 10))} · ${rm(p.claimed_amount_sen)}${p.claimed_ref ? ' · ' + esc(p.claimed_ref) : ''} <span class="pill ${PST[p.status][0]}">${PST[p.status][1]}</span>${p.review_note ? `<br><span class="small muted">${esc(p.review_note)}</span>` : ''}</span>
+    ${['under_review', 'duplicate_hold'].includes(p.status) ? `<button class="btn btn-primary btn-sm" data-proof="${esc(p.id)}">Review</button>` : `<a class="small" href="/api/host/files/${esc(p.file_id)}" target="_blank" rel="noopener">View</a>`}</div>`).join('');
+  const docs = b.documents.map(x => `<a class="pill ${x.audience === 'internal' ? '' : 'info'}" href="/api/host/docs/${esc(x.serial)}.pdf" target="_blank" rel="noopener">${esc(x.serial)}${x.audience === 'internal' ? ' (internal)' : ''}</a>`).join(' ');
+  return `<div class="card stack"><h3>Payments &amp; documents</h3>${proofs || '<p class="small muted">No payment proof uploaded yet.</p>'}
+    ${b.money.credit_sen ? `<div class="note info small">Overpayment credit ${rm(b.money.credit_sen)} — settle at refund.</div>` : ''}
+    ${b.deposit_held_sen ? `<div class="money-line"><span>Deposit held (refundable)</span><span class="mono">${rm(b.deposit_held_sen)}</span></div>` : ''}
+    <div class="row">${docs || '<span class="small muted">No documents yet.</span>'}</div></div>`;
+}
+function arrivalSection(b) {
+  const a = b.arrival, acc = b.access;
+  const arr = a ? `<div class="grid2"><div><div class="small muted">Arriving by</div><b>${a.transport === 'car' ? 'Car' : a.transport === 'ehailing' ? 'E-hailing / drop-off' : 'Other'}</b></div>
+      <div><div class="small muted">ETA</div><b>${a.eta === 'unsure' ? 'Not sure yet' : esc(a.eta ? t(a.eta) : '—')}</b></div>
+      ${a.transport === 'car' ? `<div><div class="small muted">Plate</div><b class="mono">${esc(a.plate || '—')}</b></div><div><div class="small muted">Driver · car</div><b>${esc(a.driver_name || '')}</b> ${esc(a.car_model || '')}</div>` : ''}</div>`
+    : '<p class="small muted">Guest has not filled the arrival form yet.</p>';
+  const vq = b.property_id === 'kajang2' && a && a.transport === 'car'
+    ? `<form id="vqf" class="stack"><div class="small"><b>Management Visitor QR</b> ${b.visitor_qr ? '<span class="pill ok">Uploaded</span>' : '<span class="pill warn">Needed</span>'}</div>
+        <p class="small muted">Register plate <b class="mono">${esc(a.plate || '')}</b> with management, then upload the QR they issue. The app never makes its own QR.</p>
+        <input type="file" accept="image/*,application/pdf" required aria-label="Visitor QR image"><button class="btn btn-line btn-sm" type="submit">${b.visitor_qr ? 'Replace' : 'Upload'} Visitor QR</button></form>` : '';
+  const active = b.status.booking === 'confirmed';
+  const accHtml = `<div class="money-line"><span>Access codes</span><span class="pill ${acc.status === 'released' ? 'ok' : acc.status === 'pending' ? 'warn' : ''}">${ACC[acc.status]}</span></div>
+    ${acc.reasons.length && acc.status !== 'revoked' && acc.status !== 'expired' ? `<p class="small muted">Waiting for: ${acc.reasons.map(r => WHY[r] || r).join(', ')}${acc.release_at ? ' · releases ' + esc(new Date(acc.release_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}</p>` : ''}
+    ${active && acc.status !== 'released' && acc.status !== 'expired' ? '<button class="btn btn-line btn-sm" data-acc="release">Release early…</button>' : ''}
+    ${active && acc.status === 'released' ? '<button class="btn btn-line btn-sm" data-acc="revoke">Hide codes…</button>' : ''}`;
+  return `<div class="card stack"><h3>Arrival &amp; access</h3>${arr}${vq}${accHtml}</div>`;
+}
+async function reviewProof(pid) {
+  let list; try { list = (await api('GET', '/api/host/proofs')).proofs; } catch (e) { if (!handle401(e)) toast(e.message, true); return; }
+  const p = list.find(x => x.id === pid); if (!p) { toast('Already reviewed'); return refresh(); }
+  const exp = p.expected.map(c => `<div class="money-line"><span>${esc(c.description)}</span><span class="mono">${rm(c.open_sen)}</span></div>`).join('');
+  const sh = sheet(`Check payment · ${p.guest}`, `<div class="stack">
+    ${p.status === 'duplicate_hold' ? '<div class="note warn small"><b>This exact image was uploaded before.</b> Only approve if the bank shows a separate, new credit.</div>' : ''}
+    <div class="proof-view"><img src="/api/host/files/${esc(p.file_id)}" alt="Payment proof from guest" class="proof-img"><a class="small" href="/api/host/files/${esc(p.file_id)}" target="_blank" rel="noopener">Open full size</a></div>
+    <div class="card"><div class="small muted">Guest says</div><b>${rm(p.claimed_amount_sen)}</b>${p.claimed_ref ? ' · ref ' + esc(p.claimed_ref) : ''}${p.claimed_date ? ' · ' + esc(d(p.claimed_date)) : ''}
+      <h3 class="mt">Expected</h3>${exp}<div class="money-line total"><span>Due</span><span class="mono">${rm(p.due_sen)}</span></div></div>
+    <div class="note info small">Open your bank app first. Approve only what actually arrived. A proof screenshot is not money.</div>
+    <form id="apf" class="stack" novalidate><div class="grid2">
+      <label class="f">Amount received (RM)<input name="amount" inputmode="decimal" value="${(p.claimed_amount_sen / 100).toFixed(2)}" required></label>
+      <label class="f">Date received<input type="date" name="received_date" value="${SH.todayMyt()}"></label></div>
+      <label class="f">Bank reference (from your bank app)<input name="bank_ref" autocomplete="off" required placeholder="e.g. 0123456789"></label>
+      <div class="seg"><label><input type="radio" name="method" value="bank" ${p.method !== 'duitnow' ? 'checked' : ''}><span>Bank transfer</span></label><label><input type="radio" name="method" value="duitnow" ${p.method === 'duitnow' ? 'checked' : ''}><span>DuitNow QR</span></label></div>
+      <div class="err hidden" id="aperr" role="alert"></div>
+      <button class="btn btn-primary" type="submit">Approve &amp; record</button></form>
+    <details class="card"><summary><b>Not received / wrong?</b></summary><form id="rjf" class="stack"><label class="f">Message to guest<textarea name="reason" rows="2" required placeholder="e.g. We have not received this transfer yet. Please check the account number."></textarea></label>
+      <div class="grid2"><button class="btn btn-line" type="submit" data-k="correction">Ask for new proof</button><button class="btn btn-danger" type="submit" data-k="reject">Reject</button></div></form></details></div>`);
+  const f = sh.el.querySelector('#apf'), key = 'apv-' + p.id;
+  f.onsubmit = (ev) => { ev.preventDefault(); busy(f.querySelector('[type=submit]'), async () => {
+    try {
+      const r = await api('POST', `/api/host/proofs/${p.id}/approve`, Object.fromEntries(new FormData(f)), { idem: key + '-' + (f.bank_ref.value || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30) });
+      sh.close(); toast(`Recorded · ${r.documents.join(', ')}`); bookingDetail(p.booking_id); refresh();
+    } catch (e) { const el = sh.el.querySelector('#aperr'); el.textContent = e.message; el.classList.remove('hidden'); }
+  }); };
+  const rj = sh.el.querySelector('#rjf');
+  rj.querySelectorAll('[data-k]').forEach(btn => btn.onclick = (ev) => { ev.preventDefault(); if (!rj.reason.value.trim()) return rj.reason.focus();
+    busy(btn, async () => { try { await api('POST', `/api/host/proofs/${p.id}/reject`, { kind: btn.dataset.k, reason: rj.reason.value }); sh.close(); toast('Guest will see your message'); refresh(); } catch (e) { toast(e.message, true); } }); });
+}
+async function receivingForm(pid) {
+  let r; try { r = await api('GET', `/api/host/properties/${pid}/receiving`); } catch (e) { return toast(e.message, true); }
+  const sh = sheet(`Payment details · ${pid === 'kajang2' ? 'Kajang 2' : 'Sutera Bay KK'}`, `<form id="rf" class="stack">
+    ${S.staging ? '<div class="note warn small"><b>Staging:</b> enter DEMO details and a DEMO QR only. Never the real account or QR here.</div>' : ''}
+    <label class="f">Bank<input name="bank_name" value="${esc(r.bank_name || '')}" required></label>
+    <label class="f">Account holder<input name="holder" value="${esc(r.holder || '')}" required></label>
+    <label class="f">Account number<input name="account" inputmode="numeric" value="${esc(r.account || '')}" required></label>
+    <label class="f">DuitNow QR image ${r.qr_file_id ? '<span class="pill ok">saved</span>' : ''}<input type="file" name="qr" accept="image/*"></label>
+    ${r.qr_file_id ? `<img class="proof-img" src="/api/host/files/${esc(r.qr_file_id)}" alt="Current QR">` : ''}
+    <div class="err hidden" id="rerr" role="alert"></div><button class="btn btn-primary" type="submit">Save — I confirm this account is correct</button>
+    ${r.verified_at ? `<p class="small muted">Last confirmed ${esc(r.verified_at.slice(0, 10))}</p>` : ''}</form>`);
+  const f = sh.el.querySelector('#rf');
+  f.onsubmit = (ev) => { ev.preventDefault(); busy(f.querySelector('[type=submit]'), async () => {
+    try { const body = { bank_name: f.bank_name.value, holder: f.holder.value, account: f.account.value };
+      if (f.qr.files[0]) body.qr = await SH.readFile(f.qr.files[0], 1200);
+      await api('POST', `/api/host/properties/${pid}/receiving`, body); toast('Saved'); sh.close(); }
+    catch (e) { const el = sh.el.querySelector('#rerr'); el.textContent = e.message; el.classList.remove('hidden'); } }); };
+}
+async function secretsForm(pid) {
+  let r; try { r = await api('GET', `/api/host/properties/${pid}/secrets`); } catch (e) { return toast(e.message, true); }
+  const sh = sheet(`Access codes · ${pid === 'kajang2' ? 'Kajang 2' : 'Sutera Bay KK'}`, `<form id="sf" class="stack">
+    ${S.staging ? '<div class="note warn small"><b>Staging:</b> use made-up demo codes only.</div>' : ''}
+    ${r.items.map((x, i) => `<label class="f">${esc(x.label)}<input name="v${i}" value="${esc(x.value)}" autocomplete="off" spellcheck="false" class="mono"></label>`).join('')}
+    <div class="err hidden" id="serr" role="alert"></div><button class="btn btn-primary" type="submit">Save codes</button>
+    <p class="small muted">Remember to change the real lock too when you rotate a code.</p></form>`);
+  const f = sh.el.querySelector('#sf');
+  f.onsubmit = (ev) => { ev.preventDefault(); busy(f.querySelector('[type=submit]'), async () => {
+    try { await api('POST', `/api/host/properties/${pid}/secrets`, { items: r.items.map((x, i) => ({ k: x.k, unit_id: x.unit_id, value: f['v' + i].value })) }); toast('Codes saved'); sh.close(); }
+    catch (e) { const el = sh.el.querySelector('#serr'); el.textContent = e.message; el.classList.remove('hidden'); } }); };
 }
 
 // ---------- Block dates ----------

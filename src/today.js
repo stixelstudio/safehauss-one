@@ -1,6 +1,8 @@
 'use strict';
 // Host Today / Action Centre: who arrives, leaves, stays + action cards with the primary action inline.
 const B = require('./bookings');
+const P = require('./payments');
+const A = require('./access');
 
 const todayMyt = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
 
@@ -20,12 +22,16 @@ function today(db, cfg, { date } = {}) {
   for (const v of views) {
     if (v.checkin_date > addDays(d, 7) || v.checkout_date <= d) continue;
     const needs = [];
+    const vq = v.property_id === 'kajang2' && v.arrival && v.arrival.transport === 'car' && !v.visitor_qr && v.checkin_date <= addDays(d, 3);
+    if (vq) needs.push({ kind: 'visitor_qr', label: 'Upload management Visitor QR' });
     if (!hasArrival.get(v.id)) needs.push({ kind: 'arrival_missing', label: 'Arrival details not filled' });
     if (v.money.due_sen > 0) needs.push({ kind: 'payment_due', label: 'Payment due', amount_sen: v.money.due_sen });
     if (!needs.length) continue;
     const soon = v.checkin_date <= addDays(d, 1);
     actions.push({ priority: soon ? 1 : 2, booking: slim(v), needs, hint: 'Waiting for the guest — re-send the same link if needed', primary: 'resend' });
   }
+  const proofs = P.pendingProofs(db);
+  for (const pr of proofs) actions.unshift({ priority: 0, kind: 'proof', proof: pr, booking: { id: pr.booking_id, ref: pr.ref, guest: pr.guest, unit: pr.unit, unit_id: pr.unit_id, checkin_date: pr.checkin_date } });
   actions.sort((a, b) => a.priority - b.priority || a.booking.checkin_date.localeCompare(b.booking.checkin_date));
   return { date: d, arrivals, departures, staying, upcoming, actions };
 }

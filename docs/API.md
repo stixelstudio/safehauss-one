@@ -59,3 +59,23 @@ For Agoda or Airbnb, the accommodation charge is never created. The deposit and 
 - payouts, settlements, expenses, stock and maintenance;
 - reports;
 - PDF download.
+
+## P03 — Payment Centre, documents, access (added 24 Dec 2026)
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/host/proofs` | payment.review | Proofs awaiting review (`under_review`, `duplicate_hold`) with expected open lines |
+| POST | `/api/host/proofs/:id/approve` | payment.review | `{amount, bank_ref, received_date, method}` → ONE transaction, allocations (accommodation → extras → deposit → overpayment), OR + DR (guest) + ONE RV (internal). Idempotent (proof state + `Idempotency-Key`); duplicate `bank_ref` → 409 `duplicate_ref` |
+| POST | `/api/host/proofs/:id/reject` | payment.review | `{kind: reject\|correction, reason}`; reason shown to guest |
+| GET | `/api/host/files/:id` | booking.read | Private file stream (`no-store`) |
+| GET | `/api/host/docs/:serial.pdf` | booking.read | English A4 PDF (STAGING-marked on staging) |
+| GET/POST | `/api/host/properties/:pid/receiving` | settings.read / ops.write | Bank, holder, account, DuitNow QR (encrypted at rest; audit logs last 4 digits only) |
+| GET/POST | `/api/host/properties/:pid/secrets` | ops.write | Access codes (encrypted; values never logged) |
+| POST | `/api/host/bookings/:id/access/release\|revoke` | booking.write | Early release needs a reason (audited) |
+| POST | `/api/host/bookings/:id/visitor-qr` | booking.write | Kajang only: upload the management-issued Visitor QR |
+| POST | `/api/g/:token/proofs` | guest token | `{file, amount, ref?, date?}`; only while something is due; max 10/booking; type sniffed from bytes, JPEG EXIF stripped, max 6 MB |
+| GET | `/api/g/:token/file/payqr` | guest token | Host QR, only while amount is due |
+| GET | `/api/g/:token/file/visitor-qr` | guest token | Own booking only; not after checkout |
+| GET | `/api/g/:token/docs/:serial.pdf` | guest token | Own guest-audience documents only (never RV) |
+
+Access release policy: arrival form + rules agreed, nothing owed, and from `properties.release_time` (default 12:00 MYT) on check-in day until check-out time. Revoked/expired → no values returned.

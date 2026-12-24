@@ -222,3 +222,15 @@ details.sec > .body { padding: 0 1rem 1rem; }
 .row > select { width: auto; margin-top: 0; }
 .cal th, .cal td { min-width: 30px; }
 .cal th.res { min-width: 104px; }
+.action.p0 { border-left: 4px solid var(--gold-500, #C9A36B); }
+.proof-view { display: grid; gap: .4rem; justify-items: start; }
+.proof-img { max-width: 100%; max-height: 52vh; width: auto; height: auto; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--paper); }
+textarea { width: 100%; font: inherit; }
+.payqr { display: block; width: min(260px, 100%); height: auto; margin: 0 auto; border-radius: var(--r-sm); background: #fff; padding: .5rem; border: 1px solid var(--line); }
+.paybox .money-line > span:last-child { display: inline-flex; align-items: center; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
+a.money-line.doc { text-decoration: none; color: inherit; }
+.access { border: 1px solid var(--ok-line); background: var(--ok-bg); }
+.code-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .45rem 0; border-bottom: 1px dashed var(--ok-line); flex-wrap: wrap; }
+.code-row:last-of-type { border-bottom: 0; }
+.code { font-size: 1.35rem; letter-spacing: .06em; color: var(--mocha-900); word-break: break-all; }
+h2 > svg, h3 > svg { width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-right: .25rem; }

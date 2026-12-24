@@ -29,3 +29,10 @@ for (const f of demo) {
   try { const r = B.create(db, cfg, 'seed', f); console.log(r.ref.padEnd(10), f.unit_id.padEnd(10), f.checkin_date, '→', f.checkout_date, f.source.padEnd(7), r.share.link); }
   catch (e) { console.log('skip', f.guest_name, '-', e.message); }
 }
+// DEMO receiving details + made-up access codes (staging only; never real values).
+const P = require('../src/payments');
+const A = require('../src/access');
+for (const pid of ['kajang2', 'suterabay']) P.setReceiving(db, cfg, 'seed', pid, { bank_name: 'DEMO BANK (staging)', holder: 'SAFEHAUSS DEMO ACCOUNT', account: '0000 0000 0000' });
+A.setSecrets(db, cfg, 'seed', 'kajang2', [{ k: 'mailbox_id', value: 'DEMO-00' }, { k: 'mailbox_pin', value: '0000' }, { k: 'door_pin', value: '000000' }, { k: 'parking_bay', value: 'DEMO-5-00' }, { k: 'wifi_name', value: 'DEMO-WIFI' }, { k: 'wifi_password', value: 'demo-password' }]);
+A.setSecrets(db, cfg, 'seed', 'suterabay', [{ k: 'mailbox_pin', unit_id: 'kk-room1', value: '1111' }, { k: 'mailbox_pin', unit_id: 'kk-room2', value: '2222' }]);
+console.log('Demo bank details + demo access codes set (staging).');

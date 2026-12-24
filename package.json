@@ -3,12 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "description": "SafeHauss V9.1 ONE — guest portal, host action centre and finance (greenfield, staging)",
-  "engines": { "node": ">=22.5" },
+  "engines": {
+    "node": ">=22.5"
+  },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/server.js",
     "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.js",
     "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.js",
     "import:assets": "node scripts/import-brand-assets.js"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "dependencies": {
+    "pdfkit": "^0.17.2"
+  }
 }

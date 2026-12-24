@@ -34,7 +34,28 @@ function openDb(file) {
     db.exec(fs.readFileSync(path.join(ROOT, 'db', 'schema.sql'), 'utf8'));
     db.prepare('INSERT INTO meta (k, v) VALUES (?, ?)').run('schema_version', '1');
   }
+  migrate(db);
   return db;
+}
+// Forward-only migrations. Each runs once, in order, inside a transaction.
+const MIGRATIONS = [
+  [2, `ALTER TABLE bookings ADD COLUMN access_override_at TEXT;
+       ALTER TABLE bookings ADD COLUMN access_override_by TEXT;
+       ALTER TABLE properties ADD COLUMN release_time TEXT NOT NULL DEFAULT '12:00';
+       ALTER TABLE payment_proofs ADD COLUMN method TEXT;
+       ALTER TABLE payment_proofs ADD COLUMN transaction_id TEXT;
+       CREATE INDEX IF NOT EXISTS proofs_booking ON payment_proofs(booking_id, status);
+       CREATE INDEX IF NOT EXISTS alloc_booking ON allocations(booking_id);
+       CREATE INDEX IF NOT EXISTS alloc_charge ON allocations(charge_id);`],
+];
+function migrate(db) {
+  const cur = Number(db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v);
+  for (const [v, sql] of MIGRATIONS) {
+    if (v <= cur) continue;
+    db.exec('BEGIN IMMEDIATE');
+    try { db.exec(sql); db.prepare("UPDATE meta SET v=? WHERE k='schema_version'").run(String(v)); db.exec('COMMIT'); }
+    catch (e) { db.exec('ROLLBACK'); throw e; }
+  }
 }
 // Serialised write transaction (BEGIN IMMEDIATE takes the write lock up front).
 function tx(db, fn) {

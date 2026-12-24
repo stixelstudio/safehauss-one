@@ -1,7 +1,7 @@
 # Acceptance test register (masterlist §20)
 
 **Run:** `npm test` (real HTTP server + temp SQLite).
-**Last run:** 24 Dec 2026 — API **12/12 pass** (`npm test`); browser **38/38 checks pass** (`tests/ui.e2e.js`, Chromium; `docs/screenshots/ui-results.json`).
+**Last run:** 24 Dec 2026 — API **21/21 pass** (`npm test`: `api.test.js` + `payments.test.js`); browser **47/47 checks pass** (`tests/ui.e2e.js`, Chromium; `docs/screenshots/ui-results.json`).
 
 **Status values:**
 - **Pass** = automated test passes now.
@@ -24,12 +24,18 @@
 | G04 | **Pass** (partial) | Keyboard →, swipe, Esc, thumbnails; no iframe until Play. Slow-network throttling not yet run; YouTube host blocked in sandbox so embed playback itself not verified |
 | G05 | Partial | Guides readable any time; no codes in content. Secret release = P03 |
 | G06 | **Pass** (UI) | Kajang car/e-hailing quick + step guides, KK steps; all guide photos load. Verification holds (M2–M7) still open |
-| A01–A03 | Not Run | P03/P04 |
-| P01–P04 | Not Run | P03 (schema has unique bank-ref + idempotency in place) |
+| A01 | **Pass** (API+UI) | Codes hidden until arrival + rules + paid + 12:00 MYT; early release needs reason (audited); expired after checkout; KK Room 1 sees only Room 1 PIN; audit never stores code values |
+| A02 | **Pass** (API+UI) | Kajang Visitor QR = real uploaded image (no generated QR), own booking only, car only, refused for KK |
+| A03 | Not Run | Checkout revoke (P04) |
+| P01 | **Pass** (API+UI) | Proof ≠ money: under review, no OR/DR/RV, no transaction |
+| P02 | **Pass** (API+UI) | RM450 → OR RM350 + DR RM100 + one RV RM450; deposit held RM100; bank details/QR hidden once paid |
+| P03 | **Pass** (API) | Partial → balance; overpay → credit; duplicate bank ref 409; same image re-used → held; correction reason shown to guest |
+| P04 | **Pass** (API) | 4 concurrent approvals (2 same key) → 1 transaction, 1 OR, 1 RV |
 | H01–H05 | Not Run | P04 |
 | R01–R06 | Not Run | P04 |
 | F01–F07 | Not Run | P05/P06 |
-| D01–D02 | Partial | INV serial + idempotent issue done; PDFs in P03 |
+| D01 | **Pass** | Unique `SH-XX-YYYY-0001` serials; guest downloads own INV/OR/DR only, never RV or another booking; samples in `docs/samples/` |
+| D02 | Partial | Void/credit-note flow in P05 |
 | S01 | **Pass** | Wrong code 401; 6th failure 429; CSRF required; host code not in any public file |
 | S02 | **Pass** (partial) | Guest has no host API; random token 404; accountant write 403. Housekeeping part in P04 |
 | S03 | Partial | CSP, no-referrer, no-store and noindex headers tested; full asset scan in P07 |
