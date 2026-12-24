@@ -265,3 +265,91 @@ a.card.action { text-decoration: none; color: inherit; display: block; }
   .bottom-nav a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bottom-nav svg { width: 20px; height: 20px; }
 }
+
+/* ===== Host UX pass: no overlap, clear tap cues, fast feedback ===== */
+/* fields never push past their column (iOS date/time inputs have a wide built-in size) */
+.grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid2 > *, .grid3 > *, .row > *, label.f { min-width: 0; }
+input[type=date], input[type=time] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
+input::-webkit-date-and-time-value { text-align: left; }
+.fin-filter .f { flex: 1 1 140px; min-width: 0; }
+.fin-filter .f:last-child { flex-basis: 100%; }
+@media (min-width: 768px) { .fin-filter .f:last-child { flex-basis: 140px; } }
+/* loading: thin bar at the top on every request + placeholder cards */
+body.loading::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 80; background: linear-gradient(90deg, transparent, var(--gold), transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: sh-load 1s linear infinite; }
+@keyframes sh-load { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+.skel-list { display: grid; gap: .6rem; }
+.skel { height: 84px; border-radius: var(--r-md); background: linear-gradient(90deg, var(--sand-50), var(--paper), var(--sand-50)); background-size: 200% 100%; animation: sh-skel 1.2s ease-in-out infinite; border: 1px solid var(--line); }
+.skel.short { height: 52px; width: 70%; }
+@keyframes sh-skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+/* header stays readable while scrolling; content never hides under the phone status bar */
+.topbar { position: sticky; top: 0; z-index: 20; background: var(--ivory); padding: calc(.5rem + env(safe-area-inset-top)) 0 .5rem; margin-bottom: .75rem; }
+@media (max-width: 1023px) {
+  .main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); } /* last card scrolls above the New booking button */
+  .fab { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+/* section tabs: one swipeable row on phones instead of 2–3 wrapped rows */
+@media (max-width: 767px) {
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-left: -1rem; margin-right: -1rem; padding: 0 1rem 2px; scroll-padding: 0 1rem; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; }
+  .action-body { align-items: stretch; }
+  .action-btns { width: 100%; } .action-btns .btn { flex: 1 1 0; }
+}
+/* help tip */
+.hint { display: flex; gap: .6rem; align-items: center; background: var(--sand-50); border: 1px solid var(--line); border-radius: var(--r-md); padding: .6rem .75rem; margin-bottom: .75rem; font-size: .9rem; color: var(--ink-2); }
+.hint > svg { width: 20px; height: 20px; flex: none; color: var(--gold); }
+/* tap cues */
+.bk { grid-template-columns: auto 1fr auto; }
+.bk .go { color: var(--ink-3); display: flex; } .bk .go svg { width: 20px; height: 20px; }
+.bk:active, .btn:active, .cx-bar:active, .chip:active { transform: scale(.98); }
+details.acc > summary { list-style: none; display: flex; align-items: center; gap: .6rem; min-height: 48px; cursor: pointer; color: var(--mocha-900); }
+details.acc > summary::-webkit-details-marker { display: none; }
+details.acc > summary svg { width: 20px; height: 20px; flex: none; color: var(--ink-3); }
+details.acc > summary > svg:last-child { transition: transform .2s; }
+details.acc[open] > summary > svg:last-child { transform: rotate(180deg); }
+details.acc[open] > summary { margin-bottom: .75rem; border-bottom: 1px dashed var(--line); padding-bottom: .5rem; }
+/* chips (homestay filter) */
+.chips { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; margin-bottom: .75rem; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: .3rem .95rem; border-radius: 999px; border: 1px solid var(--control-border); background: var(--paper); color: var(--ink-2); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.chip[aria-current="true"] { background: var(--mocha-900); border-color: var(--mocha-900); color: var(--paper); }
+/* calendar timeline that fits the screen */
+.cal-nav { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
+.cal-nav h2 { margin: 0; font-size: 1.05rem; text-align: center; }
+.cal-nav .btn svg { width: 18px; height: 18px; }
+.calx { --lab: 86px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; touch-action: pan-y; }
+@media (min-width: 640px) { .calx { --lab: 110px; } }
+.cx-row { display: grid; grid-template-columns: var(--lab) minmax(0, 1fr); border-bottom: 1px solid var(--line-2); }
+.cx-row:last-child { border-bottom: 0; }
+.cx-lab { display: flex; align-items: center; padding: 0 .55rem; font-weight: 700; font-size: .85rem; color: var(--mocha-900); border-right: 1px solid var(--line-2); line-height: 1.2; }
+.cx-track { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-template-rows: 52px; }
+.cx-head .cx-track { grid-template-rows: auto; }
+.cx-head { background: var(--sand-50); }
+.cx-h { display: flex; flex-direction: column; align-items: center; padding: .3rem 0; font-size: .7rem; color: var(--ink-3); line-height: 1.15; }
+.cx-h b { font-size: .95rem; color: var(--mocha-900); }
+.cx-h.today b { background: var(--mocha-900); color: var(--paper); border-radius: 999px; min-width: 26px; text-align: center; }
+.cx-h.we, .cx-d.we { background: rgba(0, 0, 0, .025); }
+.cx-d { grid-row: 1; appearance: none; border: 0; border-right: 1px solid var(--line-2); background: transparent; padding: 0; cursor: pointer; }
+.cx-d:last-of-type { border-right: 0; }
+.cx-d.today { box-shadow: inset 0 0 0 2px var(--gold); }
+.cx-d:hover { background: var(--sand-50); }
+.cx-bar { grid-row: 1; z-index: 1; appearance: none; border: 0; margin: 9px 3px; border-radius: 10px; padding: 0 .5rem; font: inherit; font-size: .78rem; font-weight: 750; text-align: left;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; background: var(--sky-50); color: var(--sky-700); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05); }
+.cx-bar.direct { background: var(--sage-100); color: var(--sage-700); }
+.cx-bar.blk { background: var(--bad-bg); color: var(--bad-fg); }
+.cx-bar.l { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.cx-bar.r { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+@media (max-width: 639px) { .cx-bar { font-size: .72rem; padding: 0 .35rem; margin: 9px 2px; } }
+/* grid children may shrink: swipeable rows (tabs, chips) must not widen the page */
+.main, #view, .shell > * { min-width: 0; }
+@media (max-width: 1023px) { .shell { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1024px) { .shell { grid-template-columns: 232px minmax(0, 1fr); } }
+/* Today numbers: one compact row on phones (less scrolling before the Action Centre) */
+@media (max-width: 767px) {
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
+  .kpi { padding: .55rem .5rem; text-align: center; }
+  .kpi b { font-size: 1.3rem; } .kpi span { font-size: .72rem; line-height: 1.2; display: block; }
+}
+/* desktop side menu fits under the staging banner (New booking button stays visible) */
+.staging + .shell .side { height: calc(100vh - 27px); }

@@ -17,6 +17,8 @@ const CFG = window.SH_CONFIG || {};
 SH.remote = !!CFG.api;
 const store = (S) => ({ get: (k) => { try { return S().getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? S().removeItem(k) : S().setItem(k, v); } catch {} } });
 const ss = store(() => sessionStorage), ls = store(() => localStorage);
+// Which help tips the host has dismissed (no personal data).
+SH.tips = { done: (k) => (ls.get('sh1_tips') || '').split(',').includes(k), dismiss: (k) => { const a = (ls.get('sh1_tips') || '').split(',').filter(Boolean); if (!a.includes(k)) a.push(k); ls.set('sh1_tips', a.join(',')); } };
 // Per-tab id used only for the host-code attempt limit (Apps Script cannot see the caller's IP); not stored after the tab closes.
 const device = () => { let d = ss.get('sh1_dev'); if (!d) { d = SH.uid(); ss.set('sh1_dev', d); } return d; };
 function fail(status, j) { const e = new Error((j && j.error) || (status ? 'Request failed' : 'No connection. Check your internet and try again.')); e.status = status; e.code = j && j.code; e.details = j && j.details; return e; }
@@ -116,6 +118,7 @@ SH.icon = (name) => {
     out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',
     wa: '<path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12Z"/>', play: '<path d="M7 4v16l13-8Z" fill="currentColor"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     pay: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m14 6 4 4"/>', right: '<path d="m9 6 6 6-6 6"/>', left: '<path d="m15 6-6 6 6 6"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   };
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
 };

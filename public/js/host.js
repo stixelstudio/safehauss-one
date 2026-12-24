@@ -1,9 +1,40 @@
 // Host portal: code login · Today · Bookings · Calendar · Finance · More. One-form booking.
 'use strict';
 (() => {
-const { esc, rm, d, t, api, toast, busy, copy, icon, uid } = SH;
+const { esc, rm, d, t, toast, busy, copy, icon, uid } = SH;
+// Speed: every screen shows its last copy at once (kept in memory only, never on disk), then refreshes
+// quietly and redraws only if something changed. Any save clears the copies so nothing stale is shown after it.
+const CACHE = new Map(); let inflight = 0;
+const loadingBar = () => document.body.classList.toggle('loading', inflight > 0);
+async function api(method, url, body, opt) {
+  if (method !== 'GET') CACHE.clear();
+  inflight++; loadingBar();
+  try { const j = await SH.api(method, url, body, opt); if (method === 'GET') CACHE.set(url, { j, at: Date.now() }); return j; }
+  finally { inflight--; loadingBar(); }
+}
+async function cget(url) {
+  S.urls.add(url);
+  const c = CACHE.get(url);
+  if (!c) return api('GET', url);
+  if (S.fresh.has(url)) S.fresh.delete(url); // just fetched for this redraw
+  else recheck([url]); // shown at once; newer data redraws the screen if it changed
+  return c.j;
+}
+// Ask the server again for what this screen shows; redraw only if something changed (keeps typing and scroll).
+function recheck(urls = [...S.urls]) {
+  const g = S.gen;
+  urls.forEach(u => { const old = CACHE.get(u); api('GET', u).then(j => { if (g === S.gen && (!old || JSON.stringify(j) !== JSON.stringify(old.j))) { S.fresh.add(u); rerender(); } }).catch(() => {}); });
+}
+// Guests and housekeeping change things from their own phones: look again when the app comes back to the
+// front, and every minute while it is open.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user) recheck(); });
+setInterval(() => { if (document.visibilityState === 'visible' && S.user && !inflight && !document.querySelector('.sheet-bg')) recheck(); }, 60000);
+const LOADING = '<div class="skel-list" aria-busy="true" aria-label="Loading"><div class="skel"></div><div class="skel"></div><div class="skel short"></div></div>';
+// One-line guide per screen; "Got it" hides it on this device.
+const hint = (k, html) => SH.tips.done(k) ? '' : `<div class="hint" data-hint="${k}">${icon('info')}<div class="grow">${html}</div><button class="btn btn-sm btn-soft" data-hint-x="${k}">Got it</button></div>`;
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-hint-x]'); if (!b) return; SH.tips.dismiss(b.dataset.hintX); const h = b.closest('.hint'); if (h) h.remove(); });
 const app = document.getElementById('app');
-const S = { user: null, units: [], policies: [], staging: true, gen: 0 }; // gen: ignore late responses from a view the user already left
+const S = { user: null, units: [], policies: [], staging: true, gen: 0, urls: new Set(), fresh: new Set() }; // gen: ignore late responses from a view the user already left
 const NAV = [['today', 'Today', 'today'], ['bookings', 'Bookings', 'list'], ['calendar', 'Calendar', 'cal'], ['finance', 'Finance', 'money'], ['ops', 'Ops', 'ops'], ['more', 'More', 'more']];
 const SRC = { direct: 'Direct', agoda: 'Agoda', airbnb: 'Airbnb', bookingcom_legacy: 'Booking.com (old)' };
 const unitShort = { 'kj-entire': 'Kajang 2', 'kk-room1': 'KK Room 1', 'kk-room2': 'KK Room 2', 'kk-entire': 'KK Entire Home' };
@@ -77,17 +108,27 @@ function shell(active, title, body, actions = '') {
     <main class="main"><div class="topbar"><img class="mobile-logo" src="assets/brand/safehauss-mark.png" alt="" width="18" height="30"><h1 class="grow">${title}</h1>${actions}</div><div id="view">${body}</div></main>
   </div>
   <nav class="bottom-nav" aria-label="Main">${nav}</nav>
-  <button class="btn btn-primary fab" data-act="new" aria-label="New booking">${icon('plus')} New</button>`;
+  ${['today', 'bookings', 'calendar'].includes(active) ? `<button class="btn btn-primary fab" data-act="new">${icon('plus')} New booking</button>` : ''}`;
   app.querySelectorAll('[data-act="new"]').forEach(b => b.onclick = () => bookingForm());
+  const on = app.querySelector('.tabs [aria-pressed="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 function route() {
   if (!S.user) return loginView();
   document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); // navigating away closes any open sheet
   S.gen++;
   const r = (location.hash || '#today').slice(1).split('?')[0];
-  ({ today: todayView, bookings: bookingsView, calendar: calendarView, finance: financeView, ops: opsView, more: moreView }[r] || todayView)();
+  S.urls = new Set();
+  S.view = { today: todayView, bookings: bookingsView, calendar: calendarView, finance: financeView, ops: opsView, more: moreView }[r] || todayView;
+  S.view();
 }
-window.addEventListener('hashchange', route);
+// Redraw the current screen with newer data, keeping the scroll position. Waits while a sheet is open.
+function rerender() {
+  if (!S.user || !S.view) return;
+  if (document.querySelector('.sheet-bg')) { S.dirty = true; return; }
+  const a = document.activeElement; if (a && a.closest && a.closest('#view') && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return; // never redraw under the host's typing; the next check catches up
+  const y = window.scrollY; S.gen++; S.urls = new Set(); S.view(); requestAnimationFrame(() => window.scrollTo(0, y));
+}
+window.addEventListener('hashchange', () => { window.scrollTo(0, 0); route(); });
 const handle401 = (e) => { if (e.status === 401) { S.user = null; loginView('Session ended — enter your code again'); return true; } return false; };
 
 // ---------- Today / Action Centre ----------
@@ -95,19 +136,19 @@ function bkRow(b, sub) {
   const pay = b.money && b.money.due_sen > 0 ? `<span class="pill warn">${rm(b.money.due_sen)} due</span>` : '';
   return `<button class="bk" data-bk="${esc(b.id)}"><div class="date"><small>${esc(d(b.checkin_date, { month: 'short' }))}</small><b>${esc(d(b.checkin_date, { day: 'numeric' }))}</b></div>
     <div class="grow"><div class="who">${esc(b.guest)}</div><div class="small muted">${esc(unitShort[b.unit_id] || b.unit)} · ${SH.nights(b.checkin_date, b.checkout_date)}n · ${b.pax} pax · <span class="src">${esc(SRC[b.source] || b.source)}</span>${sub ? ' · ' + esc(sub) : ''}</div>
-    <div class="needs">${pay}<span class="pill">${esc(b.ref)}</span></div></div></button>`;
+    <div class="needs">${pay}<span class="pill">${esc(b.ref)}</span></div></div><span class="go" aria-hidden="true">${icon('right')}</span></button>`;
 }
 async function todayView() {
-  shell('today', 'Today', '<div class="empty">Loading…</div>');
+  shell('today', 'Today', LOADING);
   let T; const g = S.gen;
-  try { T = await api('GET', '/api/host/today'); if (g !== S.gen) return; } catch (e) { if (!handle401(e)) document.getElementById('view').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  try { T = await cget('/api/host/today'); if (g !== S.gen) return; } catch (e) { if (!handle401(e)) document.getElementById('view').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   const act = T.actions.map(a => a.kind === 'proof' ? proofCard(a.proof) : a.kind === 'turnover' ? turnCard(a) : `<div class="card action ${a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · in ${esc(d(a.booking.checkin_date))}</span>
       <div class="needs">${a.needs.map(n => `<span class="pill ${n.kind === 'payment_due' ? 'warn' : 'info'}">${esc(n.kind === 'payment_due' ? 'Payment due ' + rm(n.amount_sen) : n.label)}</span>`).join('')}</div>
       <div class="small muted">${esc(a.hint)}</div></div>
       <div class="action-btns"><button class="btn btn-soft btn-sm" data-share="${esc(a.booking.id)}">${icon('wa')} Send link</button><button class="btn btn-line btn-sm" data-bk="${esc(a.booking.id)}">Open</button></div></div></div>`).join('')
     || '<div class="card empty">Nothing needs you right now.</div>';
   const list = (arr, sub) => arr.length ? `<div class="list">${arr.map(b => bkRow(b, sub(b))).join('')}</div>` : '<div class="empty small">None</div>';
-  document.getElementById('view').innerHTML = `
+  document.getElementById('view').innerHTML = `${hint('today', '<b>Start here every day.</b> Cards under Action Centre need you: tap <b>Send link</b> or <b>Open</b>. Tap any booking to see or edit it.')}
     <div class="kpis"><div class="kpi"><b>${T.arrivals.length}</b><span>Arriving today</span></div><div class="kpi"><b>${T.departures.length}</b><span>Leaving today</span></div>
       <div class="kpi"><b>${T.staying.length}</b><span>Staying</span></div><div class="kpi"><b>${T.actions.length}</b><span>Need action</span></div></div>
     <div class="cols"><section><div class="section-title"><h2>Action Centre</h2></div><div class="list">${act}${opsNote(T.ops)}</div></section>
@@ -143,19 +184,20 @@ function wireRows(root = document) {
 }
 
 // ---------- Bookings ----------
+const BK = { q: '', p: '', range: 'up' }; // kept when the screen redraws with newer data
 async function bookingsView() {
-  shell('bookings', 'Bookings', `<div class="row"><label class="grow"><span class="sr">Search</span><input id="q" type="search" placeholder="Search name, phone or ref"></label>
-    <select id="pf" aria-label="Property"><option value="">All properties</option><option value="kajang2">Kajang 2</option><option value="suterabay">Sutera Bay KK</option></select></div>
-    <div class="tabs" role="group" aria-label="Range"><button aria-pressed="true" data-r="up">Upcoming</button><button aria-pressed="false" data-r="past">Past</button><button aria-pressed="false" data-r="all">All</button></div>
-    <div id="bl" class="list"><div class="empty">Loading…</div></div>`);
-  let range = 'up';
+  shell('bookings', 'Bookings', `${hint('bookings', 'Tap a booking to open it: change dates or room, send the guest link again, or cancel.')}<div class="row"><label class="grow"><span class="sr">Search</span><input id="q" type="search" placeholder="Search name, phone or ref" value="${esc(BK.q)}"></label>
+    <select id="pf" aria-label="Property"><option value="">All properties</option><option value="kajang2" ${BK.p === 'kajang2' ? 'selected' : ''}>Kajang 2</option><option value="suterabay" ${BK.p === 'suterabay' ? 'selected' : ''}>Sutera Bay KK</option></select></div>
+    <div class="tabs" role="group" aria-label="Range">${[['up', 'Upcoming'], ['past', 'Past'], ['all', 'All']].map(([k, l]) => `<button aria-pressed="${BK.range === k}" data-r="${k}">${l}</button>`).join('')}</div>
+    <div id="bl" class="list">${LOADING}</div>`);
   const g = S.gen;
   const load = async () => {
     if (g !== S.gen) return;
-    const q = document.getElementById('q').value.trim(), p = document.getElementById('pf').value, today = SH.todayMyt();
+    BK.q = document.getElementById('q').value; BK.p = document.getElementById('pf').value;
+    const q = BK.q.trim(), p = BK.p, range = BK.range, today = SH.todayMyt();
     const qs = new URLSearchParams({ ...(q && { q }), ...(p && { property: p }), ...(range === 'up' && { from: today }), ...(range === 'past' && { to: today }) });
     try {
-      const r = await api('GET', '/api/host/bookings?' + qs);
+      const r = await cget('/api/host/bookings?' + qs);
       if (g !== S.gen) return;
       let rows = r.bookings; if (range === 'past') rows = rows.filter(b => b.checkout_date <= today).reverse();
       document.getElementById('bl').innerHTML = rows.length ? rows.map(b => bkRow(b, b.status !== 'confirmed' ? b.status.replace('_', '-') : '')).join('') : '<div class="card empty">No bookings found.</div>';
@@ -164,42 +206,79 @@ async function bookingsView() {
   };
   let tm; document.getElementById('q').oninput = () => { clearTimeout(tm); tm = setTimeout(load, 250); };
   document.getElementById('pf').onchange = load;
-  document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { range = b.dataset.r; document.querySelectorAll('[data-r]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); load(); });
+  document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { BK.range = b.dataset.r; document.querySelectorAll('[data-r]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); load(); });
   load();
 }
 
-// ---------- Calendar ----------
+// ---------- Calendar: fits the screen (phone 7 days, tablet 14, wide desktop the whole month) ----------
+const RES_UNIT = { 'res-kj': 'kj-entire', 'res-kk-r1': 'kk-room1', 'res-kk-r2': 'kk-room2' };
+const RES_LABEL = { 'res-kj': 'Kajang 2', 'res-kk-r1': 'KK Room 1', 'res-kk-r2': 'KK Room 2' };
+const calSpan = () => { const w = window.innerWidth; return w < 640 ? 7 : w < 1200 ? 14 : 0; }; // 0 = whole month
+let lastSpan = calSpan();
+window.addEventListener('resize', () => { if (S.view === calendarView && calSpan() !== lastSpan) { lastSpan = calSpan(); rerender(); } });
+const monday = (x) => SH.addDays(x, -((new Date(x + 'T00:00:00Z').getUTCDay() + 6) % 7));
 async function calendarView() {
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
-  const m = params.get('m') || SH.todayMyt().slice(0, 7);
-  const prop = params.get('p') || '';
-  const from = m + '-01';
-  const y = Number(m.slice(0, 4)), mo = Number(m.slice(5, 7));
-  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
-  const to = SH.addDays(from, days);
-  const prevM = new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 7), nextM = new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 7);
-  const label = new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  shell('calendar', 'Calendar', '<div class="empty">Loading…</div>', `<button class="btn btn-line btn-sm" id="blk">Block dates</button>`);
+  const prop = params.get('p') || '', today = SH.todayMyt(), span = calSpan();
+  let start = params.get('s') || (params.get('m') ? params.get('m') + '-01' : null);
+  let n;
+  if (span) { start = start || monday(today); n = span; }
+  else { start = (start || today).slice(0, 8) + '01'; const y = +start.slice(0, 4), mo = +start.slice(5, 7); n = new Date(Date.UTC(y, mo, 0)).getUTCDate(); }
+  const end = SH.addDays(start, n);
+  const prev = span ? SH.addDays(start, -n) : new Date(Date.UTC(+start.slice(0, 4), +start.slice(5, 7) - 2, 1)).toISOString().slice(0, 10);
+  const next = span ? end : new Date(Date.UTC(+start.slice(0, 4), +start.slice(5, 7), 1)).toISOString().slice(0, 10);
+  const go = (s, p = prop) => `#calendar?s=${s}${p ? '&p=' + p : ''}`;
+  const fmt = (x, o) => d(x, o);
+  const label = span ? `${fmt(start, { day: 'numeric', month: 'short' })} – ${fmt(SH.addDays(end, -1), { day: 'numeric', month: 'short', year: 'numeric' })}` : fmt(start, { month: 'long', year: 'numeric' });
+  const chips = [['', 'All homestays'], ['kajang2', 'Kajang 2'], ['suterabay', 'Sutera Bay KK']]
+    .map(([v, l]) => `<a class="chip" href="${go(start, v)}" ${prop === v ? 'aria-current="true"' : ''}>${l}</a>`).join('');
+  shell('calendar', 'Calendar', `${hint('calendar', 'Tap a coloured bar to open that booking. Tap an empty day to add a booking there. Swipe left or right to change dates.')}
+    <div class="chips" role="group" aria-label="Homestay">${chips}</div>
+    <div class="cal-nav"><a class="btn btn-line btn-sm" href="${go(prev)}" aria-label="Earlier">${icon('left')}</a><h2 class="grow">${esc(label)}</h2>
+      ${today >= start && today < end ? '' : `<a class="btn btn-soft btn-sm" href="${go(span ? monday(today) : today.slice(0, 8) + '01')}">Today</a>`}
+      <a class="btn btn-line btn-sm" href="${go(next)}" aria-label="Later">${icon('right')}</a></div>
+    <div id="calv">${LOADING}</div>`, `<button class="btn btn-line btn-sm" id="blk">Block dates</button>`);
   document.getElementById('blk').onclick = blockForm;
-  let C; const g = S.gen; try { C = await api('GET', `/api/host/calendar?from=${from}&to=${to}${prop ? '&property=' + prop : ''}`); } catch (e) { if (!handle401(e)) toast(e.message, true); return; }
+  let C; const g = S.gen;
+  try { C = await cget(`/api/host/calendar?from=${SH.addDays(start, -1)}&to=${SH.addDays(end, 1)}${prop ? '&property=' + prop : ''}`); } catch (e) { if (!handle401(e)) toast(e.message, true); return; }
   if (g !== S.gen) return;
-  const dates = Array.from({ length: days }, (_, i) => SH.addDays(from, i)), today = SH.todayMyt();
-  const cell = {}; C.nights.forEach(n => { cell[n.resource_id + '|' + n.night] = n; });
-  const head = dates.map(x => { const wd = new Date(x + 'T00:00:00Z').getUTCDay(); return `<th class="${x === today ? 'today' : ''}" scope="col">${'SMTWTFS'[wd]}<br>${Number(x.slice(8))}</th>`; }).join('');
-  const rows = C.resources.map(r => `<tr><th class="res" scope="row">${esc(r.property_id === 'kajang2' ? 'Kajang 2' : 'KK ' + r.name)}</th>${dates.map(x => {
-    const n = cell[r.id + '|' + x]; const we = [5, 6].includes(new Date(x + 'T00:00:00Z').getUTCDay());
-    if (!n) return `<td class="${x === today ? 'today' : ''} ${we ? 'we' : ''}"></td>`;
-    if (n.block) return `<td class="${x === today ? 'today' : ''}"><span class="occ blk" title="${esc(n.block)}">✕</span></td>`;
-    const prev = cell[r.id + '|' + SH.addDays(x, -1)]; const start = !prev || prev.booking_id !== n.booking_id;
-    return `<td class="${x === today ? 'today' : ''}"><button class="occ ${n.source === 'direct' ? 'direct' : ''}" data-bk="${esc(n.booking_id)}" title="${esc(n.guest + ' · ' + n.ref + ' · ' + n.unit)}">${start ? esc(n.guest.replace(/^Demo /, '').slice(0, 6)) : ''}</button></td>`;
-  }).join('')}</tr>`).join('');
-  document.getElementById('view').innerHTML = `<div class="row"><a class="btn btn-line btn-sm" href="#calendar?m=${prevM}${prop ? '&p=' + prop : ''}" aria-label="Previous month">‹</a>
-    <h2 class="grow">${esc(label)}</h2><a class="btn btn-line btn-sm" href="#calendar?m=${nextM}${prop ? '&p=' + prop : ''}" aria-label="Next month">›</a>
-    <select id="cp" aria-label="Property"><option value="">All</option><option value="kajang2" ${prop === 'kajang2' ? 'selected' : ''}>Kajang 2</option><option value="suterabay" ${prop === 'suterabay' ? 'selected' : ''}>Sutera Bay KK</option></select></div>
-    <div class="cal-wrap" tabindex="0" aria-label="Availability grid"><table class="cal"><thead><tr><th class="res">Room</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="legend"><span><i class="lg-d"></i>Direct</span><span><i class="lg-o"></i>Agoda / Airbnb</span><span><i class="lg-b"></i>Blocked</span><span>KK Entire Home fills both rooms</span></div>`;
-  document.getElementById('cp').onchange = (e) => { location.hash = `#calendar?m=${m}${e.target.value ? '&p=' + e.target.value : ''}`; };
-  wireRows(document.getElementById('view'));
+  const dates = Array.from({ length: n }, (_, i) => SH.addDays(start, i));
+  const cell = {}; C.nights.forEach(x => { cell[x.resource_id + '|' + x.night] = x; });
+  const key = (x) => x ? (x.booking_id || 'blk:' + x.block) : null;
+  const wd = (x) => new Date(x + 'T00:00:00Z').getUTCDay();
+  const head = dates.map(x => `<div class="cx-h ${x === today ? 'today' : ''} ${[0, 6].includes(wd(x)) ? 'we' : ''}"><small>${'SMTWTFS'[wd(x)]}</small><b>${+x.slice(8)}</b></div>`).join('');
+  const rows = C.resources.map(r => {
+    const segs = []; let cur = null;
+    dates.forEach((x, i) => {
+      const c = cell[r.id + '|' + x], k = key(c);
+      if (k && cur && cur.k === k) cur.len++;
+      else { cur = k ? { k, c, i, len: 1, l: key(cell[r.id + '|' + SH.addDays(x, -1)]) === k } : null; if (cur) segs.push(cur); }
+    });
+    segs.forEach(sg => { sg.r = key(cell[r.id + '|' + SH.addDays(dates[sg.i + sg.len - 1], 1)]) === sg.k; });
+    const unit = RES_UNIT[r.id];
+    const days = dates.map((x, i) => `<button class="cx-d ${x === today ? 'today' : ''} ${[0, 6].includes(wd(x)) ? 'we' : ''}" data-col="${i + 1}" data-new="${esc(unit || '')}|${x}" aria-label="Add booking · ${esc(RES_LABEL[r.id] || r.name)} · ${esc(fmt(x))}"></button>`).join('');
+    const bars = segs.map(sg => {
+      const style = `data-col="${sg.i + 1}" data-span="${sg.len}"`, cls = `${sg.l ? 'l' : ''} ${sg.r ? 'r' : ''}`;
+      if (sg.c.block) return `<button class="cx-bar blk ${cls}" ${style} data-blk="${esc(sg.c.block)}">Blocked</button>`;
+      const name = sg.c.guest.replace(/^Demo /, '');
+      return `<button class="cx-bar ${sg.c.source === 'direct' ? 'direct' : 'ota'} ${cls}" ${style} data-bk="${esc(sg.c.booking_id)}" title="${esc(sg.c.guest + ' · ' + sg.c.ref)}">${esc(name)}</button>`;
+    }).join('');
+    return `<div class="cx-row"><div class="cx-lab">${esc(RES_LABEL[r.id] || r.name)}</div><div class="cx-track">${days}${bars}</div></div>`;
+  }).join('');
+  const v = document.getElementById('calv');
+  v.innerHTML = `<div class="calx"><div class="cx-row cx-head"><div class="cx-lab"></div><div class="cx-track">${head}</div></div>${rows}</div>
+    <div class="legend"><span><i class="lg-d"></i>Direct</span><span><i class="lg-o"></i>Agoda / Airbnb</span><span><i class="lg-b"></i>Blocked</span>${prop !== 'kajang2' ? '<span>KK Entire Home fills both rooms</span>' : ''}</div>`;
+  // positions are set through the DOM (the page's security policy blocks inline style attributes)
+  v.querySelector('.calx').style.setProperty('--n', n);
+  v.querySelectorAll('[data-col]').forEach(el => { el.style.gridColumn = `${el.dataset.col} / span ${el.dataset.span || 1}`; });
+  wireRows(v);
+  v.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const [unit, date] = b.dataset.new.split('|'); if (!unit) return; bookingForm({ unit, date }); });
+  v.querySelectorAll('[data-blk]').forEach(b => b.onclick = () => toast('Blocked: ' + b.dataset.blk));
+  // swipe to move earlier / later
+  const box = v.querySelector('.calx'); let sx = null, sy = 0;
+  box.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  box.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 40) location.hash = go(dx < 0 ? next : prev); }, { passive: true });
 }
 
 // ---------- Finance Centre (P05) ----------
@@ -215,18 +294,19 @@ const canWrite = () => S.user && S.user.role !== 'accountant';
 const pill = ([l, c]) => `<span class="pill ${c}">${esc(l)}</span>`;
 const docLink = (s) => `<a class="pill info" href="#" data-api-href="/api/host/docs/${esc(s)}.pdf" target="_blank" rel="noopener">${esc(s)}</a>`;
 async function financeView() {
+  S.gen++; S.urls = new Set(); // section tabs redraw this view directly: drop answers meant for the previous tab
   F.from = F.from || monthStart(); F.to = F.to || SH.todayMyt();
   const tabs = `<div class="tabs" role="toolbar" aria-label="Finance sections">${FTABS.map(([k, l]) => `<button data-ft="${k}" aria-pressed="${F.tab === k}">${l}</button>`).join('')}</div>`;
   const filt = `<form id="ff" class="row wrap gap fin-filter"><label class="f">From<input type="date" name="from" value="${F.from}"></label><label class="f">To<input type="date" name="to" value="${F.to}"></label>
     <label class="f">Property<select name="property"><option value="">All</option><option value="kajang2" ${F.property === 'kajang2' ? 'selected' : ''}>Kajang 2</option><option value="suterabay" ${F.property === 'suterabay' ? 'selected' : ''}>Sutera Bay KK</option></select></label></form>`;
-  shell('finance', 'Finance', `${tabs}${['overview', 'expenses', 'ledger'].includes(F.tab) ? filt : ''}<div id="fv"><div class="empty">Loading…</div></div>`,
+  shell('finance', 'Finance', `${hint('finance', 'Money in is recorded when you approve a payment. Use <b>Money out</b> for bills you pay (cleaner, laundry, repairs).')}${tabs}${['overview', 'expenses', 'ledger'].includes(F.tab) ? filt : ''}<div id="fv">${LOADING}</div>`,
     canWrite() ? `<button class="btn btn-primary btn-sm" data-fa="expense">${icon('plus')} Money out</button>` : '');
   document.querySelectorAll('[data-ft]').forEach(b => b.onclick = () => { F.tab = b.dataset.ft; financeView(); });
   const ff = document.getElementById('ff'); if (ff) ff.onchange = () => { const x = Object.fromEntries(new FormData(ff)); F.from = x.from; F.to = x.to; F.property = x.property; financeView(); };
   wireFa(app);
   const g = S.gen;
   try {
-    if (!F.meta) F.meta = await api('GET', '/api/host/finance/meta');
+    if (!F.meta) F.meta = await cget('/api/host/finance/meta');
     const html = await ({ overview: finOverview, payouts: finPayouts, expenses: finExpenses, settle: finSettle, ledger: finLedger, docs: finDocs }[F.tab])();
     if (g !== S.gen) return;
     const v = document.getElementById('fv'); v.innerHTML = html; wireFa(v); wireFin(v);
@@ -236,7 +316,7 @@ function wireFa(root) {
   root.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => ({ expense: expenseForm, payout: payoutForm, receipt: receiptForm, payee: payeeForm, agreement: agreementForm, settle: settlementForm }[b.dataset.fa])());
 }
 async function finOverview() {
-  const s = await api('GET', '/api/host/finance/summary?' + fq());
+  const s = await cget('/api/host/finance/summary?' + fq());
   const k = (label, v, cls = '') => `<div class="kpi ${cls}"><span>${label}</span><b class="mono">${rm(v)}</b></div>`;
   const alerts = [
     s.ota_holds ? `<div class="note warn small">${s.ota_holds} platform payout(s) don't match the bank — explain the difference in <b>Platform payouts</b>.</div>` : '',
@@ -254,7 +334,7 @@ async function finOverview() {
       <div class="row wrap gap"><button class="btn btn-line" id="rpt">Show report</button><a class="btn btn-line" href="#" data-api-href="/api/host/finance/report.csv?${fq()}">Download CSV</a></div><div id="rptv"></div></div>`;
 }
 async function finPayouts() {
-  const r = await api('GET', '/api/host/finance/payouts');
+  const r = await cget('/api/host/finance/payouts');
   const list = r.payouts.map(p => `<div class="card stack"><div class="row between"><b>${esc(SRC[p.platform])} · ${esc(p.payout_ref)}</b>${pill(PSTAT[p.status])}</div>
     <div class="small muted">${p.lines.map(l => `${esc(l.ref || 'Adjustment')}: gross ${rm(l.gross_sen)} − fee ${rm(l.fee_sen)}${l.adjust_sen ? ' ± ' + rm(l.adjust_sen) : ''} = ${rm(l.net_sen)}`).join('<br>')}</div>
     <div class="money-line"><span>Expected net</span><span class="mono">${rm(p.expected_net_sen)}</span></div><div class="money-line"><span>Received in bank</span><span class="mono">${rm(p.received_sen || 0)}</span></div>
@@ -267,7 +347,7 @@ async function finPayouts() {
     ${waiting ? `<div class="card stack"><h2>Not in a payout yet</h2>${waiting}</div>` : ''}${list || '<div class="empty">No payouts recorded.</div>'}`;
 }
 async function finExpenses() {
-  const r = await api('GET', '/api/host/finance/expenses?' + fq());
+  const r = await cget('/api/host/finance/expenses?' + fq());
   const rows = r.expenses.map(e => `<div class="card stack"><div class="row between"><b>${esc(e.description)}</b>${pill(ESTAT[e.status])}</div>
     <div class="small muted">${esc(e.category_label)} · ${esc(e.splits.length ? e.splits.map(s => propShort(s.property_id) + ' ' + rm(s.amount_sen)).join(' + ') : propShort(e.property_id))} · ${esc(d(e.incurred_date))}${e.payee ? ' · ' + esc(e.payee) : ''}${e.is_asset ? ' · asset?' : ''}</div>
     <div class="row between"><span class="mono">${rm(e.amount_sen)}</span><span class="row gap">${e.supplier_doc_file_id ? `<a class="pill" href="#" data-api-href="/api/host/finance/files/${esc(e.supplier_doc_file_id)}" target="_blank" rel="noopener">Receipt</a>` : '<span class="pill warn">No receipt</span>'}${e.pv ? docLink(e.pv) : ''}
@@ -277,7 +357,7 @@ async function finExpenses() {
     <div class="money-line total"><span>Total in period (excl. void)</span><span class="mono">${rm(tot)}</span></div>${rows || '<div class="empty">No expenses in this period.</div>'}`;
 }
 async function finSettle() {
-  const [p, s] = await Promise.all([api('GET', '/api/host/finance/payees'), api('GET', '/api/host/finance/settlements')]);
+  const [p, s] = await Promise.all([cget('/api/host/finance/payees'), cget('/api/host/finance/settlements')]);
   S.payees = p.payees; S.agreements = p.agreements;
   const ags = p.agreements.map(a => `<div class="money-line"><span><b>${esc(a.payee)}</b> · ${esc(propShort(a.property_id))}<br><span class="small muted">${esc(a.label)} · ${a.params.amount_sen ? rm(a.params.amount_sen) : a.params.pct + '% of ' + esc(a.params.base.replace(/_/g, ' '))} · from ${esc(d(a.effective_from))}${a.effective_to ? ' to ' + esc(d(a.effective_to)) : ''}</span></span>${a.file_id ? `<a class="pill" href="#" data-api-href="/api/host/finance/files/${esc(a.file_id)}" target="_blank" rel="noopener">Agreement</a>` : '<span class="pill warn">No signed copy</span>'}</div>`).join('');
   const st = s.settlements.map(x => `<div class="card stack"><div class="row between"><b>${esc(x.payee)} · ${esc(x.kind === 'owner' ? 'Owner settlement' : 'Host commission')}</b>${pill(SSTAT[x.status])}</div>
@@ -290,7 +370,7 @@ async function finSettle() {
     ${canWrite() ? '<button class="btn btn-primary" data-fa="settle">+ New settlement</button>' : ''}${st || '<div class="empty">No settlements yet.</div>'}`;
 }
 async function finLedger() {
-  const r = await api('GET', '/api/host/finance/ledger?' + fq());
+  const r = await cget('/api/host/finance/ledger?' + fq());
   const rows = r.rows.map(t => `<label class="ledger-row ${t.reversed_by ? 'muted' : ''}">${canWrite() ? `<input type="checkbox" value="${esc(t.id)}" ${t.reconciled_at ? 'checked' : ''} aria-label="Matched with bank statement">` : ''}
     <span class="grow"><b>${esc(d(t.txn_date))}</b> · ${esc(t.category.replace(/_/g, ' '))}${t.booking_ref ? ' · ' + esc(t.booking_ref) : ''}${t.payee ? ' · ' + esc(t.payee) : ''}<br><span class="small muted">${esc(t.method)}${t.bank_ref ? ' · ref ' + esc(t.bank_ref) : ''}${t.voucher ? ' · ' + esc(t.voucher) : ''}${t.reversed_by ? ' · REVERSED' : ''}${t.note && t.category === 'reversal' ? ' · ' + esc(t.note) : ''}</span></span>
     <span class="mono ${t.direction === 'in' ? 'in' : 'out'}">${t.direction === 'in' ? '+' : '−'}${rm(t.amount_sen)}</span>${canWrite() && !t.reversed_by && !['reversal', 'deposit_refund'].includes(t.category) ? `<button type="button" class="btn btn-line btn-sm" data-rev="${esc(t.id)}">Reverse</button>` : ''}</label>`).join('');
@@ -299,7 +379,7 @@ async function finLedger() {
     ${canWrite() && rows ? '<button class="btn btn-line btn-sm" id="rec">Save ticks</button>' : ''}<div class="card ledger">${rows || '<div class="empty">No bank movements in this period.</div>'}</div>`;
 }
 async function finDocs() {
-  const r = await api('GET', '/api/host/finance/documents');
+  const r = await cget('/api/host/finance/documents');
   const AUD = { guest: 'Guest', internal: 'Internal', payee: 'Payee' };
   return `<div class="card">${r.documents.map(x => `<div class="money-line"><span>${docLink(x.serial)} <span class="small muted">${esc(AUD[x.audience])} · ${esc(d(x.created_at.slice(0, 10)))}</span></span>${x.status === 'void' ? '<span class="pill bad">Void</span>' : ''}</div>`).join('') || '<div class="empty">No documents.</div>'}</div>
     <p class="small muted">All documents are STAGING samples until the issuer details are approved.</p>`;
@@ -307,7 +387,7 @@ async function finDocs() {
 function wireFin(v) {
   const on = (sel, fn) => v.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
   const rpt = v.querySelector('#rpt'); if (rpt) rpt.onclick = () => busy(rpt, async () => {
-    const r = await api('GET', '/api/host/finance/report?' + fq());
+    const r = await cget('/api/host/finance/report?' + fq());
     const L = (l, x, cls = '') => `<div class="money-line ${cls}"><span>${esc(l)}</span><span class="mono">${rm(x)}</span></div>`;
     v.querySelector('#rptv').innerHTML = `<div class="stack">${L('Accommodation (gross)', r.revenue.accommodation_gross_sen)}${L('Platform fees withheld', -r.revenue.platform_fees_sen)}${r.revenue.payout_adjustments_sen ? L('Payout adjustments', r.revenue.payout_adjustments_sen) : ''}${L('Deposit retained (deductions)', r.revenue.deposit_retained_sen)}
       ${r.expenses.map(e => L(e.label, -e.amount_sen)).join('')}${L('Owner settlements', -r.owner_sen)}${L('Host commission', -r.host_commission_sen)}${L('Result before tax (management view)', r.result_before_tax_sen, 'total')}
@@ -388,7 +468,7 @@ function receiptForm() {
   }, (r) => toast('Recorded · ' + r.rv));
 }
 async function payoutForm() {
-  if (!S.notInPayout) S.notInPayout = (await api('GET', '/api/host/finance/payouts')).not_in_payout;
+  if (!S.notInPayout) S.notInPayout = (await cget('/api/host/finance/payouts')).not_in_payout;
   const opts = (p) => S.notInPayout.filter(b => b.source === p).map(b => `<option value="${esc(b.ref)}">${esc(b.ref)} · ${esc(b.guest)} · out ${esc(d(b.checkout_date))}</option>`).join('');
   const line = (p) => `<div class="card stack pl"><select name="booking" aria-label="Booking"><option value="">Choose booking…</option>${opts(p)}</select>
     <div class="grid3"><label class="f">Gross<input name="gross" inputmode="decimal"></label><label class="f">Fee<input name="fee" inputmode="decimal"></label><label class="f">Adj.<input name="adjust" inputmode="decimal" placeholder="0"></label></div></div>`;
@@ -421,7 +501,7 @@ function payeeForm() {
     <p class="small muted">Account numbers are encrypted and shown masked. Revealing one is logged.</p>`, 'Save payee', async (f) => api('POST', '/api/host/finance/payees', val(f)));
 }
 async function agreementForm() {
-  if (!S.payees) { const p = await api('GET', '/api/host/finance/payees'); S.payees = p.payees; }
+  if (!S.payees) { const p = await cget('/api/host/finance/payees'); S.payees = p.payees; }
   const ps = S.payees.filter(p => ['owner', 'host'].includes(p.kind));
   if (!ps.length) return toast('Add the owner or host as a payee first', true);
   const { f } = formSheet('New agreement', `<label class="f">Payee<select name="payee_id">${ps.map(p => `<option value="${esc(p.id)}" data-k="${p.kind}">${esc(p.name)} (${p.kind})</option>`).join('')}</select></label>${propSelect()}
@@ -437,7 +517,7 @@ async function agreementForm() {
   f.querySelector('[name=basis]').onchange = sync; sync();
 }
 async function settlementForm() {
-  if (!S.agreements) { const p = await api('GET', '/api/host/finance/payees'); S.payees = p.payees; S.agreements = p.agreements; }
+  if (!S.agreements) { const p = await cget('/api/host/finance/payees'); S.payees = p.payees; S.agreements = p.agreements; }
   if (!S.agreements.length) return toast('Add an owner or host agreement first', true);
   const prevMonth = SH.addDays(monthStart(), -1);
   const { f } = formSheet('New settlement', `<label class="f">Agreement<select name="agreement_id">${S.agreements.map(a => `<option value="${esc(a.id)}">${esc(a.payee)} · ${esc(propShort(a.property_id))} · ${esc(a.label)}</option>`).join('')}</select></label>
@@ -465,22 +545,23 @@ const LVL = { ok: ['OK', 'ok'], low: ['Low', 'warn'], empty: ['Empty', 'bad'] };
 const MST = { overdue: ['Overdue', 'bad'], due_soon: ['Due this week', 'warn'], ok: ['On schedule', 'ok'], unscheduled: ['No date', ''] };
 const O = { tab: 'stock', property: 'kajang2', data: null, from: null, to: null };
 async function opsView() {
+  S.gen++; S.urls = new Set(); // section tabs redraw this view directly: drop answers meant for the previous tab
   O.from = O.from || monthStart(); O.to = O.to || SH.todayMyt();
   const tabs = `<div class="tabs" role="toolbar" aria-label="Operations sections">${OTABS.map(([k, l]) => `<button data-ot="${k}" aria-pressed="${O.tab === k}">${l}</button>`).join('')}</div>`;
   const ps = `<div class="seg seg-sm prop-seg" role="radiogroup" aria-label="Property">${[['kajang2', 'Kajang 2'], ['suterabay', 'Sutera Bay KK']].map(([v, l]) => `<label><input type="radio" name="oprop" value="${v}" ${O.property === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
-  shell('ops', 'Operations', `${tabs}${['stock', 'maint'].includes(O.tab) ? ps : ''}<div id="ov"><div class="empty">Loading…</div></div>`);
+  shell('ops', 'Operations', `${hint('ops', 'Pick the homestay first, then check stock, repairs and cleaning costs.')}${tabs}${['stock', 'maint'].includes(O.tab) ? ps : ''}<div id="ov">${LOADING}</div>`);
   document.querySelectorAll('[data-ot]').forEach(b => b.onclick = () => { O.tab = b.dataset.ot; opsView(); });
   document.querySelectorAll('[name=oprop]').forEach(r => r.onchange = () => { O.property = r.value; opsView(); });
   const g = S.gen;
   try {
-    if (!F.meta) F.meta = await api('GET', '/api/host/finance/meta');
+    if (!F.meta) F.meta = await cget('/api/host/finance/meta');
     const html = await ({ stock: opsStock, maint: opsMaint, turn: opsTurn, reports: opsReports, filing: opsFiling }[O.tab])();
     if (g !== S.gen) return;
     const v = document.getElementById('ov'); v.innerHTML = html; wireOps(v);
   } catch (e) { if (g === S.gen && !handle401(e)) document.getElementById('ov').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 async function opsStock() {
-  O.data = await api('GET', '/api/host/ops?property=' + O.property);
+  O.data = await cget('/api/host/ops?property=' + O.property);
   const st = O.data.stock;
   if (!st.length) return `<div class="card stack"><p>No stock list for ${esc(propShort(O.property))} yet.</p>${canWrite() ? `<div class="row wrap gap"><button class="btn btn-primary" id="sugst">Add suggested list</button><button class="btn btn-line" id="addst">+ Item</button></div><p class="small muted">Suggested items are a starting point (toiletries, kitchen, cleaning, linen). Remove or add to match your unit.</p>` : ''}</div>`;
   const shop = O.data.shopping;
@@ -494,7 +575,7 @@ async function opsStock() {
       ${canWrite() ? '<button class="btn btn-primary" id="bought">I bought these…</button>' : ''}<p class="small muted">Stock goes back to OK only after you record the real purchase with its receipt.</p>` : '<div class="note ok small">Nothing to buy — all OK.</div>'}</div></section></div>`;
 }
 async function opsMaint() {
-  O.data = await api('GET', '/api/host/ops?property=' + O.property);
+  O.data = await cget('/api/host/ops?property=' + O.property);
   const m = O.data.maintenance;
   const row = (x) => `<div class="card stack"><div class="row between"><b>${esc(x.title)}</b>${pill(MST[x.state])}</div>
     <div class="small muted">${x.every_days ? `Every ${x.every_days} days` : 'One-off'} · last ${x.last_done ? esc(d(x.last_done)) : '—'} · next ${x.next_due ? esc(d(x.next_due)) : '—'}${x.note ? ' · ' + esc(x.note) : ''}</div>
@@ -506,9 +587,9 @@ async function opsMaint() {
     ${m.map(row).join('') || '<div class="empty">No maintenance tasks yet.</div>'}`;
 }
 async function opsTurn() {
-  const [o, p] = await Promise.all([api('GET', '/api/host/ops'), api('GET', '/api/host/finance/payees')]);
+  const [o, p] = await Promise.all([cget('/api/host/ops'), cget('/api/host/finance/payees')]);
   S.payees = p.payees;
-  const r = await api('GET', `/api/host/ops/report?from=${O.from}&to=${O.to}`);
+  const r = await cget(`/api/host/ops/report?from=${O.from}&to=${O.to}`);
   const rate = (pid, kind) => o.rates.find(x => x.property_id === pid && x.kind === kind);
   const cleaners = p.payees.filter(x => ['cleaner', 'laundry', 'supplier', 'other'].includes(x.kind));
   return `<div class="card stack"><h2>Standard rates</h2><p class="small muted">When a cleaning or laundry task is marked done, SafeHauss records a <b>bill to pay</b> at this rate (once per turnover). Done is not paid — pay it under Finance → Money out. Leave empty for no automatic cost.</p>
@@ -520,7 +601,7 @@ async function opsTurn() {
       <p class="small muted">Normal cleaning and laundry are never charged to the guest.</p></div>`;
 }
 async function opsReports() {
-  const r = await api('GET', `/api/host/ops/report?from=${O.from}&to=${O.to}`);
+  const r = await cget(`/api/host/ops/report?from=${O.from}&to=${O.to}`);
   const q = `from=${O.from}&to=${O.to}`;
   const dl = (sec) => `<a class="btn btn-line btn-sm" href="#" data-api-href="/api/host/ops/report/${sec}.csv?${q}">CSV</a>`;
   return `<form id="orf" class="row wrap gap fin-filter"><label class="f">From<input type="date" name="from" value="${O.from}"></label><label class="f">To<input type="date" name="to" value="${O.to}"></label></form>
@@ -534,7 +615,7 @@ async function opsReports() {
     <p class="small muted">Money reports (revenue, expenses, owner/host, P&amp;L) are under Finance → Overview → Report.</p>`;
 }
 async function opsFiling() {
-  const f = await api('GET', '/api/host/ops/filing');
+  const f = await cget('/api/host/ops/filing');
   const q = `from=${O.from}&to=${O.to}`;
   return `<div class="card stack"><h2>Document filing</h2>
     ${f.live_drive ? `<div class="note ok small">Connected to <b>Google Drive</b> · SAFEHAUSS_ONE_V9.1${f.staging_subfolder ? ` — demo documents go to <b>${esc(f.staging_subfolder)}</b>` : ''}.</div>`
@@ -588,7 +669,7 @@ function wireOps(v) {
   if ($('#fileping')) $('#fileping').onclick = () => busy($('#fileping'), async () => { try { const r = await api('POST', '/api/host/ops/filing/ping'); toast(`Drive OK · ${r.root}`); } catch (e) { toast(e.message, true); } });
   if ($('#filerun')) $('#filerun').onclick = () => busy($('#filerun'), async () => { try { const r = await api('POST', '/api/host/ops/filing/run'); toast(r.adapter === 'drive' ? `${r.filed.length} filed to Google Drive${r.failed.length ? ` · ${r.failed.length} failed (retry later)` : ''}` : `Filed ${r.filed.length} document(s) to the staging folder`, !!(r.failed && r.failed.length)); reload(); } catch (e) { toast(e.message, true); } });
   if ($('#jchk')) $('#jchk').onclick = () => busy($('#jchk'), async () => {
-    try { const x = await api('GET', `/api/host/ops/finance-os.json?from=${O.from}&to=${O.to}`);
+    try { const x = await cget(`/api/host/ops/finance-os.json?from=${O.from}&to=${O.to}`);
       $('#jres').innerHTML = `<div class="note ${x.validation.ok ? 'ok' : 'warn'} small">${x.validation.count} journal(s) · ${x.validation.ok ? 'all balance, keys unique' : esc(x.validation.problems.slice(0, 5).join(' · '))}</div><p class="small muted">${esc(x.status)}</p>`;
     } catch (e) { toast(e.message, true); }
   });
@@ -606,7 +687,7 @@ function opsForm(title, body, label, fn, done) {
 function moreView() {
   const pol = S.policies.map(p => `<div class="money-line"><span>${esc(p.property_id === 'kajang2' ? 'Kajang 2' : 'Sutera Bay KK')} · ${esc(SRC[p.source])}</span>
     <span class="pill ${p.allow_offplatform ? 'ok' : 'warn'}">${p.allow_offplatform ? 'Direct charges allowed' : 'Off-platform OFF'}</span></div>`).join('');
-  shell('more', 'More', `<div class="cols"><div class="card stack"><h2>Signed in</h2><p>${esc(S.user.name)} · <span class="pill">${esc(S.user.role)}</span></p>
+  shell('more', 'More', `${hint('more', 'Settings: payment details guests see, door codes, and your host code.')}<div class="cols"><div class="card stack"><h2>Signed in</h2><p>${esc(S.user.name)} · <span class="pill">${esc(S.user.role)}</span></p>
     <button class="btn btn-line" id="chg">Change host code</button><button class="btn btn-line" id="lo">Log out</button></div>
     <div class="card stack"><h2>Charges by source</h2><p class="small muted">Agoda / Airbnb stay OFF until the platform policy is verified (owner decision, 24 Dec 2026).</p>${pol}</div>
     <div class="card stack"><h2>Properties</h2>${S.units.map(u => `<div class="money-line"><span>${esc(u.property)} · ${esc(u.name)}</span><span class="muted small">max ${u.max_guests}</span></div>`).join('')}</div>
@@ -643,7 +724,7 @@ function sheet(title, html, onClose) {
   const bg = document.createElement('div'); bg.className = 'sheet-bg';
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="sheet-head"><h2 id="sh-t">${esc(title)}</h2><button class="x" aria-label="Close">×</button></div><div class="sh-body">${html}</div></div>`;
   const last = document.activeElement;
-  const close = () => { bg.remove(); document.removeEventListener('keydown', key); if (last && last.focus) last.focus(); onClose && onClose(); };
+  const close = () => { bg.remove(); document.removeEventListener('keydown', key); if (last && last.focus) last.focus(); onClose && onClose(); if (S.dirty && !document.querySelector('.sheet-bg')) { S.dirty = false; rerender(); } };
   const key = (e) => { if (e.key === 'Escape') close(); };
   bg.addEventListener('click', (e) => { if (e.target === bg) close(); });
   bg.querySelector('.x').onclick = close;
@@ -652,17 +733,17 @@ function sheet(title, html, onClose) {
   const f = bg.querySelector('input, select, button:not(.x)'); (f || bg.querySelector('.x')).focus();
   return { el: bg.querySelector('.sh-body'), close, setTitle: (x) => { bg.querySelector('#sh-t').textContent = x; } };
 }
-const refresh = () => route();
+const refresh = () => rerender(); // redraw the screen behind; waits until open sheets close
 
 // ---------- New booking: ONE form, source last ----------
-function bookingForm() {
-  const today = SH.todayMyt();
+function bookingForm(pre = {}) {
+  const today = SH.todayMyt(); const ci = pre.date || today;
   const units = S.units;
   const html = `<form id="bf" class="stack" novalidate>
-    <div class="form-sec"><fieldset class="fs"><legend>Where</legend><div class="seg" role="radiogroup">${units.map((u, i) => `<label><input type="radio" name="unit_id" value="${esc(u.id)}" ${i === 0 ? 'checked' : ''}><span>${esc(unitShort[u.id] || u.name)}</span></label>`).join('')}</div></fieldset></div>
+    <div class="form-sec"><fieldset class="fs"><legend>Where</legend><div class="seg" role="radiogroup">${units.map((u, i) => `<label><input type="radio" name="unit_id" value="${esc(u.id)}" ${(pre.unit ? u.id === pre.unit : i === 0) ? 'checked' : ''}><span>${esc(unitShort[u.id] || u.name)}</span></label>`).join('')}</div></fieldset></div>
     <div class="form-sec stack"><fieldset class="fs"><legend>When</legend>
-      <div class="grid2"><label class="f">Check-in<input type="date" name="checkin_date" value="${today}" min="${SH.addDays(today, -60)}" required></label>
-      <label class="f">Check-out<input type="date" name="checkout_date" value="${SH.addDays(today, 1)}" required></label>
+      <div class="grid2"><label class="f">Check-in<input type="date" name="checkin_date" value="${ci}" min="${SH.addDays(today, -60)}" required></label>
+      <label class="f">Check-out<input type="date" name="checkout_date" value="${SH.addDays(ci, 1)}" required></label>
       <label class="f">Check-in time<input type="time" name="checkin_time" value="15:00" step="900"></label>
       <label class="f">Check-out time<input type="time" name="checkout_time" value="11:00" step="900"></label></div>
       <div class="grid2"><label class="f">Guests<input type="number" name="pax" value="2" min="1" max="7" inputmode="numeric" required></label><div class="small muted" id="nights"></div></div></fieldset></div>
@@ -754,21 +835,24 @@ function wireShare(root, s) {
   root.querySelector('#slink').onclick = async () => toast(await copy(s.link) ? 'Link copied' : 'Copy failed', false);
 }
 async function shareSheet(id) {
-  try { const s = await api('GET', `/api/host/bookings/${id}/share`); const sh = sheet('Send link', shareHtml(s)); wireShare(sh.el, s); }
-  catch (e) { if (!handle401(e)) toast(e.message, true); }
+  const sh = sheet('Send link', LOADING);
+  try { const s = await api('GET', `/api/host/bookings/${id}/share`); sh.el.innerHTML = shareHtml(s); wireShare(sh.el, s); }
+  catch (e) { sh.close(); if (!handle401(e)) toast(e.message, true); }
 }
 
 // ---------- Booking detail ----------
 const pillCls = { checked_out: 'info', transferred: 'ok', zero: 'ok', awaiting_inspection: 'info', awaiting_details: 'warn', under_review: 'warn', ready: 'warn', failed: 'bad', disputed: 'bad', released: 'ok', authorized: 'info', paid: 'ok', not_required: 'ok', unpaid: 'warn', partial: 'warn', overpaid: 'info', confirmed: 'ok', cancelled: 'bad', no_show: 'bad', revoked: 'bad', pending: '', preparing: '' };
 async function bookingDetail(id) {
-  let b; try { b = await api('GET', '/api/host/bookings/' + id); } catch (e) { if (!handle401(e)) toast(e.message, true); return; }
+  const sh = sheet('Booking', LOADING);
+  let b; try { b = await api('GET', '/api/host/bookings/' + id); } catch (e) { sh.close(); if (!handle401(e)) toast(e.message, true); return; }
+  if (!document.body.contains(sh.el)) return; // closed while loading
   const st = b.status;
   const pills = [['Booking', st.booking], ['Payment', st.payment], ['Guest', st.guest], ['Access', st.access], ...(st.refund ? [['Refund', st.refund]] : [])]
     .map(([k, v]) => `<span class="pill ${pillCls[v] || ''}">${k}: ${esc(String(v).replace(/_/g, ' '))}</span>`).join(' ');
   const lines = b.money.charges.map(c => `<div class="money-line"><span>${esc(c.description)}${c.kind === 'deposit' ? ' <span class="pill info">refundable</span>' : ''}</span><span class="mono">${rm(c.amount_sen)}</span></div>`).join('')
     || '<p class="small muted">No charges payable to host.</p>';
   const active = st.booking === 'confirmed';
-  const sh = sheet(`${b.guest.name} · ${b.ref}`, `<div class="stack">
+  sh.setTitle(`${b.guest.name} · ${b.ref}`); sh.el.innerHTML = `<div class="stack">
     <div class="row">${pills}</div>
     <div class="card stack"><div class="grid2"><div><div class="small muted">Room</div><b>${esc(b.unit)}</b></div><div><div class="small muted">Source</div><b class="src">${esc(SRC[b.source])}</b>${b.platform_ref ? ' · ' + esc(b.platform_ref) : ''}</div>
       <div><div class="small muted">Check-in</div><b>${esc(d(b.checkin_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkin_time))}</div>
@@ -781,18 +865,18 @@ async function bookingDetail(id) {
     ${paySection(b)}
     ${arrivalSection(b)}
     ${active ? `<div class="card stack">${shareHtml(b.share)}</div>` : ''}
-    ${active ? `<details class="card"><summary><b>Change dates / room</b></summary><form id="ef" class="stack" novalidate>
+    ${active ? `<details class="card acc"><summary>${icon('edit')}<b class="grow">Edit dates, room or guests</b>${icon('chev')}</summary><form id="ef" class="stack" novalidate>
       <div class="seg">${S.units.filter(u => u.property_id === b.property_id).map(u => `<label><input type="radio" name="unit_id" value="${esc(u.id)}" ${u.id === b.unit_id ? 'checked' : ''}><span>${esc(unitShort[u.id])}</span></label>`).join('')}</div>
       <div class="grid2"><label class="f">Check-in<input type="date" name="checkin_date" value="${b.checkin_date}"></label><label class="f">Check-out<input type="date" name="checkout_date" value="${b.checkout_date}"></label>
       <label class="f">Check-in time<input type="time" name="checkin_time" value="${b.checkin_time}"></label><label class="f">Check-out time<input type="time" name="checkout_time" value="${b.checkout_time}"></label>
       <label class="f">Guests<input type="number" name="pax" value="${b.pax}" min="1"></label></div>
       <div class="err hidden" id="eerr" role="alert"></div><button class="btn btn-primary" type="submit">Save changes</button><p class="small muted">The guest link stays the same.</p></form></details>
-    <details class="card"><summary><b>More actions</b></summary><div class="stack">
+    <details class="card acc"><summary>${icon('more')}<b class="grow">More actions</b><span class="small muted">cancel, link</span>${icon('chev')}</summary><div class="stack">
       <div class="grid2"><button class="btn btn-danger" data-x="cancel">Cancel booking</button><button class="btn btn-danger" data-x="no_show">Mark no-show</button></div>
       <div class="grid2"><button class="btn btn-line" data-x="revoke">Revoke link</button><button class="btn btn-line" data-x="reissue">Issue new link</button></div>
       ${b.status.guest !== 'checked_out' ? '<button class="btn btn-line" data-x="checkout">Check out manually…</button>' : ''}
       <p class="small muted">Revoke only if the link was shared with the wrong person. The old link stops working.</p></div></details>` : ''}
-  </div>`);
+  </div>`;
   wireShare(sh.el, b.share);
   wireTurn(sh, b);
   sh.el.querySelectorAll('[data-proof]').forEach(x => x.onclick = () => { sh.close(); reviewProof(x.dataset.proof); });
@@ -864,7 +948,9 @@ function arrivalSection(b) {
   return `<div class="card stack"><h3>Arrival &amp; access</h3>${arr}${vq}${accHtml}</div>`;
 }
 async function reviewProof(pid) {
-  let list; try { list = (await api('GET', '/api/host/proofs')).proofs; } catch (e) { if (!handle401(e)) toast(e.message, true); return; }
+  const ld = sheet('Check payment', LOADING);
+  let list; try { list = (await api('GET', '/api/host/proofs')).proofs; } catch (e) { ld.close(); if (!handle401(e)) toast(e.message, true); return; }
+  ld.close();
   const p = list.find(x => x.id === pid); if (!p) { toast('Already reviewed'); return refresh(); }
   const exp = p.expected.map(c => `<div class="money-line"><span>${esc(c.description)}</span><span class="mono">${rm(c.open_sen)}</span></div>`).join('');
   const sh = sheet(`Check payment · ${p.guest}`, `<div class="stack">
@@ -985,7 +1071,9 @@ function wireTurn(sh, b) {
     catch (e) { const er = el.querySelector('#tferr'); er.textContent = e.message; er.classList.remove('hidden'); } }); };
 }
 async function hkSheet(id) {
-  let r; try { r = await api('POST', `/api/host/bookings/${id}/hk-link`, {}); } catch (e) { return toast(e.message, true); }
+  const ld = sheet('Housekeeping link', LOADING);
+  let r; try { r = await api('POST', `/api/host/bookings/${id}/hk-link`, {}); } catch (e) { ld.close(); return toast(e.message, true); }
+  ld.close();
   const sh = sheet('Housekeeping link', `<div class="stack"><p class="small muted">Scoped to this unit and turnover; valid until ${esc(new Date(r.expires_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}. Shows no guest contact, bank details or amounts.</p>
     <div class="share-box">${esc(r.text)}</div><div class="grid2"><a class="btn btn-wa" href="${esc(r.whatsapp)}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a><button class="btn btn-line" id="hkc">Copy message</button></div>
     <a class="small" href="${esc(r.link)}" target="_blank" rel="noopener">Open the task page</a></div>`);
@@ -993,7 +1081,9 @@ async function hkSheet(id) {
 }
 const SUGGEST = [['Aircond left running', 10, 20], ['Lights / appliances left on', 5, 10], ['Dishes left unwashed', 10, 20], ['Excess rubbish left', 10, 20], ['Extraordinary cleaning', 20, 50], ['Linen stains', 20, 50], ['Towel missing / damaged', 20, 40], ['Smoking inside', 50, 100], ['Lost key / access card', 0, 0]];
 async function decideSheet(id) {
-  let b; try { b = await api('GET', '/api/host/bookings/' + id); } catch (e) { return toast(e.message, true); }
+  const ld = sheet('Inspect & refund', LOADING);
+  let b; try { b = await api('GET', '/api/host/bookings/' + id); } catch (e) { ld.close(); return toast(e.message, true); }
+  ld.close();
   const r = b.refund, held = r.received_sen - r.refunded_sen;
   const fOpts = `<option value="">Evidence: choose inspection photo…</option>${r.findings.filter(f => f.evidence_file_id).map(f => `<option value="${esc(f.id)}">${esc(CATL[f.category] || f.category)} — ${esc(f.description.slice(0, 40))}</option>`).join('')}<option value="upload">Upload another photo</option>`;
   const row = () => `<div class="ded card stack"><div class="grid2"><label class="f">Reason<input name="reason" list="dsug" required></label><label class="f">Amount (RM)<input name="amount" inputmode="decimal" required></label></div>

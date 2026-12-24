@@ -82,12 +82,17 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
 
   // bookings + calendar + detail
   await p.goto(BASE + '/host#calendar');
-  await p.waitForSelector('.cal');
+  await p.waitForSelector('.cx-bar');
+  check('CAL-month-1440', (await p.$$eval('.cx-head .cx-h', x => x.length)) >= 28, 'wide desktop shows the whole month');
   await p.screenshot({ path: `${SHOTS}/host-calendar-1440.png` });
+  await p.click('.chip >> text=Kajang 2'); await p.waitForFunction(() => document.querySelectorAll('.cx-row:not(.cx-head)').length === 1 && document.querySelector('.calx'));
+  check('CAL-filter', (await p.textContent('.calx')).includes('Kajang 2') && !(await p.textContent('.calx')).includes('KK Room'), 'filter shows one homestay');
+  await p.click('.cx-bar:not(.blk) >> nth=0'); await p.waitForSelector('.sheet >> text=Payable to host');
+  check('CAL-tap-bar', true, 'tapping a bar opens the booking'); await p.keyboard.press('Escape');
   await p.goto(BASE + '/host#bookings');
   await p.waitForSelector('.bk');
   await p.click('.bk >> nth=0');
-  await p.waitForSelector('.sheet');
+  await p.waitForSelector('.sheet >> text=Payable to host');
   check('HOST-detail', await p.isVisible('text=Payable to host'), 'booking detail opens');
   await p.screenshot({ path: `${SHOTS}/host-detail-1440.png` });
 
@@ -98,6 +103,17 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
     await pg.goto(BASE + '/host#today'); await pg.waitForSelector('.kpis');
     check('UX01-host-' + w, await noHScroll(pg), `host Today no horizontal scroll at ${w}px`);
     await pg.screenshot({ path: `${SHOTS}/host-today-${w}.png`, fullPage: true });
+    await pg.goto(BASE + '/host#calendar'); await pg.waitForSelector('.calx .cx-row:not(.cx-head)');
+    const cols = await pg.$$eval('.cx-head .cx-h', x => x.length);
+    check('CAL-fit-' + w, await noHScroll(pg) && (w < 640 ? cols === 7 : w < 1200 ? cols === 14 : cols >= 28), `calendar fits ${w}px with ${cols} days`);
+    await pg.screenshot({ path: `${SHOTS}/host-calendar-${w}.png` });
+    if (w === 390) {
+      await pg.click('.cx-d >> nth=3'); await pg.waitForSelector('#bf');
+      check('CAL-tap-empty', (await pg.$eval('#bf [name=checkin_date]', i => i.value)) > '2000', 'tapping an empty day opens New booking with that date'); await pg.keyboard.press('Escape');
+      await pg.goto(BASE + '/host#finance'); await pg.waitForSelector('#ff');
+      check('UX02-finance-390', await noHScroll(pg), 'finance filters fit 390'); await pg.screenshot({ path: `${SHOTS}/host-finance-390.png` });
+      await pg.goto(BASE + '/host#today'); await pg.waitForSelector('.kpis');
+    }
     if (w === 390) { await pg.click('.fab'); await pg.waitForSelector('#bf'); check('UX01-form-390', await noHScroll(pg), 'form fits 390'); await pg.screenshot({ path: `${SHOTS}/host-newbooking-390.png` }); }
     await q.close();
   }
@@ -391,6 +407,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   for (const w of [320]) { await hk2.setViewportSize({ width: w, height: 800 }); check('UX01-hk-stock-' + w, await noHScroll(hk2), `stock check fits at ${w}px`); }
   await hk2.close();
   await op.goto(BASE + '/host#today'); await op.waitForSelector('.kpis'); await op.goto(BASE + '/host#ops'); await op.waitForSelector('#shop');
+  // the last copy shows at once, then the screen redraws with the housekeeper's update
+  await op.waitForFunction(() => { const x = document.getElementById('shop'); return x && /Toilet paper/.test(x.textContent) && /Sponge/.test(x.textContent); }, null, { timeout: 15000 }).catch(() => {});
   const shopTxt = await op.textContent('#shop');
   check('F06-ui-shop', /Toilet paper/.test(shopTxt) && /Sponge/.test(shopTxt), 'shopping list built from Low/Empty');
   await op.screenshot({ path: `${SHOTS}/host-stock-1440.png`, fullPage: true });
