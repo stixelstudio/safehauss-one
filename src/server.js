@@ -58,7 +58,8 @@ function createApp(cfgOver = {}) {
   const db = openDb(cfg.dbPath);
   ensureSetup(db);
   db.__cfg = cfg; // for modules that issue documents from deep inside a task (housekeeping rate → expense)
-  const ipOf = (req) => (cfg.trustProxy ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress || '?';
+  // Behind a trusted proxy use the LAST X-Forwarded-For hop (added by the proxy); earlier hops are client-supplied and spoofable.
+  const ipOf = (req) => (cfg.trustProxy ? String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean).pop() : '') || req.socket.remoteAddress || '?';
 
   function hostSession(req, { mutate }) {
     const s = auth.session(db, cookies(req).sh_host);

@@ -1,0 +1,8 @@
+{
+  "name": "SafeHauss ONE (staging test)",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm ci --omit=dev",
+  "forwardPorts": [8790],
+  "portsAttributes": { "8790": { "label": "SafeHauss ONE", "onAutoForward": "notify" } },
+  "customizations": { "codespaces": { "openFiles": ["docs/STAGING_CODESPACES.md"] } }
+}

@@ -230,3 +230,17 @@ test('S03 public surface scan: no secrets, admin media, host QR, trackers or thi
   assert.match(me.headers.get('cache-control') || '', /no-store/);
   assert.equal(me.headers.get('x-content-type-options'), 'nosniff');
 });
+
+test('Rate limit behind a proxy (TRUST_PROXY=1): counts per real client, spoofed first hop does not reset it', async () => {
+  const t2 = fs.mkdtempSync(path.join(os.tmpdir(), 'sh1px-'));
+  const a = createApp({ APP_SECRET: SECRET, DB_PATH: path.join(t2, 'p.db'), FILES_DIR: path.join(t2, 'f'), PUBLIC_BASE_URL: 'https://x.example', STAGING: '1', TRUST_PROXY: '1' });
+  await new Promise(r => a.server.listen(0, r));
+  const b = 'http://127.0.0.1:' + a.server.address().port;
+  const tryCode = (xff) => fetch(b + '/api/host/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': xff }, body: JSON.stringify({ code: 'wrong-code-xyz' }) }).then(r => r.status);
+  try {
+    const seen = [];
+    for (let i = 0; i < 6; i++) seen.push(await tryCode(`10.0.0.${i}, 203.0.113.7`)); // attacker rotates the spoofable first hop
+    assert.equal(seen.at(-1), 429, 'same real client is limited: ' + seen.join(','));
+    assert.equal(await tryCode('203.0.113.8'), 401, 'another real client behind the same proxy is not locked out');
+  } finally { a.server.close(); a.db.close(); fs.rmSync(t2, { recursive: true, force: true }); }
+});

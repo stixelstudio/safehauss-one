@@ -24,7 +24,8 @@ function loadConfig(over = {}) {
     filingDir: env.FILING_DIR || path.join(ROOT, 'data', 'filing'),   // private staging filing folder (not Google Drive)
     legalEntity: env.LEGAL_ENTITY || '',
     driveBridgeUrl: env.DRIVE_BRIDGE_URL || '',                        // Apps Script web app URL (integrations/drive-bridge)
-    driveBridgeSecret: env.DRIVE_BRIDGE_SECRET || '',                  // shared HMAC secret (>= 32 chars), never logged                               // empty = UNCONFIRMED in exports
+    driveBridgeSecret: env.DRIVE_BRIDGE_SECRET || '',                  // shared HMAC secret (>= 32 chars), never logged
+    trustProxy: env.TRUST_PROXY === '1',                               // behind a reverse proxy (Codespaces, Render…): read the client IP it appends
   };
 }
 
