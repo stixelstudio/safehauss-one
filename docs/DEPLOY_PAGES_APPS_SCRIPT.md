@@ -19,6 +19,12 @@ Rahsia (`APP_SECRET`, hash token persediaan) disimpan dalam **Script Properties*
 
 ## Langkah manual (sekali sahaja, ±10 minit)
 
+**0. Hidupkan GitHub Pages (sekali)**
+- Buka https://github.com/stixelstudio/safehauss-one/settings/pages
+- Di bawah **Build and deployment › Source**, pilih **GitHub Actions**. Tiada butang Save; pilihan disimpan terus.
+- Beritahu Claude, dan Claude akan jalankan semula deploy. Atau buat sendiri: tab **Actions** › run terakhir › **Re-run all jobs**.
+- Tunggu sehingga https://stixelstudio.github.io/safehauss-one/backend/manifest.json boleh dibuka (±2 minit). Langkah 2 memerlukannya.
+
 **1. Cipta projek Apps Script baharu**
 - Buka https://script.new (log masuk akaun Google yang sama dengan Drive SAFEHAUSS_ONE_V9.1).
 - Namakan projek: `SafeHauss ONE`.
