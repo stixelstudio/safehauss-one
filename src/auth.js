@@ -14,7 +14,7 @@ function hashCode(code, salt) {
 }
 function validateNewCode(code) {
   const s = String(code || '');
-  if (s.length < 10) throw new HttpError(400, 'Host code must be at least 10 characters');
+  if (s.length < 8) throw new HttpError(400, 'Host code must be at least 8 characters');
   if (/^(\d)\1+$/.test(s) || /^(0123|1234|abcd)/i.test(s)) throw new HttpError(400, 'Host code is too easy to guess');
 }
 function createHostUser(db, { name, role = 'host', code }) {
@@ -24,6 +24,19 @@ function createHostUser(db, { name, role = 'host', code }) {
   db.prepare('INSERT INTO host_users (id, name, role, code_salt, code_hash, created_at) VALUES (?,?,?,?,?,?)')
     .run(hid, name, role, salt, hashCode(code, salt), now());
   return hid;
+}
+
+// Change the signed-in host's own code: current code required; every other session is signed out.
+function changeCode(db, sess, sid, { current, code }) {
+  const u = db.prepare('SELECT * FROM host_users WHERE id=? AND active=1').get(sess.userId);
+  const h = Buffer.from(hashCode(String(current || ''), u.code_salt), 'hex');
+  if (!crypto.timingSafeEqual(h, Buffer.from(u.code_hash, 'hex'))) throw new HttpError(400, 'Current host code is wrong', 'bad_code');
+  validateNewCode(code);
+  const salt = crypto.randomBytes(16).toString('hex');
+  db.prepare('UPDATE host_users SET code_salt=?, code_hash=? WHERE id=?').run(salt, hashCode(code, salt), u.id);
+  db.prepare('UPDATE sessions SET revoked_at=? WHERE host_user_id=? AND id_hash<>? AND revoked_at IS NULL').run(now(), u.id, sha256(sid));
+  audit(db, sess.actor, 'host_code.change', 'host_user', u.id);
+  return { ok: true };
 }
 
 function login(db, cfg, { code, ip }) {
@@ -70,4 +83,4 @@ function can(sess, perm) { const p = PERMS[sess.role] || []; return p.includes('
 function requirePerm(sess, perm) { if (!sess) throw new HttpError(401, 'Host session required'); if (!can(sess, perm)) throw new HttpError(403, 'Not allowed for role ' + sess.role); }
 
 function safeEqualHex(a, b) { const x = Buffer.from(String(a), 'hex'), y = Buffer.from(String(b), 'hex'); return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y); }
-module.exports = { safeEqualHex, createHostUser, login, session, logout, can, requirePerm, PERMS, validateNewCode };
+module.exports = { changeCode, safeEqualHex, createHostUser, login, session, logout, can, requirePerm, PERMS, validateNewCode };

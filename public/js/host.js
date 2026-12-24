@@ -49,8 +49,8 @@ function setupView() {
     <p class="small muted">Copy the setup token from the Apps Script log (after running <b>setup</b>), then choose your host code.</p>
     <label class="f">Setup token<input name="token" required autocomplete="off" spellcheck="false"></label>
     <label class="f">Your name<input name="name" required maxlength="60" value="Host"></label>
-    <label class="f">New host code (min 10 characters)<input name="code" type="password" minlength="10" required autocomplete="new-password"></label>
-    <label class="f">Type the host code again<input name="code2" type="password" minlength="10" required autocomplete="new-password"></label>
+    <label class="f">New host code (min 8 characters)<input name="code" type="password" minlength="8" required autocomplete="new-password"></label>
+    <label class="f">Type the host code again<input name="code2" type="password" minlength="8" required autocomplete="new-password"></label>
     <label class="check"><input type="checkbox" name="demo" checked> Add demo bookings for testing (staging only)</label>
     <div id="serr" class="err hidden" role="alert"></div>
     <button class="btn btn-primary btn-block" type="submit">Save and continue</button>
@@ -607,7 +607,7 @@ function moreView() {
   const pol = S.policies.map(p => `<div class="money-line"><span>${esc(p.property_id === 'kajang2' ? 'Kajang 2' : 'Sutera Bay KK')} · ${esc(SRC[p.source])}</span>
     <span class="pill ${p.allow_offplatform ? 'ok' : 'warn'}">${p.allow_offplatform ? 'Direct charges allowed' : 'Off-platform OFF'}</span></div>`).join('');
   shell('more', 'More', `<div class="cols"><div class="card stack"><h2>Signed in</h2><p>${esc(S.user.name)} · <span class="pill">${esc(S.user.role)}</span></p>
-    <button class="btn btn-line" id="lo">Log out</button></div>
+    <button class="btn btn-line" id="chg">Change host code</button><button class="btn btn-line" id="lo">Log out</button></div>
     <div class="card stack"><h2>Charges by source</h2><p class="small muted">Agoda / Airbnb stay OFF until the platform policy is verified (owner decision, 24 Dec 2026).</p>${pol}</div>
     <div class="card stack"><h2>Properties</h2>${S.units.map(u => `<div class="money-line"><span>${esc(u.property)} · ${esc(u.name)}</span><span class="muted small">max ${u.max_guests}</span></div>`).join('')}</div>
     <div class="card stack"><h2>Payment details shown to guests</h2><p class="small muted">Shown only to guests with an amount due. ${S.staging ? '<b>Staging:</b> use DEMO details and a DEMO QR image only.' : ''}</p>
@@ -617,7 +617,25 @@ function moreView() {
     <div class="card"><h2>Coming next</h2><p class="small muted">Stock, maintenance, owners &amp; hosts, housekeeping links and reports (P04–P06).</p></div></div>`);
   document.querySelectorAll('[data-recv]').forEach(b => b.onclick = () => receivingForm(b.dataset.recv));
   document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => secretsForm(b.dataset.sec));
+  document.getElementById('chg').onclick = codeForm;
   document.getElementById('lo').onclick = async () => { await api('POST', '/api/host/logout').catch(() => {}); S.user = null; SH.csrf = null; loginView(); };
+}
+
+function codeForm() {
+  const sh = sheet('Change host code', `<form id="cf" class="stack">
+    <label class="f">Current host code<input name="current" type="password" required autocomplete="current-password"></label>
+    <label class="f">New host code (min 8 characters)<input name="code" type="password" minlength="8" required autocomplete="new-password"></label>
+    <label class="f">Type the new code again<input name="code2" type="password" minlength="8" required autocomplete="new-password"></label>
+    <p class="small muted">Other devices will be signed out. Guests and housekeeping do not use this code.</p>
+    <div class="err hidden" id="cerr" role="alert"></div><button class="btn btn-primary" type="submit">Save new code</button></form>`);
+  const f = sh.el.querySelector('#cf');
+  f.onsubmit = (ev) => { ev.preventDefault(); busy(f.querySelector('[type=submit]'), async () => {
+    const v = { current: f.current.value, code: f.code.value };
+    const er = f.querySelector('#cerr');
+    if (v.code !== f.code2.value) { er.textContent = 'The two new codes do not match'; er.classList.remove('hidden'); return; }
+    try { await api('POST', '/api/host/code', v); sh.close(); toast('Host code changed'); }
+    catch (e) { er.textContent = e.message; er.classList.remove('hidden'); }
+  }); };
 }
 
 // ---------- sheet helper ----------

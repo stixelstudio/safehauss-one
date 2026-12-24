@@ -53,7 +53,7 @@ Rahsia (`APP_SECRET`, hash token persediaan) disimpan dalam **Script Properties*
 - Skrin **First-time setup** akan muncul. Isikan:
   - **Setup token**: token dari langkah 2.
   - **Nama**.
-  - **Kod host baharu**: sekurang-kurangnya 10 aksara, ditaip dua kali.
+  - **Kod host baharu**: sekurang-kurangnya 8 aksara, ditaip dua kali.
 - Biarkan "Add demo bookings" ditanda jika mahu data demo.
 - Tekan **Save and continue**, kemudian log masuk dengan kod host anda.
 

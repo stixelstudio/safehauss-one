@@ -112,7 +112,8 @@ test('S01/S02 role matrix over every route: no session → 401; accountant canno
   const READ_ONLY_POST = ['/api/host/finance/settlements/preview']; // calculation only, nothing saved
   for (const r of host.filter(r => r.method === 'POST' && !/\/logout$/.test(r.path))) {
     const s = (await as(ACC)('POST', r.path, {})).status;
-    if (READ_ONLY_POST.includes(r.path) ? s >= 500 : s !== 403) res.acc[r.path] = s;
+    const OWN = r.path === '/api/host/code'; // any signed-in role may change its OWN code; wrong current code → 400
+    if (OWN ? s !== 400 : READ_ONLY_POST.includes(r.path) ? s >= 500 : s !== 403) res.acc[r.path] = s;
     const c = (await call('POST', r.path, {}, { cookie: H.cookie })).status; if (READ_ONLY_POST.includes(r.path) ? c >= 500 : c !== 403) res.csrf[r.path] = c;
   }
   assert.deepEqual(res.acc, {}, 'accountant could reach a write route');

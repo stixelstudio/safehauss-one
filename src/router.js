@@ -79,6 +79,10 @@ function createRouter(cfg, dbIn) {
       auth.logout(db, req.sid);
       return { [SESSION]: { clear: true }, body: { ok: true } };
     }],
+    ['POST', /^\/api\/host\/code$/, (req) => {
+      const s = hostSession(req, { mutate: true });
+      return tx(db, () => auth.changeCode(db, s, req.sid, req.json(4096)));
+    }],
     ['GET', /^\/api\/host\/me$/, (req) => { const s = hostSession(req, { mutate: false }); return { user: { name: s.name, role: s.role }, csrf: s.csrf }; }],
     ['GET', /^\/api\/host\/units$/, (req) => {
       hostSession(req, { mutate: false });

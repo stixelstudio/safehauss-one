@@ -158,3 +158,18 @@ test('GAS-LOADER Code.gs caches the backend in <100 KB chunks and refuses a tamp
   const e3 = createEmulator({ distDir: tmp });
   assert.throws(() => e3.setup(), /Checksum mismatch/);
 });
+
+test('GAS-CODE host changes own code: current code required, min 8, old code stops working, other devices signed out', () => {
+  const a = call('POST', '/api/host/login', { code: CODE }, { d: 'tabA00001' });
+  const b = call('POST', '/api/host/login', { code: CODE }, { d: 'tabB00001' });
+  const chg = (body) => call('POST', '/api/host/code', body, { sid: a.session.set, h: { 'x-csrf': a.json.csrf } });
+  assert.equal(call('POST', '/api/host/code', { current: CODE, code: 'NEWCODE1' }, { sid: a.session.set }).status, 403, 'CSRF required');
+  assert.equal(call('POST', '/api/host/code', { current: CODE, code: 'NEWCODE1' }).status, 401, 'session required');
+  assert.equal(chg({ current: 'not-the-code', code: 'NEWCODE1' }).status, 400);
+  assert.equal(chg({ current: CODE, code: 'SEVEN77' }).status, 400, '7 characters refused');
+  assert.equal(chg({ current: CODE, code: 'NEWCODE1' }).status, 200);
+  assert.equal(call('GET', '/api/host/me', null, { sid: a.session.set }).status, 200, 'this device stays signed in');
+  assert.equal(call('GET', '/api/host/me', null, { sid: b.session.set }).status, 401, 'other device signed out');
+  assert.equal(call('POST', '/api/host/login', { code: CODE }, { d: 'tabC00001' }).status, 401, 'old code refused');
+  assert.equal(call('POST', '/api/host/login', { code: 'NEWCODE1' }, { d: 'tabC00001' }).status, 200);
+});
