@@ -1,0 +1,2786 @@
+{
+ "kajang2": {
+  "id": "kj",
+  "short": "Kajang 2",
+  "name": "SafeHauss Kajang 2 @ Canopy Hills",
+  "area": {
+   "en": "Residensi Rimbun @ Canopy Hills, Kajang 2, Selangor",
+   "ms": "Residensi Rimbun @ Canopy Hills, Kajang 2, Selangor"
+  },
+  "tz": "Asia/Kuala_Lumpur",
+  "locationPublic": {
+   "en": "Block B · Level 8",
+   "ms": "Blok B · Tingkat 8"
+  },
+  "maps": "https://maps.app.goo.gl/BaPhj651rHYHW4ZF8?g_st=ic",
+  "waze": "https://waze.com/ul?q=Residensi%20Rimbun%20Canopy%20Hills%20Kajang&navigate=yes",
+  "hero": "assets/photos/kj-living.jpg",
+  "galleryHome": [
+   "kj-living.jpg",
+   "kj-bedroom.jpg",
+   "kj-kitchen-counter.jpg",
+   "kj-pool-wide.jpg",
+   "kj-playground-wide.jpg",
+   "kj-skygarden.jpg"
+  ],
+  "address": "Residensi Rimbun @ Canopy Hills, Kajang 2, Selangor",
+  "foodOrder": {
+   "riderNote": {
+    "en": "Please deliver to the LOADING BAY (RESIDENCE), Level 1 (Visitor parking level). Riders cannot go up — I will come down to collect. Please call/message me when you arrive.",
+    "ms": "Sila hantar ke LOADING BAY (RESIDENCE), Tingkat 1 (aras parking Visitor). Rider tidak boleh naik — saya akan turun ambil. Sila call/mesej bila sampai."
+   }
+  },
+  "dropoff": {
+   "en": "Drop-off: roadside in front of the Residensi Rimbun guardhouse (Canopy Hills), where the red-blue Rapid van stops. Tell security you are a SafeHauss guest, Block B.",
+   "ms": "Turun di: tepi jalan depan pondok guard Residensi Rimbun (Canopy Hills), tempat van Rapid merah-biru berhenti. Maklumkan guard anda tetamu SafeHauss, Blok B."
+  },
+  "homeTips": [
+   {
+    "ic": "sun",
+    "t": {
+     "en": "Aircond",
+     "ms": "Aircond"
+    },
+    "d": {
+     "en": "COOL mode (snowflake). Living 24°C · master 19–21°C. Switch off when you go out.",
+     "ms": "Mod COOL (ikon salji). Ruang tamu 24°C · bilik utama 19–21°C. Matikan bila keluar."
+    }
+   },
+   {
+    "ic": "info",
+    "t": {
+     "en": "Room 2 airflow",
+     "ms": "Udara Bilik 2"
+    },
+    "d": {
+     "en": "Room 2 has no aircond — keep its door open for cool air from the living room.",
+     "ms": "Bilik 2 tiada aircond — buka pintu supaya udara sejuk dari ruang tamu masuk."
+    }
+   },
+   {
+    "ic": "cook",
+    "t": {
+     "en": "Coway water dispenser",
+     "ms": "Penapis air Coway"
+    },
+    "d": {
+     "en": "Right dial: COLD / AMBIENT → right lever. Left dial: HOT / WARM → press PUSH once → left lever. Keep children away from the hot spout.",
+     "ms": "Pelaras kanan: SEJUK / SUHU BILIK → lever kanan. Pelaras kiri: PANAS / SUAM → tekan PUSH sekali → lever kiri. Jauhkan kanak-kanak dari muncung panas."
+    }
+   },
+   {
+    "ic": "key",
+    "t": {
+     "en": "Locking the door",
+     "ms": "Kunci pintu"
+    },
+    "d": {
+     "en": "Close it firmly: auto-lock in 5–10 s. Lift the handle UP for double lock.",
+     "ms": "Tutup rapat: auto lock 5–10 saat. Angkat pemegang ke ATAS untuk double lock."
+    }
+   },
+   {
+    "ic": "bulb",
+    "t": {
+     "en": "Water heater",
+     "ms": "Water heater"
+    },
+    "d": {
+     "en": "RIGHT switch outside the bathroom (red light). On 5 minutes before showering; off after use.",
+     "ms": "Suis KANAN di luar bilik air (lampu merah). Hidupkan 5 minit sebelum mandi; matikan selepas guna."
+    }
+   },
+   {
+    "ic": "trash",
+    "t": {
+     "en": "Rubbish",
+     "ms": "Sampah"
+    },
+    "d": {
+     "en": "Refuse Room: middle door of three on the residence level (video 04).",
+     "ms": "Refuse Room: pintu tengah antara tiga pintu di aras kediaman (video 04)."
+    }
+   }
+  ],
+  "checkIn": "3:00 PM",
+  "checkOut": "11:00 AM",
+  "support": {
+   "en": "WhatsApp host anytime for check-in issues",
+   "ms": "WhatsApp host jika ada masalah check-in"
+  },
+  "whatsapp": "60177699017",
+  "youtube": "https://www.youtube.com/@safehauss.101",
+  "review": "https://g.page/r/CVzALs-36EydEAE/review",
+  "airbnb": "https://airbnb.com/h/safehauss-canopyhills",
+  "units": {
+   "kj": {
+    "label": {
+     "en": "Entire apartment (2BR)",
+     "ms": "Apartment penuh (2 bilik)"
+    },
+    "max": 5,
+    "beds": [
+     {
+      "en": "Master: 1 queen",
+      "ms": "Bilik utama: 1 queen"
+     },
+     {
+      "en": "Room 2: 1 single + 1 pull-out single",
+      "ms": "Bilik 2: 1 single + 1 pull-out single"
+     },
+     {
+      "en": "Extra mattress for 5th guest",
+      "ms": "Tilam tambahan untuk tetamu ke-5"
+     }
+    ],
+    "deposit": 100
+   }
+  },
+  "highlights": [
+   {
+    "ic": "users",
+    "en": "Max 5 guests (fixed)",
+    "ms": "Maksimum 5 tetamu (tetap)"
+   },
+   {
+    "ic": "bath",
+    "en": "1 bathroom",
+    "ms": "1 bilik air"
+   },
+   {
+    "ic": "car",
+    "en": "1 free resident bay",
+    "ms": "1 parking resident percuma"
+   },
+   {
+    "ic": "pool",
+    "en": "Pool · playground",
+    "ms": "Kolam · taman permainan"
+   },
+   {
+    "ic": "tv",
+    "en": "Smart TV & Wi-Fi",
+    "ms": "Smart TV & Wi-Fi"
+   },
+   {
+    "ic": "cook",
+    "en": "Kitchen, fridge, microwave, water filter",
+    "ms": "Dapur, peti sejuk, microwave, penapis air"
+   }
+  ],
+  "aircond": {
+   "en": "Aircond in master bedroom and living room. Room 2 has no aircond of its own — keep the door open for airflow from the living room.",
+   "ms": "Aircond di bilik utama dan ruang tamu. Bilik 2 tiada aircond sendiri — buka pintu untuk aliran udara dari ruang tamu."
+  },
+  "facilities": [
+   {
+    "ic": "pool",
+    "t": {
+     "en": "Swimming pool",
+     "ms": "Kolam renang"
+    },
+    "where": "Level 6",
+    "hours": "7:00 AM – 10:00 PM",
+    "notes": {
+     "en": "Proper swimwear · shower first · children supervised at all times · no running or unsafe diving.",
+     "ms": "Pakaian renang sesuai · mandi dahulu · kanak-kanak diawasi setiap masa · jangan berlari atau terjun."
+    }
+   },
+   {
+    "ic": "kid",
+    "t": {
+     "en": "Playground",
+     "ms": "Taman permainan"
+    },
+    "where": "Level 6",
+    "hours": "7:00 AM – 10:00 PM",
+    "notes": {
+     "en": "Children must be supervised by a parent/guardian. No pets.",
+     "ms": "Kanak-kanak mesti diawasi ibu bapa/penjaga. Tiada haiwan."
+    }
+   },
+   {
+    "ic": "moon",
+    "t": {
+     "en": "Surau / prayer room",
+     "ms": "Surau"
+    },
+    "where": "Level 6",
+    "hours": {
+     "en": "Hours to be confirmed",
+     "ms": "Waktu belum disahkan"
+    },
+    "notes": {
+     "en": "Please keep it clean. Bring your access card.",
+     "ms": "Sila jaga kebersihan. Bawa kad akses."
+    }
+   },
+   {
+    "ic": "sun",
+    "t": {
+     "en": "Sky Garden",
+     "ms": "Sky Garden"
+    },
+    "where": "Level 27",
+    "hours": {
+     "en": "Subject to building access",
+     "ms": "Tertakluk akses bangunan"
+    },
+    "notes": {
+     "en": "Access subject to management policy.",
+     "ms": "Akses tertakluk polisi pengurusan."
+    }
+   }
+  ],
+  "facRoute": [
+   {
+    "n": "F1",
+    "img": "assets/guide/kj-fac-1-lobby.jpg",
+    "t": {
+     "en": "Out of the lift at Level 6 (L6 sign)",
+     "ms": "Keluar lif di Tingkat 6 (papan L6)"
+    }
+   },
+   {
+    "n": "F2",
+    "img": "assets/guide/kj-fac-2-left.jpg",
+    "t": {
+     "en": "From the lift lobby: turn LEFT",
+     "ms": "Dari lobi lif: belok KIRI"
+    }
+   },
+   {
+    "n": "F3",
+    "img": "assets/guide/kj-fac-3-left.jpg",
+    "t": {
+     "en": "At the corridor: turn LEFT",
+     "ms": "Di koridor: belok KIRI"
+    }
+   },
+   {
+    "n": "F4",
+    "img": "assets/guide/kj-fac-4-straight.jpg",
+    "t": {
+     "en": "Walk STRAIGHT down the corridor",
+     "ms": "Jalan TERUS sepanjang koridor"
+    }
+   },
+   {
+    "n": "F5",
+    "img": "assets/guide/kj-fac-5-straight.jpg",
+    "t": {
+     "en": "Keep going straight to the end",
+     "ms": "Terus lurus sampai hujung"
+    }
+   },
+   {
+    "n": "F6",
+    "img": "assets/guide/kj-fac-6-pool-door.jpg",
+    "t": {
+     "en": "Glass doors out to the pool & playground",
+     "ms": "Pintu kaca keluar ke kolam & taman permainan"
+    }
+   }
+  ],
+  "facExtra": [
+   {
+    "n": "A",
+    "img": "assets/guide/kj-fac-pool-shower.jpg",
+    "t": {
+     "en": "Pool-side shower: rinse before swimming",
+     "ms": "Pancuran tepi kolam: bilas badan sebelum mandi kolam"
+    }
+   },
+   {
+    "n": "B",
+    "img": "assets/guide/kj-fac-play-shower.jpg",
+    "t": {
+     "en": "Shower next to the playground",
+     "ms": "Pancuran sebelah taman permainan"
+    }
+   },
+   {
+    "n": "C",
+    "img": "assets/guide/kj-fac-toilet.jpg",
+    "t": {
+     "en": "Level 6 toilets & changing area",
+     "ms": "Tandas & bilik salin Tingkat 6"
+    }
+   },
+   {
+    "n": "D",
+    "img": "assets/guide/kj-fac-surau-stairs.jpg",
+    "t": {
+     "en": "Stairs up to the Surau & Ping Pong area",
+     "ms": "Tangga naik ke Surau & ruang Ping Pong"
+    }
+   }
+  ],
+  "facilityNote": {
+   "en": "Always bring your access card. Hours and access follow building-management notices.",
+   "ms": "Bawa kad akses setiap kali. Waktu dan akses tertakluk notis pengurusan bangunan."
+  },
+  "parking": {
+   "type": "resident",
+   "summary": {
+    "en": "1 complimentary resident parking bay on Level 5 (bay number shared after approval).",
+    "ms": "1 petak parking resident percuma di Tingkat 5 (nombor petak dikongsi selepas kelulusan)."
+   },
+   "points": [
+    {
+     "en": "First arrival by car: show the Visitor QR (your host sends it on WhatsApp) at the guardhouse, Visitor lane.",
+     "ms": "Ketibaan pertama dengan kereta: tunjuk Visitor QR (host hantar melalui WhatsApp) di pondok guard, lorong Visitor."
+    },
+    {
+     "en": "Visitor parking (check-in and overnight extra car): Only use bays marked VISITOR, in the Block B area (the wall and pillar signs show B or A). Skip any VISITOR bay that has a RESERVED sign above it.",
+     "ms": "Parking Visitor (masa check-in dan kereta tambahan overnight): Guna petak bertanda VISITOR sahaja, di kawasan Blok B (papan di dinding dan tiang tunjuk B atau A). Elak petak VISITOR yang ada papan RESERVED di atasnya."
+    },
+    {
+     "en": "Visitor Level 1 is for temporary parking only while collecting the access card — not overnight.",
+     "ms": "Visitor Tingkat 1 untuk parking sementara semasa ambil kad akses sahaja — bukan overnight."
+    },
+    {
+     "en": "Extra car? Tell your host at least 3 days before arrival. Your host registers the overnight Visitor parking for you — you do not need to go to management.",
+     "ms": "Kereta tambahan? Maklumkan host sekurang-kurangnya 3 hari sebelum tiba. Host akan daftarkan parking Visitor overnight untuk anda — anda tidak perlu ke pengurusan."
+    },
+    {
+     "en": "Driving out from any parking level: follow the direction of the EXIT signs.",
+     "ms": "Keluar dari mana-mana tingkat parking: ikut arah papan EXIT."
+    },
+    {
+     "en": "Save the Visitor QR from WhatsApp and this guide — signal can be weak in the car park and lift.",
+     "ms": "Simpan Visitor QR dari WhatsApp dan panduan ini — line telefon mungkin lemah di parking dan lif."
+    }
+   ],
+   "route": [
+    {
+     "n": "V1",
+     "img": "assets/guide/kj-vp-1-ok.jpg",
+     "t": {
+      "en": "Park only in bays marked VISITOR",
+      "ms": "Parking hanya di petak bertanda VISITOR"
+     }
+    },
+    {
+     "n": "V2",
+     "bad": true,
+     "img": "assets/guide/kj-vp-2-reserved.jpg",
+     "t": {
+      "en": "VISITOR bay with a RESERVED sign above: do NOT park",
+      "ms": "Petak VISITOR dengan papan RESERVED di atas: JANGAN parking"
+     }
+    },
+    {
+     "n": "V3",
+     "img": "assets/guide/kj-vp-3-ok.jpg",
+     "t": {
+      "en": "VISITOR bay with no RESERVED sign: OK",
+      "ms": "Petak VISITOR tanpa papan RESERVED: boleh"
+     }
+    }
+   ]
+  },
+  "visitorPassInfo": {
+   "en": "The Visitor QR is issued by building management through your host — not by this app. Your host needs: full name, plate number, car model and colour.",
+   "ms": "Visitor QR dikeluarkan oleh pengurusan bangunan melalui host — bukan oleh aplikasi ini. Host perlukan: nama penuh, nombor plat, jenis dan warna kereta."
+  },
+  "checkinSummary": [
+   {
+    "en": "Show Visitor QR to the guard",
+    "ms": "Tunjuk Visitor QR kepada guard"
+   },
+   {
+    "en": "Park in a VISITOR bay in Block B, never one marked RESERVED",
+    "ms": "Parking di petak VISITOR Blok B, bukan yang ada papan RESERVED"
+   },
+   {
+    "en": "Collect access card at Block B Mail Room (L1)",
+    "ms": "Ambil kad akses di Mail Room Blok B (T1)"
+   },
+   {
+    "en": "Go up to Level 8 first, or exit and re-enter via the Resident lane",
+    "ms": "Naik ke Tingkat 8 dulu, atau keluar dan masuk semula ikut lorong Resident"
+   },
+   {
+    "en": "Level 5: follow the photo route to your bay in Block B",
+    "ms": "Tingkat 5: ikut laluan bergambar ke lot anda di Blok B"
+   },
+   {
+    "en": "Skip the fire door in front of your bay; tap card at the door across, lift to Level 8",
+    "ms": "Elak pintu bomba depan lot; tap kad di pintu seberang, naik lif ke Tingkat 8"
+   }
+  ],
+  "quickSteps": [
+   {
+    "of": [
+     0,
+     1,
+     2
+    ],
+    "img": "assets/guide/kj-gh-2-visitor.jpg",
+    "t": {
+     "en": "Guardhouse → Visitor parking",
+     "ms": "Pondok guard → parking Visitor"
+    },
+    "d": {
+     "en": "Use the VISITOR lane (RIGHT) and show the Visitor QR from the host. Park in a VISITOR bay at Block B, Level 1.",
+     "ms": "Guna lorong VISITOR (KANAN) dan tunjuk Visitor QR dari host. Parking di petak VISITOR Blok B, Tingkat 1."
+    }
+   },
+   {
+    "of": [
+     3
+    ],
+    "img": "assets/guide/kj-ig-mailbox.jpg",
+    "t": {
+     "en": "Collect your access card",
+     "ms": "Ambil kad akses"
+    },
+    "d": {
+     "en": "Mail Room Block B → go LEFT → the only mailbox with a black digital keypad. Enter the PIN, press OK, turn the knob, take the card.",
+     "ms": "Mail Room Blok B → ke KIRI → satu-satunya mailbox berkunci digital hitam. Masukkan PIN, tekan OK, pusing tombol, ambil kad."
+    }
+   },
+   {
+    "of": [
+     4,
+     5,
+     6
+    ],
+    "img": "assets/guide/kj-ig-parking.jpg",
+    "t": {
+     "en": "Move your car to Level 5",
+     "ms": "Pindah kereta ke Tingkat 5"
+    },
+    "d": {
+     "en": "Drive out (follow EXIT), come back in by the Resident lane (LEFT) and tap the card. Go up the ramp to L5 and park in YOUR BAY. You may also go up first and move the car later.",
+     "ms": "Pandu keluar (ikut EXIT), masuk semula ikut lorong Resident (KIRI) dan tap kad. Naik ramp ke L5 dan parking di LOT ANDA. Boleh juga naik check-in dulu, pindah kereta kemudian."
+    }
+   },
+   {
+    "of": [
+     7,
+     8
+    ],
+    "img": "assets/guide/kj-l5-16-door-ok.jpg",
+    "t": {
+     "en": "Lift lobby → Level 8",
+     "ms": "Lobi lif → Tingkat 8"
+    },
+    "d": {
+     "en": "From your bay walk straight along the left wall to the grey door at the END (not the red-label BOMBA door). Tap the card, take the normal lift, tap the card and press 8.",
+     "ms": "Dari lot, jalan lurus ikut dinding kiri ke pintu kelabu di HUJUNG (bukan pintu berlabel merah BOMBA). Tap kad, naik lif biasa, tap kad dan tekan 8."
+    }
+   },
+   {
+    "of": [
+     9
+    ],
+    "img": "assets/guide/kj-ig-smartlock.jpg",
+    "t": {
+     "en": "Open your door",
+     "ms": "Buka pintu rumah"
+    },
+    "d": {
+     "en": "Leave the lift → straight → turn RIGHT to your unit. On the smart lock press the CARD icon → enter the door PIN → #.",
+     "ms": "Keluar lif → lurus → belok KANAN hingga unit anda. Pada kunci pintar tekan ikon KAD → masukkan PIN pintu → #."
+    }
+   }
+  ],
+  "checkinSteps": [
+   {
+    "t": {
+     "en": "Before you leave",
+     "ms": "Sebelum bertolak"
+    },
+    "d": {
+     "en": "Confirm dates with host. Arrive after 3:00 PM unless early check-in is approved. Your host sends the Visitor QR on WhatsApp — keep it ready.",
+     "ms": "Sahkan tarikh dengan host. Tiba selepas 3:00 petang kecuali check-in awal diluluskan. Host akan hantar Visitor QR melalui WhatsApp — sediakan."
+    },
+    "img": "assets/guide/kj-gh-1-sign.jpg"
+   },
+   {
+    "t": {
+     "en": "Guardhouse · Visitor lane",
+     "ms": "Pondok guard · lorong Visitor"
+    },
+    "d": {
+     "en": "Arrive at Canopy Hills @ Residensi Rimbun. At the guardhouse there are two lanes: RIGHT (beside the guard) = VISITOR, LEFT = Resident (card only). Use the RIGHT VISITOR lane and show your Visitor QR.",
+     "ms": "Tiba di Canopy Hills @ Residensi Rimbun. Di pondok guard ada dua lorong: KANAN (sebelah guard) = VISITOR, KIRI = Resident (perlu kad). Guna lorong VISITOR di KANAN dan tunjuk Visitor QR."
+    },
+    "video": "wiRI6faw5-A",
+    "img": "assets/guide/kj-gh-2-visitor.jpg"
+   },
+   {
+    "t": {
+     "en": "Temporary park · Visitor L1",
+     "ms": "Parking sementara · Visitor T1"
+    },
+    "d": {
+     "en": "Past the guard barrier go straight, turn RIGHT at Restoran Mumin, then turn RIGHT before the Canopy Hills shuttle bus into Level 1 (Visitor and Resident share this barrier; the guard opens it). The guard will show you the Visitor parking (also at Block B) and the Mail Room. Park there to collect the card. Only use bays marked VISITOR, in the Block B area (the wall and pillar signs show B or A). Skip any VISITOR bay that has a RESERVED sign above it.",
+     "ms": "Lepas palang guard jalan terus, belok KANAN di Restoran Mumin, kemudian belok KANAN sebelum bas shuttle Canopy Hills untuk masuk Tingkat 1 (palang sama untuk Visitor dan Resident; guard akan buka). Guard akan tunjukkan parking Visitor (juga di Blok B) dan Mail Room. Parking di situ untuk ambil kad. Guna petak bertanda VISITOR sahaja, di kawasan Blok B (papan di dinding dan tiang tunjuk B atau A). Elak petak VISITOR yang ada papan RESERVED di atasnya."
+    },
+    "img": "assets/guide/kj-visitor-l1-in.jpg",
+    "route": [
+     {
+      "n": "C1",
+      "img": "assets/guide/kj-rt-1-straight.jpg",
+      "t": {
+       "en": "Past the guard barrier: go STRAIGHT",
+       "ms": "Lepas palang guard: jalan TERUS"
+      }
+     },
+     {
+      "n": "C2",
+      "img": "assets/guide/kj-rt-2-mumin.jpg",
+      "t": {
+       "en": "At the end: turn RIGHT at Restoran Mumin",
+       "ms": "Hujung: belok KANAN di Restoran Mumin"
+      }
+     },
+     {
+      "n": "C3",
+      "img": "assets/guide/kj-rt-3-visitor.jpg",
+      "t": {
+       "en": "Before the shuttle bus: RIGHT = Visitor L1 (guard opens the barrier)",
+       "ms": "Sebelum bas shuttle: KANAN = Visitor T1 (guard buka palang)"
+      }
+     },
+     {
+      "n": "V1",
+      "img": "assets/guide/kj-vp-1-ok.jpg",
+      "t": {
+       "en": "Park only in bays marked VISITOR",
+       "ms": "Parking hanya di petak bertanda VISITOR"
+      }
+     },
+     {
+      "n": "V2",
+      "bad": true,
+      "img": "assets/guide/kj-vp-2-reserved.jpg",
+      "t": {
+       "en": "VISITOR bay with a RESERVED sign above: do NOT park",
+       "ms": "Petak VISITOR dengan papan RESERVED di atas: JANGAN parking"
+      }
+     },
+     {
+      "n": "V3",
+      "img": "assets/guide/kj-vp-3-ok.jpg",
+      "t": {
+       "en": "VISITOR bay with no RESERVED sign: OK",
+       "ms": "Petak VISITOR tanpa papan RESERVED: boleh"
+      }
+     }
+    ]
+   },
+   {
+    "ig": "assets/guide/kj-ig-mailbox.jpg",
+    "t": {
+     "en": "Mail Room Block B (Level 1)",
+     "ms": "Mail Room Blok B (Tingkat 1)"
+    },
+    "d": {
+     "en": "Walk into “Mail Room Block B” and go LEFT. Your mailbox is the only one with a black digital keypad (the others have normal key locks). Enter the PIN slowly → press OK → turn the knob → take the access card → close until it locks.",
+     "ms": "Masuk ke “Mail Room Block B” dan pergi ke KIRI. Mailbox anda satu-satunya yang berkunci digital hitam (yang lain kunci biasa). Masukkan PIN perlahan-lahan → tekan OK → pusing tombol → ambil kad akses → tutup sehingga berkunci."
+    },
+    "route": [
+     {
+      "n": "M1",
+      "img": "assets/guide/kj-mr-1-entrance.jpg",
+      "t": {
+       "en": "Mail Room Block B entrance (by the Visitor bays)",
+       "ms": "Pintu masuk Mail Room Blok B (sebelah parking Visitor)"
+      }
+     },
+     {
+      "n": "M2",
+      "img": "assets/guide/kj-mr-2-sign.jpg",
+      "t": {
+       "en": "Sign: “Mail Room Block B”",
+       "ms": "Papan “Mail Room Block B”"
+      }
+     },
+     {
+      "n": "M3",
+      "img": "assets/guide/kj-mr-3-inside.jpg",
+      "t": {
+       "en": "Walk in → go LEFT",
+       "ms": "Masuk → pergi ke KIRI"
+      }
+     },
+     {
+      "n": "M4",
+      "img": "assets/guide/kj-mr-4-row.jpg",
+      "t": {
+       "en": "Find the only mailbox with a black digital keypad",
+       "ms": "Cari satu-satunya mailbox berkunci digital hitam"
+      }
+     },
+     {
+      "n": "M5",
+      "img": "assets/guide/kj-mr-5-box.jpg",
+      "t": {
+       "en": "Your mailbox: label shown in Access once approved",
+       "ms": "Mailbox anda: label dipaparkan dalam Akses selepas lulus"
+      }
+     }
+    ]
+   },
+   {
+    "t": {
+     "en": "Choose: go up first, or move the car",
+     "ms": "Pilih: naik dulu, atau pindah kereta"
+    },
+    "d": {
+     "en": "With the card you have two options. A) Leave the car in the Visitor bay for now, carry your bags up to Level 8 and check in first — use the Level 1 lift lobby (same as the Grab guide). Later, when you go out, drive out normally and come back in via the Resident lane. B) Drive out now (always follow the EXIT signs), then re-enter via the Resident lane with your card and go up to Level 5. Visitors cannot drive straight to the Resident card barrier without exiting first.",
+     "ms": "Dengan kad, ada dua pilihan. A) Biarkan kereta di petak Visitor dulu, bawa barang naik ke Tingkat 8 dan check-in dahulu — guna lobi lif Tingkat 1 (sama seperti panduan Grab). Nanti bila keluar, pandu keluar seperti biasa dan masuk semula ikut lorong Resident. B) Pandu keluar sekarang (sentiasa ikut papan EXIT), kemudian masuk semula ikut lorong Resident dengan kad dan naik ke Tingkat 5. Visitor tidak boleh terus ke palang kad Resident tanpa keluar dahulu."
+    },
+    "video": "8t1aZxwLDYQ",
+    "route": [
+     {
+      "n": "E",
+      "img": "assets/guide/kj-v-exit.jpg",
+      "t": {
+       "en": "Leaving Visitor L1: follow the EXIT signs",
+       "ms": "Keluar Visitor T1: ikut papan EXIT"
+      }
+     }
+    ]
+   },
+   {
+    "t": {
+     "en": "Resident lane → up to Level 5",
+     "ms": "Lorong Resident → naik ke Tingkat 5"
+    },
+    "d": {
+     "en": "Re-enter via the Resident lane (LEFT lane at the guardhouse). Hold the card to the white card reader (panel on a pole) on the left of the barrier and go straight, turn RIGHT at Restoran Mumin, then go STRAIGHT past the shuttle bus up to the card barrier by the Refuse Collection Center. Tap the card; when the barrier opens, go straight past the bin area into RESIDENT PARKING (L3 sign) and follow the ramp up until you reach L5.",
+     "ms": "Masuk semula ikut lorong Resident (lorong KIRI di pondok guard). Dekatkan kad pada reader kad (panel putih di tiang) di kiri palang, jalan terus, belok KANAN di Restoran Mumin, kemudian jalan TERUS melepasi bas shuttle hingga ke palang kad dekat Refuse Collection Center. Tap kad; bila palang buka, terus melepasi kawasan sampah, masuk RESIDENT PARKING (papan L3) dan ikut ramp naik sampai jumpa L5."
+    },
+    "video": "8t1aZxwLDYQ",
+    "img": "assets/guide/kj-resident-l5.jpg",
+    "route": [
+     {
+      "n": "A3",
+      "img": "assets/guide/kj-gh-3-resident.jpg",
+      "t": {
+       "en": "LEFT: Resident lane — white card reader",
+       "ms": "KIRI: lorong Resident — reader kad putih"
+      }
+     },
+     {
+      "n": "C1",
+      "img": "assets/guide/kj-rt-1-straight.jpg",
+      "t": {
+       "en": "Past the guard barrier: go STRAIGHT",
+       "ms": "Lepas palang guard: jalan TERUS"
+      }
+     },
+     {
+      "n": "C2",
+      "img": "assets/guide/kj-rt-2-mumin.jpg",
+      "t": {
+       "en": "At the end: turn RIGHT at Restoran Mumin",
+       "ms": "Hujung: belok KANAN di Restoran Mumin"
+      }
+     },
+     {
+      "n": "C4",
+      "img": "assets/guide/kj-rt-4-ramp.jpg",
+      "t": {
+       "en": "To L5: go STRAIGHT past the shuttle bus",
+       "ms": "Ke T5: TERUS lepasi bas shuttle"
+      }
+     },
+     {
+      "n": "C5",
+      "img": "assets/guide/kj-rt-5-barrier.jpg",
+      "t": {
+       "en": "Card barrier by the Refuse Collection Center",
+       "ms": "Palang kad dekat Refuse Collection Center"
+      }
+     },
+     {
+      "n": "C6",
+      "img": "assets/guide/kj-rt-6-tap.jpg",
+      "t": {
+       "en": "Tap card → barrier opens → go STRAIGHT past the bin area",
+       "ms": "Tap kad → palang buka → TERUS lepasi kawasan sampah"
+      }
+     },
+     {
+      "n": "C7",
+      "img": "assets/guide/kj-rt-7-l3.jpg",
+      "t": {
+       "en": "RESIDENT PARKING (L3 sign): drive up the ramp",
+       "ms": "RESIDENT PARKING (papan L3): naik ramp"
+      }
+     },
+     {
+      "n": "C8",
+      "img": "assets/guide/kj-rt-8-up.jpg",
+      "t": {
+       "en": "Keep going up until you see L5",
+       "ms": "Ikut ramp naik sampai jumpa L5"
+      }
+     }
+    ]
+   },
+   {
+    "ig": "assets/guide/kj-ig-parking.jpg",
+    "t": {
+     "en": "Find your bay · Level 5 Block B",
+     "ms": "Cari lot anda · Tingkat 5 Blok B"
+    },
+    "d": {
+     "en": "You arrive at Block A. See the L5 sign → turn LEFT → follow the EXIT arrow LEFT → go straight past pillar 5A to the end → turn LEFT, then LEFT again. Your bay is on the LEFT at the first green pillar, just before pillar 5B (if you reach 5B, you have gone a little too far). Swipe the photos in order. The bay should be free; if a vehicle is in it, do not use another bay. WhatsApp your host.",
+     "ms": "Anda tiba di Blok A. Nampak papan L5 → belok KIRI → ikut anak panah EXIT ke KIRI → terus lurus melepasi tiang 5A sampai hujung → belok KIRI, kemudian KIRI sekali lagi. Lot anda di sebelah KIRI pada tiang hijau pertama, sebelum tiang 5B (kalau dah sampai 5B, anda terlajak sedikit). Leret gambar ikut nombor. Lot sepatutnya kosong; jika ada kenderaan lain, jangan guna lot lain. WhatsApp host."
+    },
+    "route": [
+     {
+      "img": "assets/guide/kj-l5-1-sign.jpg",
+      "t": {
+       "en": "L5 sign → turn LEFT",
+       "ms": "Papan L5 → belok KIRI"
+      }
+     },
+     {
+      "img": "assets/guide/kj-l5-2-exit.jpg",
+      "t": {
+       "en": "Follow the EXIT arrow → turn LEFT",
+       "ms": "Ikut anak panah EXIT → belok KIRI"
+      }
+     },
+     {
+      "img": "assets/guide/kj-l5-3-blockA.jpg",
+      "t": {
+       "en": "Pillar 5A (Block A) → go STRAIGHT",
+       "ms": "Tiang 5A (Blok A) → terus LURUS"
+      }
+     },
+     {
+      "img": "assets/guide/kj-l5-4-straight.jpg",
+      "t": {
+       "en": "Straight to the end",
+       "ms": "Terus lurus sampai hujung"
+      }
+     },
+     {
+      "img": "assets/guide/kj-l5-5-end.jpg",
+      "t": {
+       "en": "At the end → turn LEFT",
+       "ms": "Di hujung → belok KIRI"
+      }
+     },
+     {
+      "img": "assets/guide/kj-l5-6-left.jpg",
+      "t": {
+       "en": "Turn LEFT again",
+       "ms": "Belok KIRI sekali lagi"
+      }
+     },
+     {
+      "img": "assets/guide/kj-l5-7-blockB.jpg",
+      "t": {
+       "en": "5B ahead → your bay is on the LEFT, first green pillar",
+       "ms": "Nampak 5B di depan → lot di KIRI, tiang hijau pertama"
+      }
+     },
+     {
+      "img": "assets/guide/kj-l5-8-bay.jpg",
+      "t": {
+       "en": "Your bay: first green pillar (before 5B)",
+       "ms": "Lot anda: tiang hijau pertama (sebelum 5B)"
+      }
+     },
+     {
+      "img": "assets/guide/kj-l5-9-bay-close.jpg",
+      "t": {
+       "en": "Park in YOUR bay",
+       "ms": "Parking di LOT ANDA"
+      }
+     }
+    ]
+   },
+   {
+    "t": {
+     "en": "Your bay → lift lobby door",
+     "ms": "Dari lot → pintu lobi lif"
+    },
+    "d": {
+     "en": "From your bay, walk out to the FRONT of the car and go STRAIGHT across the aisle. On your left you will see a KELUAR door with a red BOMBA label: that is the FIRE door. Do not enter, its lift does not work. Keep walking along the wall on your left, past the fire hose and the parked cars, to the end of the wall. The CORRECT door is the grey KELUAR door there: no red label, card reader on its LEFT, yellow crossing lines in front. Tap the access card: it beeps (no green light), then push the door inwards into the Level 5 lift lobby.",
+     "ms": "Dari lot anda, jalan ke DEPAN kereta dan terus LURUS menyeberang lorong. Di kiri anda nampak pintu KELUAR dengan label merah BOMBA: itu pintu BOMBA. Jangan masuk, lifnya tidak berfungsi. Teruskan jalan di tepi dinding sebelah kiri, melepasi pili bomba dan kereta yang diparkir, sampai hujung dinding. Pintu BETUL ialah pintu kelabu KELUAR di situ: tiada label merah, reader kad di KIRI pintu, garisan kuning di depan. Tap kad akses: ia berbunyi beep (tiada lampu hijau), kemudian tolak pintu ke dalam ke lobi lif Tingkat 5."
+    },
+    "route": [
+     {
+      "n": 10,
+      "img": "assets/guide/kj-l5-10-walk-bay.jpg",
+      "t": {
+       "en": "From your bay, walk to the FRONT of the car",
+       "ms": "Dari lot anda, jalan ke DEPAN kereta"
+      }
+     },
+     {
+      "n": 11,
+      "img": "assets/guide/kj-l5-11-walk-straight.jpg",
+      "t": {
+       "en": "Go STRAIGHT across the aisle",
+       "ms": "Terus LURUS menyeberang lorong"
+      }
+     },
+     {
+      "n": 12,
+      "img": "assets/guide/kj-l5-12-walk-firedoor.jpg",
+      "t": {
+       "en": "Door with the red BOMBA label = WRONG, do not enter",
+       "ms": "Pintu label merah BOMBA = SALAH, jangan masuk"
+      }
+     },
+     {
+      "n": 13,
+      "img": "assets/guide/kj-l5-13-walk-wall.jpg",
+      "t": {
+       "en": "Walk along the wall, past the cars",
+       "ms": "Jalan di tepi dinding, melepasi kereta"
+      }
+     },
+     {
+      "n": 14,
+      "img": "assets/guide/kj-l5-14-walk-end.jpg",
+      "t": {
+       "en": "The door is at the end of the wall (left)",
+       "ms": "Pintu di hujung dinding (kiri)"
+      }
+     },
+     {
+      "n": 15,
+      "img": "assets/guide/kj-l5-15-door.jpg",
+      "t": {
+       "en": "CORRECT door at the end: yellow lines in front",
+       "ms": "Pintu BETUL di hujung: garisan kuning di depan"
+      }
+     },
+     {
+      "n": 16,
+      "img": "assets/guide/kj-l5-16-door-ok.jpg",
+      "t": {
+       "en": "No red label, reader on the LEFT = correct door",
+       "ms": "Tiada label merah, reader di KIRI = pintu BETUL"
+      }
+     },
+     {
+      "n": 17,
+      "img": "assets/guide/kj-l5-17-reader.jpg",
+      "t": {
+       "en": "Tap card on the reader → beep → push the door",
+       "ms": "Tap kad pada reader → bunyi beep → tolak pintu"
+      }
+     },
+     {
+      "n": 18,
+      "img": "assets/guide/kj-l5-18-lobby.jpg",
+      "t": {
+       "en": "L5 lift lobby: use a normal lift, not the Fire Lift",
+       "ms": "Lobi lif T5: naik lif biasa, elak Lif Bomba"
+      }
+     }
+    ]
+   },
+   {
+    "ig": "assets/guide/kj-ig-lift.jpg",
+    "t": {
+     "en": "Lift to Level 8",
+     "ms": "Lif ke Tingkat 8"
+    },
+    "d": {
+     "en": "Use a normal lift, not the Fire Lift (LIF BOMBA, used for rubbish and moving). Inside the lift, tap the card at the slot below the buttons, then press 8. Going back to your car: tap the card in the lift and press 5. Extra car in Visitor parking? Going down to Level 1 needs no tap. To leave any lift lobby for the car park (L1 or L5), press the white DOOR EXIT button to unlock the door, then pull. The card is only needed to get in.",
+     "ms": "Naik lif biasa, elak LIF BOMBA (untuk sampah dan pindah rumah). Dalam lif, tap kad di slot bawah butang dahulu, kemudian tekan 8. Balik ke kereta: tap kad dalam lif dan tekan 5. Kereta tambahan di parking Visitor? Turun ke Tingkat 1 tidak perlu tap. Untuk keluar dari lobi lif ke parking (T1 atau T5), tekan butang putih DOOR EXIT untuk buka kunci pintu, kemudian tarik. Kad hanya perlu untuk masuk."
+    },
+    "route": [
+     {
+      "n": 19,
+      "img": "assets/guide/kj-l5-19-lift-tap.jpg",
+      "t": {
+       "en": "In the lift: tap the card at the slot below the buttons",
+       "ms": "Dalam lif: tap kad di slot bawah butang"
+      }
+     },
+     {
+      "n": 20,
+      "img": "assets/guide/kj-l5-20-lift-8.jpg",
+      "t": {
+       "en": "Then press 8 — it lights up orange",
+       "ms": "Kemudian tekan 8 → lampu oren menyala"
+      }
+     },
+     {
+      "n": "K",
+      "img": "assets/guide/kj-exit-button.jpg",
+      "t": {
+       "en": "Out to the car park (L1/L5): white DOOR EXIT → PULL. Not the blue button.",
+       "ms": "Keluar ke parking (T1/T5): butang putih DOOR EXIT → TARIK. Bukan butang biru."
+      }
+     }
+    ]
+   },
+   {
+    "ig": "assets/guide/kj-ig-smartlock.jpg",
+    "t": {
+     "en": "Level 8 → smart door",
+     "ms": "Tingkat 8 → pintu pintar"
+    },
+    "d": {
+     "en": "On Level 8, step out of the lift and go straight. At the end turn RIGHT and keep going straight, past the Refuse Room door on your right, until you find your unit number. At the smart lock, tap the CARD icon (just above the bell) → the digits light up → enter your door PIN, then #.",
+     "ms": "Di Tingkat 8, keluar lif dan terus lurus. Di hujung belok KANAN dan terus lurus melepasi pintu Refuse Room di kanan, sehingga jumpa nombor unit anda. Pada kunci pintar, tekan ikon KAD (di atas loceng) → nombor menyala → masukkan PIN pintu, kemudian #."
+    },
+    "route": [
+     {
+      "n": "R1",
+      "img": "assets/guide/kj-l8-1-lift.jpg",
+      "t": {
+       "en": "Step out of the lift on L8 → go STRAIGHT",
+       "ms": "Keluar lif T8 → terus LURUS"
+      }
+     },
+     {
+      "n": "R2",
+      "img": "assets/guide/kj-l8-2-right.jpg",
+      "t": {
+       "en": "At the end → turn RIGHT",
+       "ms": "Di hujung → belok KANAN"
+      }
+     },
+     {
+      "n": "R3",
+      "img": "assets/guide/kj-l8-3-straight.jpg",
+      "t": {
+       "en": "Keep going STRAIGHT",
+       "ms": "Terus LURUS"
+      }
+     },
+     {
+      "n": "R4",
+      "img": "assets/guide/kj-l8-4-refuse.jpg",
+      "t": {
+       "en": "Refuse Room door on your RIGHT → keep going",
+       "ms": "Pintu Refuse Room di KANAN → terus lurus"
+      }
+     },
+     {
+      "n": "R5",
+      "img": "assets/guide/kj-l8-5-corridor.jpg",
+      "t": {
+       "en": "Straight on, look for your unit number",
+       "ms": "Terus lurus, cari nombor unit anda"
+      }
+     },
+     {
+      "n": "R6",
+      "img": "assets/guide/kj-l8-6-unit.jpg",
+      "t": {
+       "en": "Your unit door (number shown in Access)",
+       "ms": "Pintu unit anda (nombor dalam Akses)"
+      }
+     },
+     {
+      "n": "R7",
+      "img": "assets/guide/kj-l8-7-lock.jpg",
+      "t": {
+       "en": "Tap the CARD icon (just above the bell)",
+       "ms": "Tekan ikon KAD (di atas loceng)"
+      }
+     },
+     {
+      "n": "R8",
+      "img": "assets/guide/kj-l8-8-keypad.jpg",
+      "t": {
+       "en": "Digits light up → enter your PIN",
+       "ms": "Nombor menyala → masukkan PIN"
+      }
+     },
+     {
+      "n": "R9",
+      "img": "assets/guide/kj-l8-9-open.jpg",
+      "t": {
+       "en": "Green light → open the door",
+       "ms": "Lampu HIJAU → buka pintu"
+      }
+     }
+    ]
+   }
+  ],
+  "homeGuide": [
+   {
+    "ic": "bulb",
+    "t": {
+     "en": "Water heater",
+     "ms": "Water heater"
+    },
+    "d": {
+     "en": "Two switches on the wall outside the bathroom: LEFT = lamp, RIGHT = water heater (red light when on). Switch it on about 5 minutes before showering and off after use.",
+     "ms": "Dua suis di dinding luar bilik air: KIRI = lampu, KANAN = water heater (lampu merah menyala bila hidup). Hidupkan kira-kira 5 minit sebelum mandi dan matikan selepas guna."
+    },
+    "ig": "assets/guide/kj-ig-heater.jpg",
+    "img": [
+     "assets/guide/kj-home-heater-switch.jpg",
+     "assets/guide/kj-home-heater-wall.jpg"
+    ]
+   },
+   {
+    "ic": "cook",
+    "t": {
+     "en": "Coway water dispenser",
+     "ms": "Penapis air Coway"
+    },
+    "d": {
+     "en": "Right dial = COLD or AMBIENT, then press your cup against the RIGHT lever. Left dial = HOT or WARM: press the PUSH safety button once, then the LEFT lever. Danger — keep children away from the hot spout.",
+     "ms": "Pelaras kanan = SEJUK atau SUHU BILIK, kemudian tekan cawan pada lever KANAN. Pelaras kiri = PANAS atau SUAM: tekan butang keselamatan PUSH sekali, kemudian lever KIRI. Awas — jauhkan kanak-kanak dari muncung air panas."
+    },
+    "ig": "assets/guide/kj-ig-coway.jpg",
+    "img": [
+     "assets/guide/kj-home-coway.jpg",
+     "assets/guide/kj-home-coway-lock.jpg"
+    ]
+   },
+   {
+    "ic": "sun",
+    "t": {
+     "en": "Aircond & fan remotes",
+     "ms": "Remote aircond & kipas"
+    },
+    "d": {
+     "en": "Both remotes hang on the wall holder: black = ceiling fan, white = aircond. Press MODE until COOL (snowflake). Living room 24°C, fan Auto/Medium–High; master bedroom 19–21°C, fan Auto/Medium. Close doors and windows, and put the remotes back.",
+     "ms": "Kedua-dua remote di pemegang dinding: hitam = kipas siling, putih = aircond. Tekan MODE sampai COOL (ikon salji). Ruang tamu 24°C, kipas Auto/Medium–High; bilik utama 19–21°C, kipas Auto/Medium. Tutup pintu dan tingkap, dan simpan semula remote."
+    },
+    "ig": "assets/guide/kj-ig-aircond.jpg",
+    "img": [
+     "assets/guide/kj-home-remotes.jpg",
+     "assets/guide/kj-home-ac-remote.jpg"
+    ],
+    "route": [
+     {
+      "n": "1",
+      "img": "assets/guide/kj-ac-1-cool.jpg",
+      "t": {
+       "en": "Snowflake icon = COOL. Use this one",
+       "ms": "Ikon salji = COOL (sejuk). Guna yang ini"
+      }
+     },
+     {
+      "n": "2",
+      "bad": true,
+      "img": "assets/guide/kj-ac-2-auto.jpg",
+      "t": {
+       "en": "Circle-arrows icon = AUTO. Press MODE again",
+       "ms": "Ikon anak panah bulat = AUTO. Tekan MODE lagi"
+      }
+     },
+     {
+      "n": "3",
+      "bad": true,
+      "img": "assets/guide/kj-ac-3-fan.jpg",
+      "t": {
+       "en": "Fan icon = FAN only, not cold",
+       "ms": "Ikon kipas = FAN sahaja, tidak sejuk"
+      }
+     },
+     {
+      "n": "4",
+      "bad": true,
+      "img": "assets/guide/kj-ac-4-dry.jpg",
+      "t": {
+       "en": "Water-drop icon = DRY. Press MODE until the snowflake",
+       "ms": "Ikon titisan air = DRY. Tekan MODE sampai ikon salji"
+      }
+     }
+    ]
+   },
+   {
+    "ic": "cook",
+    "t": {
+     "en": "Fridge & microwave",
+     "ms": "Peti sejuk & microwave"
+    },
+    "d": {
+     "en": "Fridge for your food and drinks: please empty it at checkout. Microwave: top dial = power (W), bottom dial = time (minutes). Use microwave-safe containers only, never metal or foil.",
+     "ms": "Peti sejuk untuk makanan dan minuman anda: sila kosongkan semasa checkout. Microwave: pelaras atas = kuasa (W), pelaras bawah = masa (minit). Guna bekas selamat microwave sahaja, jangan logam atau aluminium foil."
+    },
+    "img": [
+     "assets/guide/kj-home-fridge.jpg",
+     "assets/guide/kj-home-microwave.jpg"
+    ]
+   },
+   {
+    "ic": "home",
+    "t": {
+     "en": "Iron & hair dryer",
+     "ms": "Seterika & pengering rambut"
+    },
+    "d": {
+     "en": "Iron on the wardrobe shelf (next to the towels); hair dryer in the dressing-table drawer. Unplug after use and let the iron cool before putting it back.",
+     "ms": "Seterika di rak almari (sebelah tuala); pengering rambut dalam laci meja solek. Cabut plag selepas guna dan biar seterika sejuk sebelum simpan semula."
+    },
+    "img": [
+     "assets/guide/kj-home-iron-dryer.jpg"
+    ]
+   },
+   {
+    "ic": "key",
+    "ig": "assets/guide/kj-ig-lock.jpg",
+    "t": {
+     "en": "Smart door: auto lock & double lock",
+     "ms": "Pintu pintar: auto lock & double lock"
+    },
+    "d": {
+     "en": "Close the door firmly — it auto-locks in 5–10 seconds, no button needed. For extra security (going out or before bed), lift the handle UP for double lock.",
+     "ms": "Tutup pintu rapat — ia auto lock dalam 5–10 saat, tak perlu tekan apa-apa. Untuk lebih selamat (keluar atau sebelum tidur), angkat pemegang ke ATAS untuk double lock."
+    },
+    "img": [
+     "assets/guide/kj-ig-smartlock.jpg"
+    ]
+   },
+   {
+    "ic": "cook",
+    "t": {
+     "en": "Cups, cutlery & knives",
+     "ms": "Cawan, sudu & pisau"
+    },
+    "d": {
+     "en": "In the drawer right under the water dispenser. Wash, dry and return them after use.",
+     "ms": "Dalam laci betul-betul di bawah penapis air. Basuh, keringkan dan simpan semula selepas guna."
+    },
+    "img": [
+     "assets/guide/kj-home-cutlery.jpg"
+    ]
+   },
+   {
+    "ic": "trash",
+    "t": {
+     "en": "Rubbish bags",
+     "ms": "Plastik sampah"
+    },
+    "d": {
+     "en": "Small and large bags are in the cabinet under the gas hob. Pick the size you need, tie the bag and take it to the Refuse Room.",
+     "ms": "Plastik kecil dan besar ada dalam kabinet di bawah dapur gas. Pilih saiz yang sesuai, ikat dan bawa ke Refuse Room."
+    },
+    "img": [
+     "assets/guide/kj-home-bags.jpg",
+     "assets/guide/kj-home-bags-close.jpg"
+    ]
+   },
+   {
+    "ic": "cook",
+    "t": {
+     "en": "Kitchen basics (when available)",
+     "ms": "Bahan asas dapur (jika ada)"
+    },
+    "d": {
+     "en": "Sometimes we leave a few extras — cooking oil, salt, soy sauce or sauces — in the kitchen cabinet. They vary from stay to stay and are a small bonus from the host, not guaranteed.",
+     "ms": "Kadang-kadang kami sediakan sedikit bahan tambahan — minyak masak, garam, kicap atau sos — dalam kabinet dapur. Ia berbeza setiap kali dan merupakan bonus kecil daripada host, bukan dijamin."
+    },
+    "img": [
+     "assets/guide/kj-home-pantry.jpg"
+    ]
+   },
+   {
+    "ic": "lock",
+    "t": {
+     "en": "Housekeeping-only areas",
+     "ms": "Kawasan housekeeping sahaja"
+    },
+    "d": {
+     "en": "The mop and cleaning area, the cabinet under the TV and the drawers in the master-bedroom wardrobe are for housekeeping only. Please don’t store your things there. Hangers and the iron are for you to use.",
+     "ms": "Kawasan mop dan barang pencuci, kabinet bawah TV dan laci almari bilik utama adalah untuk housekeeping sahaja. Sila jangan simpan barang anda di situ. Penyangkut baju dan seterika boleh digunakan."
+    },
+    "img": [
+     "assets/guide/kj-hk-tools.jpg",
+     "assets/guide/kj-hk-tv.jpg",
+     "assets/guide/kj-hk-wardrobe.jpg"
+    ]
+   },
+   {
+    "ic": "cook",
+    "t": {
+     "en": "Food delivery & parcel pickup",
+     "ms": "Ambil food delivery & parcel"
+    },
+    "d": {
+     "en": "Riders are NOT allowed to come up to the unit — you must come down to collect. Orders are left at the LOADING BAY (RESIDENCE) on Level 1, the same level as the Visitor parking: walk towards the front, in the direction of the apartment exit. There is a section for parcels and a section for food delivery, watched by the guard.",
+     "ms": "Rider TIDAK dibenarkan naik ke unit — tetamu perlu turun sendiri untuk ambil. Pesanan diletak di LOADING BAY (RESIDENCE) Tingkat 1, aras sama dengan parking Visitor: jalan ke depan menghala ke exit apartment. Ada ruang untuk parcel dan ruang untuk food delivery, dijaga oleh guard."
+    },
+    "img": [
+     "assets/guide/kj-food-1-bay.jpg",
+     "assets/guide/kj-food-2-pickup.jpg"
+    ]
+   }
+  ],
+  "outIn": {
+   "car": [
+    {
+     "dir": "out",
+     "ig": "assets/guide/kj-ig-lift.jpg",
+     "t": {
+      "en": "Down to your car (Level 5)",
+      "ms": "Turun ke kereta (Tingkat 5)"
+     },
+     "d": {
+      "en": "Normal lift (not the Fire Lift): tap the card at the slot below the buttons and press 5. To leave the lift lobby, press the white DOOR EXIT button, then PULL the door.",
+      "ms": "Lif biasa (bukan Lif Bomba): tap kad di slot bawah butang dan tekan 5. Untuk keluar dari lobi lif, tekan butang putih DOOR EXIT, kemudian TARIK pintu."
+     },
+     "route": [
+      {
+       "n": "L1",
+       "img": "assets/guide/kj-l5-19-lift-tap.jpg",
+       "t": {
+        "en": "In the lift: tap card, press 5",
+        "ms": "Dalam lif: tap kad, tekan 5"
+       }
+      },
+      {
+       "n": "L2",
+       "img": "assets/guide/kj-exit-button.jpg",
+       "t": {
+        "en": "White DOOR EXIT → PULL (not the blue button)",
+        "ms": "Butang putih DOOR EXIT → TARIK (bukan biru)"
+       }
+      }
+     ]
+    },
+    {
+     "dir": "out",
+     "t": {
+      "en": "Drive down to the ground",
+      "ms": "Pandu turun ke bawah"
+     },
+     "d": {
+      "en": "Leave YOUR BAY, turn LEFT and follow the EXIT signs: RIGHT, RIGHT again, then LEFT at ← EXIT. Take the narrow L4 ramp down slowly. At the bottom follow the arrow out to the open-air car park.",
+      "ms": "Keluar LOT ANDA, belok KIRI dan ikut papan EXIT: KANAN, KANAN lagi, kemudian KIRI di ← EXIT. Turun ramp T4 yang sempit perlahan-lahan. Di bawah, ikut anak panah keluar ke parking terbuka."
+     },
+     "route": [
+      {
+       "n": "K1",
+       "img": "assets/guide/kj-co-1-exit.jpg",
+       "t": {
+        "en": "Leave YOUR BAY: LEFT, follow EXIT",
+        "ms": "Keluar LOT ANDA: KIRI, ikut EXIT"
+       }
+      },
+      {
+       "n": "K2",
+       "img": "assets/guide/kj-co-2-right.jpg",
+       "t": {
+        "en": "RIGHT, then RIGHT again",
+        "ms": "KANAN, kemudian KANAN lagi"
+       }
+      },
+      {
+       "n": "K3",
+       "img": "assets/guide/kj-co-3-left.jpg",
+       "t": {
+        "en": "LEFT at ← EXIT",
+        "ms": "KIRI di ← EXIT"
+       }
+      },
+      {
+       "n": "K4",
+       "img": "assets/guide/kj-co-4-ramp.jpg",
+       "t": {
+        "en": "L4 ramp: narrow, go slowly",
+        "ms": "Ramp T4: sempit, perlahan"
+       }
+      },
+      {
+       "n": "K6",
+       "img": "assets/guide/kj-co-6-l2.jpg",
+       "t": {
+        "en": "At the bottom: follow the arrow",
+        "ms": "Di bawah: ikut anak panah"
+       }
+      },
+      {
+       "n": "K7",
+       "img": "assets/guide/kj-co-7-open.jpg",
+       "t": {
+        "en": "Out to the open-air car park",
+        "ms": "Keluar ke parking terbuka"
+       }
+      }
+     ]
+    },
+    {
+     "dir": "out",
+     "t": {
+      "en": "One-way road → guardhouse (Resident lane)",
+      "ms": "Jalan sehala → pondok guard (lorong Resident)"
+     },
+     "d": {
+      "en": "From the open-air car park turn LEFT and follow JALAN SEHALA and the arrows to the guardhouse. Use the LEFT lane (Resident): hold your card to the white reader — it lights green and the barrier opens.",
+      "ms": "Dari parking terbuka belok KIRI, ikut JALAN SEHALA dan anak panah ke pondok guard. Guna lorong KIRI (Resident): halakan kad ke reader putih — lampu hijau menyala dan palang terbuka."
+     },
+     "route": [
+      {
+       "n": "E1",
+       "img": "assets/guide/kj-co-e1-oneway.jpg",
+       "t": {
+        "en": "Turn LEFT: JALAN SEHALA",
+        "ms": "Belok KIRI: JALAN SEHALA"
+       }
+      },
+      {
+       "n": "E2",
+       "img": "assets/guide/kj-co-e2-road.jpg",
+       "t": {
+        "en": "Follow the arrows to the guard",
+        "ms": "Ikut anak panah ke guard"
+       }
+      },
+      {
+       "n": "E3",
+       "img": "assets/guide/kj-co-e3-lanes.jpg",
+       "t": {
+        "en": "LEFT lane = Resident (card)",
+        "ms": "Lorong KIRI = Resident (kad)"
+       }
+      },
+      {
+       "n": "E4",
+       "img": "assets/guide/kj-co-e4-reader.jpg",
+       "t": {
+        "en": "Hold the card to the white reader → green → barrier opens",
+        "ms": "Halakan kad ke reader putih → hijau → palang buka"
+       }
+      }
+     ]
+    },
+    {
+     "dir": "in",
+     "t": {
+      "en": "Coming back: Resident lane → Level 5",
+      "ms": "Balik: lorong Resident → Tingkat 5"
+     },
+     "d": {
+      "en": "Enter through the LEFT lane (Resident) and tap the card. Go STRAIGHT, turn RIGHT at Restoran Mumin, straight past the shuttle bus, tap the card at the barrier by the Refuse Collection Center, then drive up the RESIDENT PARKING ramp to L5.",
+      "ms": "Masuk ikut lorong KIRI (Resident) dan tap kad. Jalan TERUS, belok KANAN di Restoran Mumin, terus lepasi bas shuttle, tap kad di palang dekat Refuse Collection Center, kemudian naik ramp RESIDENT PARKING ke T5."
+     },
+     "route": [
+      {
+       "n": "A3",
+       "img": "assets/guide/kj-gh-3-resident.jpg",
+       "t": {
+        "en": "LEFT: Resident lane — tap card",
+        "ms": "KIRI: lorong Resident — tap kad"
+       }
+      },
+      {
+       "n": "C1",
+       "img": "assets/guide/kj-rt-1-straight.jpg",
+       "t": {
+        "en": "Go STRAIGHT",
+        "ms": "Jalan TERUS"
+       }
+      },
+      {
+       "n": "C2",
+       "img": "assets/guide/kj-rt-2-mumin.jpg",
+       "t": {
+        "en": "RIGHT at Restoran Mumin",
+        "ms": "KANAN di Restoran Mumin"
+       }
+      },
+      {
+       "n": "C4",
+       "img": "assets/guide/kj-rt-4-ramp.jpg",
+       "t": {
+        "en": "STRAIGHT past the shuttle bus",
+        "ms": "TERUS lepasi bas shuttle"
+       }
+      },
+      {
+       "n": "C5",
+       "img": "assets/guide/kj-rt-5-barrier.jpg",
+       "t": {
+        "en": "Card barrier by the Refuse Collection Center",
+        "ms": "Palang kad dekat Refuse Collection Center"
+       }
+      },
+      {
+       "n": "C6",
+       "img": "assets/guide/kj-rt-6-tap.jpg",
+       "t": {
+        "en": "Tap card → STRAIGHT",
+        "ms": "Tap kad → TERUS"
+       }
+      },
+      {
+       "n": "C7",
+       "img": "assets/guide/kj-rt-7-l3.jpg",
+       "t": {
+        "en": "RESIDENT PARKING: up the ramp",
+        "ms": "RESIDENT PARKING: naik ramp"
+       }
+      },
+      {
+       "n": "C8",
+       "img": "assets/guide/kj-rt-8-up.jpg",
+       "t": {
+        "en": "Up until L5",
+        "ms": "Naik sampai T5"
+       }
+      }
+     ]
+    },
+    {
+     "dir": "in",
+     "t": {
+      "en": "Park → lift lobby → Level 8",
+      "ms": "Parking → lobi lif → Tingkat 8"
+     },
+     "d": {
+      "en": "Park in YOUR BAY. Walk STRAIGHT across the aisle, pass the door with the red BOMBA label, and follow the wall to its end: the grey door with the card reader on its LEFT. Tap and push. In the lift tap the card, then press 8.",
+      "ms": "Parking di LOT ANDA. Jalan LURUS menyeberang lorong, lepasi pintu berlabel merah BOMBA, dan ikut dinding sampai hujung: pintu kelabu dengan reader di KIRI. Tap dan tolak. Dalam lif tap kad, kemudian tekan 8."
+     },
+     "route": [
+      {
+       "n": "P1",
+       "img": "assets/guide/kj-l5-9-bay-close.jpg",
+       "t": {
+        "en": "Park in YOUR BAY",
+        "ms": "Parking di LOT ANDA"
+       }
+      },
+      {
+       "n": "P2",
+       "img": "assets/guide/kj-l5-11-walk-straight.jpg",
+       "t": {
+        "en": "Straight across the aisle",
+        "ms": "Terus lurus menyeberang lorong"
+       }
+      },
+      {
+       "n": "P3",
+       "img": "assets/guide/kj-l5-12-walk-firedoor.jpg",
+       "t": {
+        "en": "Red BOMBA label = wrong door, keep going",
+        "ms": "Label merah BOMBA = salah, teruskan"
+       }
+      },
+      {
+       "n": "P4",
+       "img": "assets/guide/kj-l5-16-door-ok.jpg",
+       "t": {
+        "en": "End of the wall: grey door, reader on its left",
+        "ms": "Hujung dinding: pintu kelabu, reader di kiri"
+       }
+      },
+      {
+       "n": "P5",
+       "img": "assets/guide/kj-l5-17-reader.jpg",
+       "t": {
+        "en": "Tap → beep → push",
+        "ms": "Tap → beep → tolak"
+       }
+      },
+      {
+       "n": "P6",
+       "img": "assets/guide/kj-l5-19-lift-tap.jpg",
+       "t": {
+        "en": "In the lift: tap card",
+        "ms": "Dalam lif: tap kad"
+       }
+      },
+      {
+       "n": "P7",
+       "img": "assets/guide/kj-l5-20-lift-8.jpg",
+       "t": {
+        "en": "Press 8",
+        "ms": "Tekan 8"
+       }
+      }
+     ]
+    }
+   ],
+   "walk": [
+    {
+     "dir": "out",
+     "t": {
+      "en": "Lift down to Level 1",
+      "ms": "Lif turun ke Tingkat 1"
+     },
+     "d": {
+      "en": "Normal lift → press 1 (no tap needed going down). Leave the lobby with the white DOOR EXIT button, then PULL.",
+      "ms": "Lif biasa → tekan 1 (turun tidak perlu tap). Keluar lobi dengan butang putih DOOR EXIT, kemudian TARIK."
+     },
+     "route": [
+      {
+       "n": "W1",
+       "img": "assets/guide/kj-l1-3-lobby.jpg",
+       "t": {
+        "en": "L1 lift lobby",
+        "ms": "Lobi lif T1"
+       }
+      },
+      {
+       "n": "W2",
+       "img": "assets/guide/kj-exit-button.jpg",
+       "t": {
+        "en": "White DOOR EXIT → PULL",
+        "ms": "Butang putih DOOR EXIT → TARIK"
+       }
+      }
+     ]
+    },
+    {
+     "dir": "out",
+     "ig": "assets/guide/kj-ig-grab.jpg",
+     "t": {
+      "en": "Walk to the guardhouse · Grab pickup",
+      "ms": "Jalan ke pondok guard · ambil Grab"
+     },
+     "d": {
+      "en": "Walk out to the guardhouse at the Residensi Rimbun entrance (ask the guard if unsure). Set your Grab pickup to the roadside in front of the guardhouse — where the red-blue Rapid van stops. Shops are right across the road.",
+      "ms": "Jalan keluar ke pondok guard di pintu masuk Residensi Rimbun (tanya guard jika tak pasti). Set pickup Grab di tepi jalan depan pondok guard — tempat van Rapid merah-biru berhenti. Kedai ada betul-betul di seberang jalan."
+     },
+     "route": [
+      {
+       "n": "W3",
+       "img": "assets/guide/kj-gh-5-guardhouse.jpg",
+       "t": {
+        "en": "Grab zone in front of the guardhouse",
+        "ms": "Zon Grab depan pondok guard"
+       }
+      },
+      {
+       "n": "W4",
+       "img": "assets/guide/kj-gh-4-grab.jpg",
+       "t": {
+        "en": "Pickup spot: where the Rapid van stops",
+        "ms": "Tempat pickup: hentian van Rapid"
+       }
+      }
+     ]
+    },
+    {
+     "dir": "in",
+     "t": {
+      "en": "Coming back on foot",
+      "ms": "Balik berjalan kaki"
+     },
+     "d": {
+      "en": "Get dropped at the guardhouse and walk to Block B, Level 1 (beside the Visitor parking). At the lift-lobby door (green bin beside it) tap the card on the reader to the LEFT, push the door, take a normal lift, tap the card and press 8.",
+      "ms": "Turun di pondok guard dan jalan ke Blok B, Tingkat 1 (sebelah parking Visitor). Di pintu lobi lif (tong hijau di sebelah) tap kad pada reader di KIRI, tolak pintu, naik lif biasa, tap kad dan tekan 8."
+     },
+     "route": [
+      {
+       "n": "W5",
+       "img": "assets/guide/kj-gh-1-sign.jpg",
+       "t": {
+        "en": "Residensi Rimbun entrance",
+        "ms": "Pintu masuk Residensi Rimbun"
+       }
+      },
+      {
+       "n": "W6",
+       "img": "assets/guide/kj-l1-1-door.jpg",
+       "t": {
+        "en": "L1 lift-lobby door (green bin beside it)",
+        "ms": "Pintu lobi lif T1 (tong hijau di sebelah)"
+       }
+      },
+      {
+       "n": "W7",
+       "img": "assets/guide/kj-l1-2-reader.jpg",
+       "t": {
+        "en": "Tap the card LEFT of the door → push",
+        "ms": "Tap kad di KIRI pintu → tolak"
+       }
+      },
+      {
+       "n": "W8",
+       "img": "assets/guide/kj-l5-20-lift-8.jpg",
+       "t": {
+        "en": "Lift: tap card, press 8",
+        "ms": "Lif: tap kad, tekan 8"
+       }
+      }
+     ]
+    }
+   ],
+   "note": {
+    "en": "Always carry the access card when you go out — without it you cannot get back into the lift lobby, the lift or the Resident lane. Lost card? WhatsApp the host right away.",
+    "ms": "Sentiasa bawa kad akses bila keluar — tanpa kad anda tidak boleh masuk lobi lif, lif atau lorong Resident. Kad hilang? WhatsApp host segera."
+   },
+   "visitor": {
+    "en": "Visitor lane (RIGHT, guard opens manually) is only for your first card pickup and after checkout.",
+    "ms": "Lorong Visitor (KANAN, guard buka manual) hanya untuk ambil kad kali pertama dan selepas checkout."
+   }
+  },
+  "care": {
+   "intro": {
+    "en": "Please treat the home like your own. These are the things that matter most to us — and to the next guest.",
+    "ms": "Sila jaga rumah seperti rumah sendiri. Inilah perkara paling penting untuk kami — dan untuk tetamu seterusnya."
+   },
+   "items": [
+    {
+     "ic": "trash",
+     "t": {
+      "en": "Food waste & takeaway packaging",
+      "ms": "Sisa & bungkusan makanan"
+     },
+     "d": {
+      "en": "All food — wet or dry — plus Grab / fast-food bags, boxes and bottles: tie them up and take them to the Refuse Room next to the unit (middle door of three). Do not keep them inside overnight — the home gets ants, cockroaches and sticky floors very quickly.",
+      "ms": "Semua makanan — basah atau kering — serta beg, kotak dan botol Grab / fast food: ikat dan bawa ke Refuse Room di sebelah rumah (pintu tengah antara tiga pintu). Jangan simpan dalam rumah semalaman — rumah cepat bersemut, berlipas dan lantai melekit."
+     },
+     "ig": "assets/guide/kj-ig-refuse.jpg",
+     "img": [
+      "assets/guide/kj-care-food.jpg",
+      "assets/guide/kj-refuse-room.jpg"
+     ],
+     "video": "h_lMM3YoZvs"
+    },
+    {
+     "ic": "bed",
+     "t": {
+      "en": "Mattresses, pillows & furniture",
+      "ms": "Tilam, bantal & perabot"
+     },
+     "d": {
+      "en": "Before checkout, put the extra mattress, pillows, blankets and any moved furniture back where they were. Please don’t rehang or cover curtains and doors with your own cloths.",
+      "ms": "Sebelum checkout, kembalikan tilam tambahan, bantal, selimut dan perabot yang dialih ke tempat asal. Jangan ubah atau tutup langsir dan pintu dengan kain sendiri."
+     },
+     "img": [
+      "assets/guide/kj-care-bedroom.jpg",
+      "assets/guide/kj-care-living.jpg",
+      "assets/guide/kj-care-room2.jpg"
+     ]
+    },
+    {
+     "ic": "bath",
+     "t": {
+      "en": "Used sheets & towels",
+      "ms": "Cadar & tuala kotor"
+     },
+     "d": {
+      "en": "Towels: gather them and leave them neatly on the table. Sheets: leave them on the bed. NEVER leave either in the bathroom or on a wet floor — they turn yellow, smell musty and cannot be used again.",
+      "ms": "Tuala: kumpul dan letak kemas di atas meja. Cadar: biar di atas katil. JANGAN letak dalam bilik air atau atas lantai basah — ia akan kuning, berbau hapak dan tidak boleh digunakan lagi."
+     },
+     "img": [
+      "assets/guide/kj-care-linen-bath.jpg",
+      "assets/guide/kj-care-sheet.jpg"
+     ]
+    },
+    {
+     "ic": "broom",
+     "t": {
+      "en": "Housekeeping tools",
+      "ms": "Alat housekeeping"
+     },
+     "d": {
+      "en": "The mop, vacuum, cloths and trolley are for housekeeping. If you use them, clean them and put them back neatly where you found them.",
+      "ms": "Mop, vakum, kain lap dan troli disediakan untuk housekeeping. Jika anda gunakan, bersihkan dan simpan semula dengan kemas di tempat asal."
+     },
+     "img": [
+      "assets/guide/kj-hk-tools.jpg",
+      "assets/guide/kj-care-tools.jpg"
+     ]
+    },
+    {
+     "ic": "alert",
+     "t": {
+      "en": "Damage or stains? Tell us right away",
+      "ms": "Kerosakan atau kotoran? Maklum segera"
+     },
+     "d": {
+      "en": "A stained sheet, something broken or not working — WhatsApp the host as soon as possible, with a photo. Accidents happen and we understand. What is NOT reported and found at inspection has a high chance of being deducted from the deposit.",
+      "ms": "Cadar terkena noda, barang pecah atau tidak berfungsi — WhatsApp host secepat mungkin bersama gambar. Kemalangan biasa berlaku dan kami faham. Yang TIDAK dimaklumkan dan dijumpai semasa pemeriksaan berisiko tinggi dipotong daripada deposit."
+     },
+     "report": true
+    }
+   ],
+   "deposit": {
+    "en": "A home left very messy, food waste not thrown away, dirty linen left in the bathroom or unreported damage may lead to cleaning or repair charges, deducted from your deposit.",
+    "ms": "Rumah yang ditinggalkan sangat bersepah, sisa makanan tidak dibuang, cadar kotor dalam bilik air atau kerosakan yang tidak dimaklumkan boleh dikenakan caj cucian atau pembaikan, dipotong daripada deposit anda."
+   }
+  },
+  "lockTip": {
+   "en": "Close the door firmly — it auto-locks in 5–10 seconds, no button needed. For extra security (going out or before bed), lift the handle UP for double lock.",
+   "ms": "Tutup pintu rapat — ia auto lock dalam 5–10 saat, tak perlu tekan apa-apa. Untuk lebih selamat (keluar atau sebelum tidur), angkat pemegang ke ATAS untuk double lock."
+  },
+  "ehailingSteps": [
+   {
+    "ig": "assets/guide/kj-ig-grab.jpg",
+    "t": {
+     "en": "Drop-off at the guardhouse",
+     "ms": "Turun di pondok guard"
+    },
+    "d": {
+     "en": "Ask the driver for Residensi Rimbun, Canopy Hills. Grab stops at the roadside in front of the guardhouse — the spot where the red-blue Rapid van stops. Walk to the guardhouse and tell security you are a SafeHauss guest (Block B).",
+     "ms": "Minta pemandu ke Residensi Rimbun, Canopy Hills. Grab berhenti di tepi jalan depan pondok guard — tempat van Rapid merah-biru berhenti. Jalan ke pondok guard dan maklumkan anda tetamu SafeHauss (Blok B)."
+    },
+    "video": "Sj_1OgEiPt8",
+    "route": [
+     {
+      "n": "D1",
+      "img": "assets/guide/kj-gh-4-grab.jpg",
+      "t": {
+       "en": "Grab zone (red): where the Rapid van stops",
+       "ms": "Zon Grab (merah): tempat van Rapid berhenti"
+      }
+     },
+     {
+      "n": "D2",
+      "img": "assets/guide/kj-gh-5-guardhouse.jpg",
+      "t": {
+       "en": "Grab zone in front of the guardhouse",
+       "ms": "Zon Grab depan pondok guard"
+      }
+     },
+     {
+      "n": "A1",
+      "img": "assets/guide/kj-gh-1-sign.jpg",
+      "t": {
+       "en": "Residensi Rimbun entrance",
+       "ms": "Pintu masuk Residensi Rimbun"
+      }
+     }
+    ]
+   },
+   {
+    "t": {
+     "en": "Walk to Block B, Level 1",
+     "ms": "Jalan ke Blok B, Tingkat 1"
+    },
+    "d": {
+     "en": "The guard will show you the way to the Block B Mail Room on Level 1, beside the Visitor parking.",
+     "ms": "Guard akan tunjukkan jalan ke Mail Room Blok B di Tingkat 1, sebelah parking Visitor."
+    }
+   },
+   {
+    "ig": "assets/guide/kj-ig-mailbox.jpg",
+    "t": {
+     "en": "Mail Room Block B",
+     "ms": "Mail Room Blok B"
+    },
+    "d": {
+     "en": "Walk in and go LEFT. Your mailbox is the only one with a black digital keypad. PIN slowly → OK → turn LEFT to open → take the access card → turn RIGHT to relock.",
+     "ms": "Masuk dan pergi ke KIRI. Mailbox anda satu-satunya yang berkunci digital hitam. PIN perlahan → OK → pusing KIRI untuk buka → ambil kad akses → pusing KANAN untuk kunci semula."
+    },
+    "route": [
+     {
+      "n": "M1",
+      "img": "assets/guide/kj-mr-1-entrance.jpg",
+      "t": {
+       "en": "Mail Room Block B entrance (by the Visitor bays)",
+       "ms": "Pintu masuk Mail Room Blok B (sebelah parking Visitor)"
+      }
+     },
+     {
+      "n": "M2",
+      "img": "assets/guide/kj-mr-2-sign.jpg",
+      "t": {
+       "en": "Sign: “Mail Room Block B”",
+       "ms": "Papan “Mail Room Block B”"
+      }
+     },
+     {
+      "n": "M3",
+      "img": "assets/guide/kj-mr-3-inside.jpg",
+      "t": {
+       "en": "Walk in → go LEFT",
+       "ms": "Masuk → pergi ke KIRI"
+      }
+     },
+     {
+      "n": "M4",
+      "img": "assets/guide/kj-mr-4-row.jpg",
+      "t": {
+       "en": "Find the only mailbox with a black digital keypad",
+       "ms": "Cari satu-satunya mailbox berkunci digital hitam"
+      }
+     },
+     {
+      "n": "M5",
+      "img": "assets/guide/kj-mr-5-box.jpg",
+      "t": {
+       "en": "Your mailbox: label shown in Access once approved",
+       "ms": "Mailbox anda: label dipaparkan dalam Akses selepas lulus"
+      }
+     }
+    ]
+   },
+   {
+    "ig": "assets/guide/kj-ig-lift.jpg",
+    "t": {
+     "en": "Lift to Level 8",
+     "ms": "Lif ke Tingkat 8"
+    },
+    "d": {
+     "en": "Go to the Level 1 lift-lobby door (green bin beside it). Tap the card on the reader to the LEFT of the door → it beeps → push the door in. Take a normal lift, not the Fire Lift (LIF BOMBA). Inside, tap the card at the slot below the buttons, then press 8. To come back out, press the white DOOR EXIT button, then pull.",
+     "ms": "Pergi ke pintu lobi lif Tingkat 1 (ada tong hijau di sebelah). Tap kad pada reader di KIRI pintu → bunyi beep → tolak pintu ke dalam. Naik lif biasa, elak LIF BOMBA. Dalam lif, tap kad di slot bawah butang, kemudian tekan 8. Untuk keluar semula, tekan butang putih DOOR EXIT, kemudian tarik."
+    },
+    "route": [
+     {
+      "n": "G1",
+      "img": "assets/guide/kj-l1-1-door.jpg",
+      "t": {
+       "en": "L1 lift-lobby door (green bin beside it)",
+       "ms": "Pintu lobi lif T1 (tong hijau di sebelah)"
+      }
+     },
+     {
+      "n": "G2",
+      "img": "assets/guide/kj-l1-2-reader.jpg",
+      "t": {
+       "en": "Tap card on the reader LEFT of the door → push",
+       "ms": "Tap kad pada reader di KIRI pintu → tolak"
+      }
+     },
+     {
+      "n": "G3",
+      "img": "assets/guide/kj-l1-3-lobby.jpg",
+      "t": {
+       "en": "L1 lift lobby: normal lift, not the Fire Lift",
+       "ms": "Lobi lif T1: lif biasa, elak Lif Bomba"
+      }
+     },
+     {
+      "n": "K",
+      "img": "assets/guide/kj-exit-button.jpg",
+      "t": {
+       "en": "Out to the car park (L1/L5): white DOOR EXIT → PULL. Not the blue button.",
+       "ms": "Keluar ke parking (T1/T5): butang putih DOOR EXIT → TARIK. Bukan butang biru."
+      }
+     }
+    ]
+   },
+   {
+    "ig": "assets/guide/kj-ig-smartlock.jpg",
+    "t": {
+     "en": "Level 8 → smart door",
+     "ms": "Tingkat 8 → pintu pintar"
+    },
+    "d": {
+     "en": "On Level 8, step out of the lift and go straight. At the end turn RIGHT and keep going straight, past the Refuse Room door on your right, until you find your unit number. At the smart lock, tap the CARD icon (just above the bell) → the digits light up → enter your door PIN, then #.",
+     "ms": "Di Tingkat 8, keluar lif dan terus lurus. Di hujung belok KANAN dan terus lurus melepasi pintu Refuse Room di kanan, sehingga jumpa nombor unit anda. Pada kunci pintar, tekan ikon KAD (di atas loceng) → nombor menyala → masukkan PIN pintu, kemudian #."
+    },
+    "route": [
+     {
+      "n": "R1",
+      "img": "assets/guide/kj-l8-1-lift.jpg",
+      "t": {
+       "en": "Step out of the lift on L8 → go STRAIGHT",
+       "ms": "Keluar lif T8 → terus LURUS"
+      }
+     },
+     {
+      "n": "R2",
+      "img": "assets/guide/kj-l8-2-right.jpg",
+      "t": {
+       "en": "At the end → turn RIGHT",
+       "ms": "Di hujung → belok KANAN"
+      }
+     },
+     {
+      "n": "R3",
+      "img": "assets/guide/kj-l8-3-straight.jpg",
+      "t": {
+       "en": "Keep going STRAIGHT",
+       "ms": "Terus LURUS"
+      }
+     },
+     {
+      "n": "R4",
+      "img": "assets/guide/kj-l8-4-refuse.jpg",
+      "t": {
+       "en": "Refuse Room door on your RIGHT → keep going",
+       "ms": "Pintu Refuse Room di KANAN → terus lurus"
+      }
+     },
+     {
+      "n": "R5",
+      "img": "assets/guide/kj-l8-5-corridor.jpg",
+      "t": {
+       "en": "Straight on, look for your unit number",
+       "ms": "Terus lurus, cari nombor unit anda"
+      }
+     },
+     {
+      "n": "R6",
+      "img": "assets/guide/kj-l8-6-unit.jpg",
+      "t": {
+       "en": "Your unit door (number shown in Access)",
+       "ms": "Pintu unit anda (nombor dalam Akses)"
+      }
+     },
+     {
+      "n": "R7",
+      "img": "assets/guide/kj-l8-7-lock.jpg",
+      "t": {
+       "en": "Tap the CARD icon (just above the bell)",
+       "ms": "Tekan ikon KAD (di atas loceng)"
+      }
+     },
+     {
+      "n": "R8",
+      "img": "assets/guide/kj-l8-8-keypad.jpg",
+      "t": {
+       "en": "Digits light up → enter your PIN",
+       "ms": "Nombor menyala → masukkan PIN"
+      }
+     },
+     {
+      "n": "R9",
+      "img": "assets/guide/kj-l8-9-open.jpg",
+      "t": {
+       "en": "Green light → open the door",
+       "ms": "Lampu HIJAU → buka pintu"
+      }
+     }
+    ]
+   }
+  ],
+  "ehailing": {
+   "en": "Get dropped off outside the residence entrance and follow the walking route to Block B. No vehicle QR needed — the host will guide you to the Mail Room.",
+   "ms": "Turun di luar pintu masuk residence dan ikut laluan pejalan kaki ke Blok B. Visitor QR kereta tidak diperlukan — host akan bantu panduan ke Mail Room."
+  },
+  "checkoutBefore": [
+   {
+    "en": "WET & FOOD WASTE first (a must): leftovers, drinks, fruit peel, Grab and fast-food boxes — tie them up and take them to the Refuse Room next to the unit (middle door of three). Left behind, they breed cockroaches and ants within a day.",
+    "ms": "SAMPAH BASAH & SISA MAKANAN dahulu (wajib): lebihan makanan, air, kulit buah, kotak Grab dan makanan segera — ikat dan bawa ke Refuse Room sebelah rumah (pintu tengah dari tiga). Kalau ditinggal, dalam sehari jadi tempat lipas dan semut membiak."
+   },
+   {
+    "en": "Then ALL other rubbish in the bins (bedrooms, bathroom, kitchen) — tie and throw it too. Spare bags are under the gas hob.",
+    "ms": "Kemudian SEMUA sampah lain dalam tong (bilik, bilik air, dapur) — ikat dan buang juga. Plastik ganti ada di bawah dapur gas."
+   },
+   {
+    "en": "Empty the fridge and freezer of your food and drinks.",
+    "ms": "Kosongkan peti sejuk & freezer daripada makanan dan minuman anda."
+   },
+   {
+    "en": "Wash, dry and put away used dishes, cups and cutlery; leave the sink empty.",
+    "ms": "Basuh, keringkan dan simpan pinggan, cawan dan sudu; biar sinki kosong."
+   },
+   {
+    "en": "Towels: gather all used towels and leave them neatly on the table.",
+    "ms": "Tuala: kumpul semua tuala yang digunakan dan letak elok, kemas di atas meja."
+   },
+   {
+    "en": "Used sheets & pillowcases stay on the bed — never in the bathroom or on a wet floor.",
+    "ms": "Cadar & sarung bantal yang digunakan biar di atas katil — jangan dalam bilik air atau atas lantai basah."
+   },
+   {
+    "en": "Put mattresses, pillows, blankets, furniture and remotes back where they were.",
+    "ms": "Kemas semula tilam, bantal, selimut, perabot dan remote ke tempat asal."
+   },
+   {
+    "en": "Used the mop, vacuum or cloths? Put them back neatly.",
+    "ms": "Guna mop, vakum atau kain lap? Simpan semula dengan kemas."
+   },
+   {
+    "en": "Anything broken or stained? WhatsApp the host before you leave.",
+    "ms": "Ada yang rosak atau kotor? WhatsApp host sebelum keluar."
+   },
+   {
+    "en": "Switch EVERYTHING off: aircond, fans, lights, water heater, TV; unplug chargers. Close all taps and windows.",
+    "ms": "Tutup SEMUA: aircond, kipas, lampu, water heater, TV; cabut pengecas. Tutup semua paip dan tingkap."
+   },
+   {
+    "en": "Last look: under the beds, wardrobe, bathroom hooks, sockets (chargers!).",
+    "ms": "Semak kali terakhir: bawah katil, almari, penyangkut bilik air, soket (pengecas!)."
+   },
+   {
+    "en": "Close the door firmly (auto-lock), lift the handle UP for double lock, and keep the access card with you.",
+    "ms": "Tutup pintu rapat (auto lock), angkat pemegang ke ATAS untuk double lock, dan simpan kad akses bersama."
+   }
+  ],
+  "checkoutRoute": [
+   {
+    "en": "Car at Resident Parking Level 5? Drive down FIRST, before returning the card — without the card you cannot get back up. (Have a second car at Visitor Level 1? That driver can return the card directly; the L5 steps are not needed.)",
+    "ms": "Kereta di Resident Parking Tingkat 5? Turun dengan kereta DULU, sebelum pulangkan kad — tanpa kad anda tidak boleh naik semula. (Ada kereta kedua di Visitor Tingkat 1? Pemandu itu boleh terus pulangkan kad; langkah T5 tidak perlu.)"
+   },
+   {
+    "en": "Leave YOUR BAY, turn LEFT and go straight following the EXIT signs. Turn RIGHT, then RIGHT again, then LEFT at the ← EXIT sign.",
+    "ms": "Keluar dari LOT ANDA, belok KIRI dan lurus ikut papan EXIT. Belok KANAN, kemudian KANAN lagi, kemudian KIRI di papan ← EXIT.",
+    "route": [
+     {
+      "n": "K1",
+      "img": "assets/guide/kj-co-1-exit.jpg",
+      "t": {
+       "en": "Leave YOUR BAY: LEFT, follow the EXIT signs",
+       "ms": "Keluar LOT ANDA: KIRI, ikut papan EXIT"
+      }
+     },
+     {
+      "n": "K2",
+      "img": "assets/guide/kj-co-2-right.jpg",
+      "t": {
+       "en": "Turn RIGHT, then RIGHT again",
+       "ms": "Belok KANAN, kemudian KANAN lagi"
+      }
+     },
+     {
+      "n": "K3",
+      "img": "assets/guide/kj-co-3-left.jpg",
+      "t": {
+       "en": "← EXIT sign: turn LEFT",
+       "ms": "Papan ← EXIT: belok KIRI"
+      }
+     }
+    ]
+   },
+   {
+    "en": "You will see the down ramp marked L4. The ramp is NARROW — drive slowly and keep clear of the walls. Go all the way down.",
+    "ms": "Anda akan nampak ramp turun bertanda L4. Ramp ini SEMPIT — pandu perlahan dan jaga kereta jangan bergesel dinding. Turun terus sampai ke bawah.",
+    "route": [
+     {
+      "n": "K4",
+      "img": "assets/guide/kj-co-4-ramp.jpg",
+      "t": {
+       "en": "L4 down ramp: NARROW, drive slowly",
+       "ms": "Ramp turun L4: SEMPIT, pandu perlahan"
+      }
+     },
+     {
+      "n": "K5",
+      "img": "assets/guide/kj-co-5-down.jpg",
+      "t": {
+       "en": "Keep going down to the bottom",
+       "ms": "Turun terus sampai ke bawah"
+      }
+     }
+    ]
+   },
+   {
+    "en": "At the bottom (L2) follow the road arrow into the open-air car park and park in any empty VISITOR bay. This car park is only for a short stop at checkout.",
+    "ms": "Di hujung ramp (L2) ikut anak panah di jalan ke parking terbuka dan parking di mana-mana petak VISITOR yang kosong. Parking ini khas untuk berhenti sekejap semasa checkout.",
+    "route": [
+     {
+      "n": "K6",
+      "img": "assets/guide/kj-co-6-l2.jpg",
+      "t": {
+       "en": "Bottom of the ramp (L2): follow the arrow",
+       "ms": "Hujung ramp (L2): ikut anak panah"
+      }
+     },
+     {
+      "n": "K7",
+      "img": "assets/guide/kj-co-7-open.jpg",
+      "t": {
+       "en": "Straight on to the open-air car park",
+       "ms": "Terus ke parking terbuka"
+      }
+     },
+     {
+      "n": "K8",
+      "img": "assets/guide/kj-co-8-park.jpg",
+      "t": {
+       "en": "Park in an empty VISITOR bay",
+       "ms": "Parking di petak VISITOR yang kosong"
+      }
+     },
+     {
+      "n": "K9",
+      "img": "assets/guide/kj-co-9-overview.jpg",
+      "t": {
+       "en": "Open-air car park · checkout stop only",
+       "ms": "Parking terbuka · khas berhenti checkout"
+      }
+     }
+    ]
+   },
+   {
+    "en": "Walk to the stairs right in front of the visitor bays and go down. At the bottom turn RIGHT and walk straight — you will pass the automatic mailbox. Keep going and turn LEFT into Mail Room Block B.",
+    "ms": "Jalan ke tangga betul-betul di depan petak visitor dan turun. Di bawah belok KANAN dan jalan lurus — anda akan lalu mailbox automatik. Terus, kemudian belok KIRI ke Mail Room Blok B.",
+    "route": [
+     {
+      "n": "J1",
+      "img": "assets/guide/kj-co-w1-stairs.jpg",
+      "t": {
+       "en": "Stairs down, in front of the visitor bays",
+       "ms": "Tangga turun, depan petak visitor"
+      }
+     },
+     {
+      "n": "J2",
+      "img": "assets/guide/kj-co-w2-down.jpg",
+      "t": {
+       "en": "Go down the stairs",
+       "ms": "Turun tangga"
+      }
+     },
+     {
+      "n": "J3",
+      "img": "assets/guide/kj-co-w3-bottom.jpg",
+      "t": {
+       "en": "All the way down",
+       "ms": "Turun sampai bawah"
+      }
+     },
+     {
+      "n": "J4",
+      "img": "assets/guide/kj-co-w4-right.jpg",
+      "t": {
+       "en": "At the bottom: turn RIGHT",
+       "ms": "Di bawah: belok KANAN"
+      }
+     },
+     {
+      "n": "J5",
+      "img": "assets/guide/kj-co-w5-straight.jpg",
+      "t": {
+       "en": "Walk straight",
+       "ms": "Jalan TERUS"
+      }
+     },
+     {
+      "n": "J6",
+      "img": "assets/guide/kj-co-w6-mail.jpg",
+      "t": {
+       "en": "Straight on, then LEFT to Mail Room Block B",
+       "ms": "Terus, kemudian KIRI ke Mail Room Blok B"
+      }
+     }
+    ]
+   },
+   {
+    "ig": "assets/guide/kj-ig-mailbox.jpg",
+    "en": "Open your mailbox with the PIN (shown in Access once approved). Put the card and ALL keys inside neatly, record a short video or take a photo as proof, then close it.",
+    "ms": "Buka mailbox anda dengan PIN (dipaparkan dalam Akses selepas lulus). Letak kad dan SEMUA kunci dengan elok, rakam video pendek atau ambil gambar sebagai bukti, kemudian tutup.",
+    "route": [
+     {
+      "n": "M1",
+      "img": "assets/guide/kj-mr-1-entrance.jpg",
+      "t": {
+       "en": "Mail Room Block B entrance (by the Visitor bays)",
+       "ms": "Pintu masuk Mail Room Blok B (sebelah parking Visitor)"
+      }
+     },
+     {
+      "n": "M2",
+      "img": "assets/guide/kj-mr-2-sign.jpg",
+      "t": {
+       "en": "Sign: “Mail Room Block B”",
+       "ms": "Papan “Mail Room Block B”"
+      }
+     },
+     {
+      "n": "M3",
+      "img": "assets/guide/kj-mr-3-inside.jpg",
+      "t": {
+       "en": "Walk in → go LEFT",
+       "ms": "Masuk → pergi ke KIRI"
+      }
+     },
+     {
+      "n": "M4",
+      "img": "assets/guide/kj-mr-4-row.jpg",
+      "t": {
+       "en": "Find the only mailbox with a black digital keypad",
+       "ms": "Cari satu-satunya mailbox berkunci digital hitam"
+      }
+     },
+     {
+      "n": "M5",
+      "img": "assets/guide/kj-mr-5-box.jpg",
+      "t": {
+       "en": "Your mailbox: label shown in Access once approved",
+       "ms": "Mailbox anda: label dipaparkan dalam Akses selepas lulus"
+      }
+     }
+    ]
+   },
+   {
+    "en": "Walk back to your car. From the open-air car park turn LEFT and follow the one-way road (JALAN SEHALA) and the arrows to the guard exit. Use the RIGHT lane beside the guard (Visitor) — you no longer have a card, so the guard opens the barrier manually. The LEFT lane is for residents with a card.",
+    "ms": "Kembali ke kereta. Dari parking terbuka belok KIRI dan ikut jalan sehala (JALAN SEHALA) serta anak panah ke pondok guard. Guna lorong KANAN sebelah guard (Visitor) — anda tiada kad lagi, jadi guard akan buka palang secara manual. Lorong KIRI untuk resident yang ada kad.",
+    "route": [
+     {
+      "n": "E1",
+      "img": "assets/guide/kj-co-e1-oneway.jpg",
+      "t": {
+       "en": "From the open-air car park: LEFT, follow JALAN SEHALA",
+       "ms": "Dari parking terbuka: KIRI, ikut JALAN SEHALA"
+      }
+     },
+     {
+      "n": "E2",
+      "img": "assets/guide/kj-co-e2-road.jpg",
+      "t": {
+       "en": "Follow the arrows straight to the guardhouse",
+       "ms": "Ikut anak panah terus ke pondok guard"
+      }
+     },
+     {
+      "n": "E3",
+      "img": "assets/guide/kj-co-e3-lanes.jpg",
+      "t": {
+       "en": "Exit barrier: use the RIGHT lane (Visitor)",
+       "ms": "Palang keluar: guna lorong KANAN (Visitor)"
+      }
+     },
+     {
+      "n": "E4",
+      "img": "assets/guide/kj-co-e4-reader.jpg",
+      "t": {
+       "en": "LEFT lane = Resident card reader (not for checkout)",
+       "ms": "Lorong KIRI = reader kad Resident (bukan untuk checkout)"
+      }
+     }
+    ]
+   }
+  ],
+  "rules": [
+   {
+    "ic": "nosmoke",
+    "en": "No smoking or vaping",
+    "ms": "Dilarang merokok & vape"
+   },
+   {
+    "ic": "paw",
+    "en": "No pets",
+    "ms": "Tiada haiwan peliharaan"
+   },
+   {
+    "ic": "party",
+    "en": "No parties or noisy gatherings",
+    "ms": "Tiada parti / perhimpunan bising"
+   },
+   {
+    "ic": "ban",
+    "en": "No alcohol, durian or strong-odour food",
+    "ms": "Tiada alkohol, durian atau makanan berbau kuat"
+   },
+   {
+    "ic": "moon",
+    "en": "Quiet hours 10 PM – 8 AM",
+    "ms": "Waktu senyap 10 malam – 8 pagi"
+   },
+   {
+    "ic": "bulb",
+    "en": "Switch off lights, TV & AC when not in use",
+    "ms": "Tutup lampu, TV & aircond bila tidak digunakan"
+   },
+   {
+    "ic": "trash",
+    "en": "ALL food waste (wet or dry) and takeaway packaging goes to the Refuse Room next to the unit, the same day — see video 04",
+    "ms": "SEMUA sisa makanan (basah atau kering) dan bungkusan Grab dibuang ke Refuse Room sebelah rumah pada hari yang sama — lihat video 04"
+   },
+   {
+    "ic": "bed",
+    "en": "Put mattresses, pillows, blankets and furniture back where they were",
+    "ms": "Kemas semula tilam, bantal, selimut dan perabot ke kedudukan asal"
+   },
+   {
+    "ic": "bath",
+    "en": "Never leave used sheets or towels in the bathroom — leave them on the bed",
+    "ms": "Jangan tinggal cadar atau tuala kotor dalam bilik air — letak atas katil"
+   },
+   {
+    "ic": "broom",
+    "en": "Used the mop, vacuum or cloths? Clean them and put them back neatly",
+    "ms": "Guna mop, vakum atau kain lap? Bersihkan dan simpan semula dengan kemas"
+   },
+   {
+    "ic": "alert",
+    "en": "Damage or stained sheets? WhatsApp the host right away — unreported damage may be deducted from the deposit",
+    "ms": "Ada kerosakan atau cadar kotor? WhatsApp host segera — kerosakan yang tidak dimaklumkan berisiko dipotong daripada deposit"
+   },
+   {
+    "ic": "sofa",
+    "en": "Handle items with care; don’t move furniture without permission",
+    "ms": "Jaga barang; jangan alih perabot tanpa izin"
+   },
+   {
+    "ic": "users",
+    "en": "Maximum 5 guests — strictly enforced",
+    "ms": "Maksimum 5 tetamu — dikuatkuasakan"
+   },
+   {
+    "ic": "kid",
+    "en": "Supervise children at the pool & playground",
+    "ms": "Awasi kanak-kanak di kolam & taman permainan"
+   },
+   {
+    "ic": "clock",
+    "en": "Check out by 11:00 AM",
+    "ms": "Checkout sebelum 11:00 pagi"
+   }
+  ],
+  "refundDays": 3,
+  "refundOk": true
+ },
+ "suterabay": {
+  "id": "kk",
+  "short": "Sutera Bay",
+  "name": "SafeHauss @ Sutera Bay",
+  "area": {
+   "en": "Sadong Jaya, Kota Kinabalu, Sabah",
+   "ms": "Sadong Jaya, Kota Kinabalu, Sabah"
+  },
+  "tz": "Asia/Kuching",
+  "locationPublic": {
+   "en": "Tower A · Level 10",
+   "ms": "Tower A · Tingkat 10"
+  },
+  "maps": "https://maps.app.goo.gl/dY5bj2EKNeamYUkg6?g_st=ic",
+  "waze": "https://waze.com/ul?q=Sutera%20Bay%20Tower%20A%20Kota%20Kinabalu&navigate=yes",
+  "hero": "assets/photos/kk-lobby.jpg",
+  "galleryHome": [
+   "kk-room1.jpg",
+   "kk-r2-beds-dining.jpg",
+   "kk-room2-bedroom.jpg",
+   "kk-view.jpg",
+   "kk-pool-deck.jpg",
+   "kk-lobby.jpg",
+   "kk-r1-beds-window.jpg",
+   "kk-r2-kitchen-wide.jpg",
+   "kk-r1-night.jpg",
+   "kk-r2-living-day.jpg"
+  ],
+  "address": "Sutera Bay, Tower A, Kota Kinabalu, Sabah",
+  "dropoff": {
+   "en": "Drop-off: “Sutera Bay, Tower A main lobby”.",
+   "ms": "Turun di: “Sutera Bay, lobi utama Tower A”."
+  },
+  "homeTips": [
+   {
+    "ic": "door",
+    "t": {
+     "en": "Your space only",
+     "ms": "Ruang anda sahaja"
+    },
+    "d": {
+     "en": "Room 1 & Room 2 share the main entrance but each has its own door.",
+     "ms": "Room 1 & Room 2 kongsi pintu utama, setiap satu ada pintu sendiri."
+    }
+   },
+   {
+    "ic": "sun",
+    "t": {
+     "en": "Aircond",
+     "ms": "Aircond"
+    },
+    "d": {
+     "en": "Use COOL mode and switch off when you go out.",
+     "ms": "Guna mod COOL dan matikan bila keluar."
+    }
+   },
+   {
+    "ic": "key",
+    "t": {
+     "en": "Cards & keys",
+     "ms": "Kad & kunci"
+    },
+    "d": {
+     "en": "Keep all cards & keys with you — the lift needs the card.",
+     "ms": "Simpan semua kad & kunci — lif perlukan kad."
+    }
+   },
+   {
+    "ic": "cook",
+    "t": {
+     "en": "Kitchenette",
+     "ms": "Kitchenette"
+    },
+    "d": {
+     "en": "Never leave cooking unattended. Wash used items before checkout.",
+     "ms": "Jangan tinggal masakan tanpa pengawasan. Basuh barang sebelum checkout."
+    }
+   },
+   {
+    "ic": "trash",
+    "t": {
+     "en": "Rubbish",
+     "ms": "Sampah"
+    },
+    "d": {
+     "en": "Tie bags; nothing left in the corridor.",
+     "ms": "Ikat beg sampah; jangan tinggal di koridor."
+    }
+   }
+  ],
+  "checkIn": "3:00 PM",
+  "checkOut": "11:00 AM",
+  "support": {
+   "en": "Host support 9:00 AM – 9:00 PM",
+   "ms": "Bantuan host 9:00 pagi – 9:00 malam"
+  },
+  "whatsapp": "60177699017",
+  "youtube": "https://www.youtube.com/@safehauss.101",
+  "review": null,
+  "units": {
+   "room1": {
+    "label": {
+     "en": "Room 1 · Studio",
+     "ms": "Room 1 · Studio"
+    },
+    "max": 3,
+    "card": "ROOM 1",
+    "beds": [
+     {
+      "en": "1 queen + 1 single",
+      "ms": "1 queen + 1 single"
+     }
+    ],
+    "deposit": 100,
+    "airbnb": "https://airbnb.com/h/safehauss-suterabay-room1",
+    "hero": "assets/photos/kk-room1.jpg"
+   },
+   "room2": {
+    "label": {
+     "en": "Room 2 · Family apartment",
+     "ms": "Room 2 · Apartment keluarga"
+    },
+    "max": 4,
+    "card": "ROOM 2",
+    "beds": [
+     {
+      "en": "Bedroom: 1 queen",
+      "ms": "Bilik: 1 queen"
+     },
+     {
+      "en": "Living area: 2 singles",
+      "ms": "Ruang tamu: 2 single"
+     }
+    ],
+    "deposit": 100,
+    "airbnb": "https://airbnb.com/h/safehauss-suterabay-room2",
+    "hero": "assets/photos/kk-room2-living.jpg"
+   },
+   "entire": {
+    "label": {
+     "en": "Entire Home · both spaces",
+     "ms": "Seluruh Rumah · kedua-dua ruang"
+    },
+    "max": 7,
+    "card": "MASTER ROOM",
+    "beds": [
+     {
+      "en": "2 queens + 3 singles (5 beds)",
+      "ms": "2 queen + 3 single (5 katil)"
+     }
+    ],
+    "deposit": 100,
+    "airbnb": "https://airbnb.com/h/safehauss-suterabay-entirehome",
+    "hero": "assets/photos/kk-exterior-1.jpg"
+   }
+  },
+  "dualKey": {
+   "en": "Dual-key home: Room 1 and Room 2 share one main entrance, but each has its own door. There is no internal connecting door. Stay only within your booked space.",
+   "ms": "Rumah dual-key: Room 1 dan Room 2 berkongsi pintu masuk utama, tetapi setiap satu ada pintu sendiri. Tiada pintu dalaman yang menyambung. Gunakan ruang yang ditempah sahaja."
+  },
+  "highlights": [
+   {
+    "ic": "pool",
+    "en": "Shared pool · Level 5",
+    "ms": "Kolam berkongsi · Tingkat 5"
+   },
+   {
+    "ic": "wifi",
+    "en": "Open Wi-Fi on Level 10",
+    "ms": "Wi-Fi terbuka di Tingkat 10"
+   },
+   {
+    "ic": "cook",
+    "en": "Kitchenette, fridge, microwave",
+    "ms": "Kitchenette, peti sejuk, microwave"
+   },
+   {
+    "ic": "car",
+    "en": "Paid parking · first 15 min free · RM2 first 2 h · RM1/h after",
+    "ms": "Parking berbayar · 15 min pertama percuma · RM2 2 jam pertama · RM1/jam seterusnya"
+   },
+   {
+    "ic": "key",
+    "en": "Self check-in",
+    "ms": "Self check-in"
+   },
+   {
+    "ic": "view",
+    "en": "City & river view",
+    "ms": "Pemandangan bandar & sungai"
+   }
+  ],
+  "facilities": [
+   {
+    "ic": "pool",
+    "t": {
+     "en": "Shared swimming pool",
+     "ms": "Kolam renang berkongsi"
+    },
+    "where": "Level 5",
+    "hours": {
+     "en": "9:00 AM – 9:00 PM · closed Monday",
+     "ms": "9:00 pagi – 9:00 malam · tutup Isnin"
+    },
+    "notes": {
+     "en": "Shared with residents. Proper swimwear, supervise children, follow management notices. Hours may change during maintenance.",
+     "ms": "Dikongsi dengan penghuni. Pakaian renang sesuai, awasi kanak-kanak, patuhi notis pengurusan. Waktu boleh berubah semasa penyelenggaraan."
+    }
+   },
+   {
+    "ic": "wifi",
+    "t": {
+     "en": "Open Wi-Fi",
+     "ms": "Wi-Fi terbuka"
+    },
+    "where": "Level 10",
+    "hours": {
+     "en": "Subject to building management",
+     "ms": "Tertakluk pengurusan bangunan"
+    },
+    "notes": {
+     "en": "Open Wi-Fi for Level 10. Open your phone’s Wi-Fi settings and choose the open network available on Level 10.",
+     "ms": "Wi-Fi terbuka untuk Tingkat 10. Buka tetapan Wi-Fi telefon dan pilih rangkaian terbuka di Tingkat 10."
+    }
+   }
+  ],
+  "facilityNote": {
+   "en": "Hours, rates and access follow current building-management rules. On-site signs always prevail.",
+   "ms": "Waktu, kadar dan akses tertakluk peraturan semasa pengurusan. Papan tanda di lokasi sentiasa diutamakan."
+  },
+  "parking": {
+   "type": "paid",
+   "summary": {
+    "en": "No dedicated or free parking bay. Paid parking is available inside the Sutera Bay building, subject to availability.",
+    "ms": "Tiada petak parking khas atau percuma. Parking berbayar tersedia dalam bangunan Sutera Bay, tertakluk kekosongan."
+   },
+   "rates": [
+    {
+     "en": "First 15 minutes",
+     "ms": "15 minit pertama",
+     "v": {
+      "en": "FREE",
+      "ms": "PERCUMA"
+     }
+    },
+    {
+     "en": "First 2 hours",
+     "ms": "2 jam pertama",
+     "v": "RM2.00"
+    },
+    {
+     "en": "Each additional hour",
+     "ms": "Setiap jam berikutnya",
+     "v": "RM1.00"
+    }
+   ],
+   "points": [
+    {
+     "en": "Park in any empty bay that is NOT marked RESERVED. No bay number needed.",
+     "ms": "Parking di mana-mana petak kosong yang TIADA label RESERVED. Tiada nombor petak diperlukan."
+    },
+    {
+     "en": "Parking fees are separate from your accommodation charges.",
+     "ms": "Bayaran parking berasingan daripada caj penginapan."
+    },
+    {
+     "en": "Alternative: ground-floor shop-lot parking, subject to space and council signs.",
+     "ms": "Alternatif: parking kedai di aras bawah, tertakluk ruang dan papan tanda Majlis."
+    },
+    {
+     "en": "Parking at shop lots overnight? Move your car before business hours to avoid possible DBKK fines.",
+     "ms": "Parking di kedai semalaman? Alihkan kereta sebelum waktu perniagaan untuk elak saman DBKK."
+    },
+    {
+     "en": "Never park in restricted areas. Follow parking signs and local regulations.",
+     "ms": "Jangan parking di kawasan larangan. Patuhi papan tanda dan peraturan tempatan."
+    }
+   ]
+  },
+  "checkinSummary": [
+   {
+    "en": "Enter Tower A main lobby",
+    "ms": "Masuk lobi utama Tower A"
+   },
+   {
+    "en": "Turn LEFT to the mailbox area",
+    "ms": "Belok KIRI ke kawasan mailbox"
+   },
+   {
+    "en": "Open mailbox, take ONE card for your booking",
+    "ms": "Buka mailbox, ambil SATU kad ikut tempahan"
+   },
+   {
+    "en": "Back to lobby, go RIGHT to the lifts",
+    "ms": "Kembali ke lobi, ikut KANAN ke lif"
+   },
+   {
+    "en": "Tap card first, then press 10",
+    "ms": "Tap kad dahulu, kemudian tekan 10"
+   }
+  ],
+  "checkinSteps": [
+   {
+    "t": {
+     "en": "Enter Tower A lobby",
+     "ms": "Masuk lobi Tower A"
+    },
+    "d": {
+     "en": "When you arrive at Sutera Bay, enter through the main lobby of Tower A.",
+     "ms": "Apabila tiba di Sutera Bay, masuk melalui lobi utama Tower A."
+    },
+    "img": "assets/guide/kk-step1-lobby-left.jpg"
+   },
+   {
+    "t": {
+     "en": "Turn LEFT to the mailboxes",
+     "ms": "Belok KIRI ke mailbox"
+    },
+    "d": {
+     "en": "Inside the lobby, the mailbox area is on your left. Follow the arrow in the photo.",
+     "ms": "Dalam lobi, kawasan mailbox di sebelah kiri. Ikut arah anak panah dalam gambar."
+    }
+   },
+   {
+    "t": {
+     "en": "Open your mailbox",
+     "ms": "Buka mailbox anda"
+    },
+    "d": {
+     "en": "Find your mailbox label. Enter the PIN slowly, one digit at a time → press OK → turn the knob.",
+     "ms": "Cari label mailbox anda. Masukkan PIN perlahan-lahan, satu demi satu → tekan OK → pusing tombol."
+    },
+    "img": "assets/guide/kk-step2-mailbox.jpg"
+   },
+   {
+    "t": {
+     "en": "Take the RIGHT card",
+     "ms": "Ambil kad yang BETUL"
+    },
+    "d": {
+     "en": "Take ONLY the card labelled for your booking, plus its keys. Leave the other cards. Close the mailbox neatly.",
+     "ms": "Ambil kad berlabel ikut tempahan SAHAJA, berserta kunci. Tinggalkan kad lain. Tutup semula mailbox dengan kemas."
+    },
+    "img": "assets/guide/kk-step3-cards.jpg",
+    "card": true
+   },
+   {
+    "t": {
+     "en": "Back to lobby · go RIGHT",
+     "ms": "Kembali ke lobi · ikut KANAN"
+    },
+    "d": {
+     "en": "Walk back to the lobby; the lifts are on the right side.",
+     "ms": "Patah balik ke lobi; kawasan lif di sebelah kanan."
+    },
+    "img": "assets/guide/kk-step4-lift.jpg"
+   },
+   {
+    "t": {
+     "en": "Tap card, then press 10",
+     "ms": "Tap kad, kemudian tekan 10"
+    },
+    "d": {
+     "en": "In the lift, tap the access card on the reader FIRST. After it beeps, press Level 10.",
+     "ms": "Dalam lif, tap kad akses pada reader DAHULU. Selepas dikesan, tekan Tingkat 10."
+    }
+   },
+   {
+    "t": {
+     "en": "Enter your booked space only",
+     "ms": "Masuk ruang yang ditempah sahaja"
+    },
+    "d": {
+     "en": "Find your unit door on Level 10 and use the keys provided. Room 1 → Room 1 only. Room 2 → Room 2 only. Entire Home → both spaces.",
+     "ms": "Cari pintu unit di Tingkat 10 dan guna kunci yang dibekalkan. Room 1 → Room 1 sahaja. Room 2 → Room 2 sahaja. Seluruh Rumah → kedua-dua ruang."
+    }
+   }
+  ],
+  "ehailing": {
+   "en": "Ask your driver for “Sutera Bay, Tower A main lobby”. From the drop-off, walk straight into the Tower A lobby and follow the steps.",
+   "ms": "Minta pemandu hantar ke “Sutera Bay, lobi utama Tower A”. Dari tempat turun, terus masuk lobi Tower A dan ikut langkah."
+  },
+  "checkoutBefore": [
+   {
+    "en": "Check beds, wardrobe, bathroom, chargers and kitchen — nothing left behind.",
+    "ms": "Periksa katil, almari, bilik air, pengecas dan dapur — tiada barang tertinggal."
+   },
+   {
+    "en": "Wash dishes/cookware, tie rubbish and dispose of it in the permitted area (not the corridor).",
+    "ms": "Basuh pinggan/peralatan, ikat sampah dan buang di tempat dibenarkan (bukan koridor)."
+   },
+   {
+    "en": "Switch off lights, aircond, taps and appliances. Close windows and lock doors.",
+    "ms": "Tutup lampu, aircond, paip dan peralatan elektrik. Tutup tingkap dan kunci pintu."
+   },
+   {
+    "en": "Keep ALL cards & keys until you finish using the lift.",
+    "ms": "Bawa SEMUA kad & kunci sehingga selesai menggunakan lif."
+   }
+  ],
+  "checkoutRoute": [
+   {
+    "en": "Take the lift down to the lobby with your cards and keys.",
+    "ms": "Turun lif ke lobi bersama kad dan kunci."
+   },
+   {
+    "en": "Go to your mailbox, enter the PIN slowly → OK → turn the knob.",
+    "ms": "Pergi ke mailbox, masukkan PIN perlahan → OK → pusing tombol."
+   },
+   {
+    "en": "Return your card and ALL keys for your booking.",
+    "ms": "Pulangkan kad dan SEMUA kunci tempahan anda."
+   },
+   {
+    "en": "Take a photo of the card & keys inside the mailbox.",
+    "ms": "Ambil gambar kad & kunci di dalam mailbox."
+   },
+   {
+    "en": "Upload it here (or WhatsApp the host) with “Checked out”.",
+    "ms": "Muat naik di sini (atau WhatsApp host) bersama “Dah checkout”."
+   }
+  ],
+  "rules": [
+   {
+    "ic": "nosmoke",
+    "en": "No smoking or vaping",
+    "ms": "Dilarang merokok & vape"
+   },
+   {
+    "ic": "ban",
+    "en": "No alcohol and no parties",
+    "ms": "Tiada alkohol dan tiada parti"
+   },
+   {
+    "ic": "paw",
+    "en": "No pets",
+    "ms": "Tiada haiwan peliharaan"
+   },
+   {
+    "ic": "moon",
+    "en": "Quiet hours 10 PM – 8 AM",
+    "ms": "Waktu senyap 10 malam – 8 pagi"
+   },
+   {
+    "ic": "cook",
+    "en": "Cook safely; never leave cooking unattended",
+    "ms": "Masak dengan selamat; jangan tinggalkan tanpa pengawasan"
+   },
+   {
+    "ic": "trash",
+    "en": "Tie rubbish; nothing left in the corridor",
+    "ms": "Ikat sampah; jangan tinggal di koridor"
+   },
+   {
+    "ic": "key",
+    "en": "Protect cards, keys and privacy",
+    "ms": "Jaga kad, kunci dan privasi"
+   },
+   {
+    "ic": "door",
+    "en": "Stay within your booked space only",
+    "ms": "Gunakan ruang yang ditempah sahaja"
+   },
+   {
+    "ic": "users",
+    "en": "Max: Room 1 = 3 · Room 2 = 4 · Entire = 7",
+    "ms": "Maks: Room 1 = 3 · Room 2 = 4 · Seluruh = 7"
+   },
+   {
+    "ic": "clock",
+    "en": "Check out by 11:00 AM",
+    "ms": "Checkout sebelum 11:00 pagi"
+   }
+  ],
+  "refundDays": 3,
+  "refundOk": false
+ }
+}

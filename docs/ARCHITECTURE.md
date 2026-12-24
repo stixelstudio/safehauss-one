@@ -1,0 +1,69 @@
+# P01 — Architecture (SafeHauss V9.1 ONE)
+
+## Stack and why
+
+| Layer | Choice | Why |
+|---|---|---|
+| Runtime | Node.js ≥ 22.5, `node:http`, no framework | One small dependency-free server that is easy to host anywhere and easy to audit |
+| Database | SQLite via built-in `node:sqlite`, WAL, foreign keys | Real ACID transactions (unlike Sheets), a single file that is easy to back up, and DB-level uniqueness for double-booking and duplicate payments. The data layer is plain SQL, so it can later move to Postgres if more than one server is needed |
+| UI | Vanilla HTML/CSS/JS, mobile-first, legacy brand tokens | No build step; a fast first paint on phones; strict CSP (`script-src 'self'`) |
+| PDF | `pdfkit` (pure JS), English A4 (P03) | Text-based PDFs that machines can read; no headless browser needed on the server |
+| Files | Private directory adapter, served only through checks (P03) | No public links; a Drive adapter is added later (P06) |
+| Tests | `node:test` + real HTTP + temp DB; Playwright screenshots (P07) | Repeatable acceptance IDs from §20 |
+
+**Why not Apps Script + Sheets:** it offers no transactions or row locks across sheets, has quotas, and cannot enforce uniqueness (double booking, duplicate RV). The masterlist prefers a transactional store.
+
+## Key safety mechanisms
+
+- **Double booking:** table `resource_nights` has `PRIMARY KEY(resource_id, night)`. KK Entire Home writes nights for **both** `res-kk-r1` and `res-kk-r2`. Two concurrent requests cannot both commit (tested: 5 in parallel → exactly 1). The checkout day is not a night, so back-to-back stays are allowed.
+- **Writes:** every write runs in `BEGIN IMMEDIATE` (a serialised writer).
+- **Stale edits:** the `version` column gives optimistic locking (409 `stale`).
+- **Retries:** an `Idempotency-Key` header stores the first response and replays it.
+- **Money:**
+  - Stored as integer sen.
+  - Charges (what the guest owes) are kept apart from transactions (real cash) and allocations.
+  - A proof upload never changes money.
+  - A partial unique index on `transactions(bank_ref)` blocks duplicate posting.
+- **Guest link:**
+  - A 256-bit random token.
+  - Lookup is by HMAC hash.
+  - It is also stored AES-256-GCM encrypted, so a normal re-send gives the same link.
+  - Revoke or reissue is deliberate and audited.
+  - The booking ID is never used for authorisation.
+- **Guest projection:** built from an allow-list. It has no `internal_value`, no platform ref, no fees or payouts (test B02 greps the raw JSON).
+- **Host code:**
+  - scrypt (N=2^15), per-user salt, constant-time compare.
+  - Rate limits: 5 failures per IP and 30 globally per 15 minutes.
+  - Server session: HttpOnly, SameSite=Strict cookie (Secure on HTTPS), CSRF header on writes, 12-hour expiry.
+  - Roles: host, admin, accountant.
+- **Headers:**
+  - CSP (self only; YouTube via `youtube-nocookie` frames).
+  - `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`.
+  - `no-store` on the API and guest pages; `noindex` on guest pages.
+  - Tokens are redacted from logs.
+- **Secrets:** Wi-Fi passwords, mailbox ID/PIN, bay numbers and the door PIN live only in `property_secrets` (encrypted), are released by policy (P03), and are never kept in source, content JSON or tests.
+
+## Deployment (staging; not production)
+
+You need a host that runs a Node process with a persistent disk:
+
+- Render, Railway or Fly.io with a volume, or
+- a small VPS with Caddy for HTTPS.
+
+GitHub Pages cannot run it (static only). Steps:
+
+1. Set `APP_SECRET`, `PUBLIC_BASE_URL` (https) and `STAGING=1`.
+2. Run `npm run seed:demo` once.
+3. Run `npm start`.
+
+**Backup:** use `sqlite3 data/safehauss-one.db ".backup data/backup-YYYYMMDD.db"` (online-safe), plus the `data/files/` folder. A restore test is part of P07 (S05).
+
+## Phases status
+
+| Phase | Status |
+|---|---|
+| P00 | ✅ Inventory, manifest and missing register |
+| P01 | ✅ Architecture, schema, API core, permissions, flowcharts, tests running |
+| P02 | 🟡 Backend done (booking, dual-key, link, blocks, calendar, arrival, gallery projection); UI next |
+| P03–P08 | ⏳ |
+| P09 | 🔒 Only with your explicit approval |

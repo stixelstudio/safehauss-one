@@ -1,0 +1,116 @@
+{
+ "kajang2": [
+  {
+   "id": "wiRI6faw5-A",
+   "no": "01",
+   "group": "arrive",
+   "mode": "car",
+   "unit": "kj-entire",
+   "kind": "tutorial",
+   "en": "Self check-in by car",
+   "ms": "Check-in kereta sendiri",
+   "poster": "assets/video/wiRI6faw5-A.webp"
+  },
+  {
+   "id": "8t1aZxwLDYQ",
+   "no": "02",
+   "group": "arrive",
+   "mode": "car",
+   "unit": "kj-entire",
+   "kind": "tutorial",
+   "en": "Visitor parking → Resident parking",
+   "ms": "Parking Visitor → Parking Resident",
+   "poster": "assets/video/8t1aZxwLDYQ.webp"
+  },
+  {
+   "id": "Sj_1OgEiPt8",
+   "no": "03",
+   "group": "arrive",
+   "mode": "ehailing",
+   "unit": "kj-entire",
+   "kind": "tutorial",
+   "en": "Self check-in by taxi / e-hailing",
+   "ms": "Check-in teksi / e-hailing",
+   "poster": "assets/video/Sj_1OgEiPt8.webp"
+  },
+  {
+   "id": "h_lMM3YoZvs",
+   "no": "04",
+   "group": "co-before",
+   "mode": "all",
+   "unit": "kj-entire",
+   "kind": "tutorial",
+   "en": "Refuse room location",
+   "ms": "Lokasi bilik sampah",
+   "poster": "assets/video/h_lMM3YoZvs.webp"
+  },
+  {
+   "id": "rqveOit2N8c",
+   "no": "05",
+   "group": "checkout",
+   "mode": "car",
+   "unit": "kj-entire",
+   "kind": "tutorial",
+   "en": "Self checkout by car",
+   "ms": "Checkout kereta sendiri",
+   "poster": "assets/video/rqveOit2N8c.webp"
+  },
+  {
+   "id": "dr77CX0Wyrk",
+   "no": "06",
+   "group": "checkout",
+   "mode": "ehailing",
+   "unit": "kj-entire",
+   "kind": "tutorial",
+   "en": "Self checkout by Grab / e-hailing",
+   "ms": "Checkout Grab / e-hailing",
+   "poster": "assets/video/dr77CX0Wyrk.webp"
+  },
+  {
+   "id": "TNQ9j2p5Tz0",
+   "no": "07",
+   "group": "house",
+   "mode": "all",
+   "unit": "kj-entire",
+   "kind": "tutorial",
+   "en": "Level 6: pool & facilities",
+   "ms": "Tingkat 6: kolam & kemudahan",
+   "poster": "assets/video/TNQ9j2p5Tz0.webp"
+  },
+  {
+   "id": "TNZNH8U51Zw",
+   "no": "08",
+   "group": "house",
+   "mode": "all",
+   "unit": "kj-entire",
+   "kind": "tutorial",
+   "en": "Rooftop L27 · Sky Garden",
+   "ms": "Rooftop T27 · Sky Garden",
+   "poster": "assets/video/TNZNH8U51Zw.webp"
+  }
+ ],
+ "suterabay": [
+  {
+   "id": "Memg7IbnD4U",
+   "no": "01",
+   "group": "house",
+   "mode": "all",
+   "unit": "kk-room1",
+   "kind": "room-tour",
+   "en": "Room 1 · room tour",
+   "ms": "Room 1 · lawatan bilik",
+   "poster": "assets/video/Memg7IbnD4U.webp"
+  },
+  {
+   "id": "h_rmujLgfPs",
+   "no": "02",
+   "group": "house",
+   "mode": "all",
+   "unit": "kk-room2",
+   "kind": "room-tour",
+   "en": "Room 2 · room tour",
+   "ms": "Room 2 · lawatan bilik",
+   "poster": "assets/video/h_rmujLgfPs.webp"
+  }
+ ]
+}

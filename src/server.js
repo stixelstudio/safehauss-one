@@ -1,0 +1,165 @@
+'use strict';
+// HTTP server (node:http, no framework). Routes: /host, /g/:token, /api/host/*, /api/g/:token/*.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { ROOT, loadConfig, openDb, HttpError, now } = require('./core');
+const { ensureSetup } = require('./setup');
+const auth = require('./auth');
+const B = require('./bookings');
+const G = require('./guest');
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
+const SEC_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Permissions-Policy': 'camera=(), geolocation=(), microphone=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+};
+const redact = (u) => u.replace(/\/g\/[A-Za-z0-9_-]+/g, '/g/[token]');
+
+function cookies(req) { const o = {}; (req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
+function send(res, status, body, headers = {}) {
+  const isObj = typeof body !== 'string' && !Buffer.isBuffer(body);
+  res.writeHead(status, { ...SEC_HEADERS, ...(isObj ? { 'Content-Type': 'application/json; charset=utf-8' } : {}), ...headers });
+  res.end(isObj ? JSON.stringify(body) : body);
+}
+function readJson(req, limit = 1 << 20) {
+  return new Promise((resolve, reject) => {
+    let n = 0; const chunks = [];
+    req.on('data', c => { n += c.length; if (n > limit) { reject(new HttpError(413, 'Request too large')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { if (!chunks.length) return resolve({}); try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { reject(new HttpError(400, 'Invalid JSON')); } });
+    req.on('error', reject);
+  });
+}
+function serveFile(res, file, extra = {}) {
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
+    const ext = path.extname(file);
+    res.writeHead(200, { ...SEC_HEADERS, 'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length': st.size,
+      'Cache-Control': /\.(webp|jpg|png|woff2)$/.test(ext) ? 'public, max-age=604800' : 'no-cache', ...extra });
+    fs.createReadStream(file).pipe(res);
+  });
+}
+function safeJoin(base, rel) { const p = path.normalize(path.join(base, rel)); return p.startsWith(base + path.sep) ? p : null; }
+
+function createApp(cfgOver = {}) {
+  const cfg = loadConfig(cfgOver);
+  const db = openDb(cfg.dbPath);
+  ensureSetup(db);
+  const ipOf = (req) => (cfg.trustProxy ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress || '?';
+
+  function hostSession(req, { mutate }) {
+    const s = auth.session(db, cookies(req).sh_host);
+    if (!s) throw new HttpError(401, 'Please enter your host code', 'no_session');
+    if (mutate && req.headers['x-csrf'] !== s.csrf) throw new HttpError(403, 'Security check failed — reload the page', 'csrf');
+    return s;
+  }
+  // Idempotency for host POSTs: same key → same response, no double effect.
+  function idem(req, scope, fn) {
+    const k = req.headers['idempotency-key'];
+    if (!k) return fn();
+    if (!/^[A-Za-z0-9_-]{8,80}$/.test(k)) throw new HttpError(400, 'Bad Idempotency-Key');
+    const ex = db.prepare('SELECT response_json FROM idempotency WHERE key=? AND scope=?').get(k, scope);
+    if (ex) return JSON.parse(ex.response_json);
+    const out = fn();
+    db.prepare('INSERT OR IGNORE INTO idempotency (key, scope, response_json, created_at) VALUES (?,?,?,?)').run(k, scope, JSON.stringify(out), now());
+    return out;
+  }
+
+  const routes = [
+    // ---- host auth ----
+    ['POST', /^\/api\/host\/login$/, async (req, res) => {
+      const body = await readJson(req, 4096);
+      const r = auth.login(db, cfg, { code: body.code, ip: ipOf(req) });
+      const cookie = `sh_host=${r.sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${cfg.sessionHours * 3600}${cfg.secureCookies ? '; Secure' : ''}`;
+      return send(res, 200, { user: r.user, csrf: r.csrf, expiresAt: r.expiresAt }, { 'Set-Cookie': cookie, 'Cache-Control': 'no-store' });
+    }],
+    ['POST', /^\/api\/host\/logout$/, async (req, res) => {
+      auth.logout(db, cookies(req).sh_host);
+      return send(res, 200, { ok: true }, { 'Set-Cookie': 'sh_host=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
+    }],
+    ['GET', /^\/api\/host\/me$/, async (req) => { const s = hostSession(req, { mutate: false }); return { user: { name: s.name, role: s.role }, csrf: s.csrf }; }],
+    ['GET', /^\/api\/host\/units$/, async (req) => {
+      hostSession(req, { mutate: false });
+      return { units: db.prepare('SELECT u.id, u.name, u.max_guests, u.property_id, p.name property, p.checkin_time, p.checkout_time, p.deposit_default_sen FROM units u JOIN properties p ON p.id=u.property_id WHERE u.active=1 ORDER BY p.id, u.id').all(),
+        policies: db.prepare('SELECT property_id, source, allow_offplatform, policy_verified_at FROM source_policies').all() };
+    }],
+    // ---- bookings ----
+    ['GET', /^\/api\/host\/bookings$/, async (req, res, m, url) => {
+      const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'booking.read');
+      return { bookings: B.list(db, Object.fromEntries(url.searchParams)) };
+    }],
+    ['POST', /^\/api\/host\/bookings$/, async (req) => {
+      const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write');
+      const body = await readJson(req);
+      return idem(req, 'booking.create', () => B.create(db, cfg, s.actor, body));
+    }],
+    ['GET', /^\/api\/host\/bookings\/([\w-]+)$/, async (req, res, m) => {
+      const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'booking.read');
+      return B.hostView(db, cfg, m[1]);
+    }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/stay$/, async (req, res, m) => {
+      const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write');
+      return B.updateStay(db, cfg, s.actor, m[1], await readJson(req));
+    }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/(cancel|no_show)$/, async (req, res, m) => {
+      const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write');
+      return B.setStatus(db, cfg, s.actor, m[1], m[2] === 'cancel' ? 'cancelled' : 'no_show', await readJson(req));
+    }],
+    ['GET', /^\/api\/host\/bookings\/([\w-]+)\/share$/, async (req, res, m) => {
+      const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'booking.read');
+      return B.share(db, cfg, B.row(db, m[1]).id);
+    }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/link\/(revoke|reissue)$/, async (req, res, m) => {
+      const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write');
+      const body = await readJson(req);
+      return m[2] === 'revoke' ? B.revokeLink(db, cfg, s.actor, m[1], body.reason) : B.reissueLink(db, cfg, s.actor, m[1], body.reason);
+    }],
+    ['POST', /^\/api\/host\/blocks$/, async (req) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write'); return B.createBlock(db, s.actor, await readJson(req)); }],
+    ['POST', /^\/api\/host\/blocks\/([\w-]+)\/release$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write'); return B.releaseBlock(db, s.actor, m[1]); }],
+    ['GET', /^\/api\/host\/calendar$/, async (req, res, m, url) => {
+      const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'booking.read');
+      return B.calendar(db, Object.fromEntries(url.searchParams));
+    }],
+    // ---- guest (token scoped) ----
+    ['GET', /^\/api\/g\/([A-Za-z0-9_-]+)$/, async (req, res, m) => G.view(db, cfg, m[1])],
+    ['POST', /^\/api\/g\/([A-Za-z0-9_-]+)\/arrival$/, async (req, res, m) => G.saveArrival(db, cfg, m[1], await readJson(req, 16384))],
+    ['GET', /^\/api\/health$/, async () => ({ ok: true, schema: db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v, staging: cfg.staging })],
+  ];
+
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://x');
+    const p = url.pathname;
+    try {
+      if (p.startsWith('/api/')) {
+        for (const [method, re, fn] of routes) {
+          const m = p.match(re);
+          if (m && req.method === method) {
+            const out = await fn(req, res, m, url);
+            if (out !== undefined && !res.headersSent) send(res, 200, out, { 'Cache-Control': 'no-store' });
+            return;
+          }
+        }
+        throw new HttpError(404, 'Not found');
+      }
+      if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
+      if (p === '/' || p === '/host' || p === '/host/') return serveFile(res, path.join(ROOT, 'public', 'host.html'), { 'Cache-Control': 'no-store' });
+      if (/^\/g\/[A-Za-z0-9_-]+$/.test(p)) return serveFile(res, path.join(ROOT, 'public', 'guest.html'), { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+      if (p.startsWith('/assets/')) { const f = safeJoin(path.join(ROOT, 'assets'), p.slice(8)); return f ? serveFile(res, f) : send(res, 404, 'Not found'); }
+      const f = safeJoin(path.join(ROOT, 'public'), p.slice(1));
+      return f ? serveFile(res, f) : send(res, 404, 'Not found');
+    } catch (e) {
+      const status = e instanceof HttpError ? e.status : 500;
+      if (status === 500) console.error(now(), req.method, redact(req.url), e);
+      send(res, status, { error: status === 500 ? 'Something went wrong. Please try again.' : e.message, code: e.code, details: e.details }, { 'Cache-Control': 'no-store' });
+    }
+  });
+  return { server, db, cfg };
+}
+
+if (require.main === module) {
+  const { server, cfg } = createApp();
+  server.listen(cfg.port, () => console.log(`SafeHauss ONE ${cfg.staging ? '[STAGING]' : ''} on ${cfg.publicBaseUrl} (port ${cfg.port})`));
+}
+module.exports = { createApp };

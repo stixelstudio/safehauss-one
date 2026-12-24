@@ -1,0 +1,101 @@
+'use strict';
+// Core: config, DB, crypto helpers, money/time utilities, audit.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { DatabaseSync } = require('node:sqlite');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function loadConfig(over = {}) {
+  const env = { ...process.env, ...over };
+  const appSecret = env.APP_SECRET;
+  if (!appSecret || appSecret.length < 32) throw new Error('APP_SECRET (>=32 chars) is required — see env.example');
+  return {
+    port: Number(env.PORT || 8787),
+    dbPath: env.DB_PATH || path.join(ROOT, 'data', 'safehauss-one.db'),
+    filesDir: env.FILES_DIR || path.join(ROOT, 'data', 'files'),
+    publicBaseUrl: (env.PUBLIC_BASE_URL || 'http://localhost:8787').replace(/\/$/, ''),
+    appSecret,
+    staging: env.STAGING !== '0',               // documents labelled STAGING unless explicitly production
+    secureCookies: (env.PUBLIC_BASE_URL || '').startsWith('https://'),
+    sessionHours: Number(env.SESSION_HOURS || 12),
+    hostWhatsApp: env.HOST_WHATSAPP || '',
+  };
+}
+
+// ---------- DB ----------
+function openDb(file) {
+  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  const has = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='meta'").get();
+  if (!has) {
+    db.exec(fs.readFileSync(path.join(ROOT, 'db', 'schema.sql'), 'utf8'));
+    db.prepare('INSERT INTO meta (k, v) VALUES (?, ?)').run('schema_version', '1');
+  }
+  return db;
+}
+// Serialised write transaction (BEGIN IMMEDIATE takes the write lock up front).
+function tx(db, fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try { const r = fn(); db.exec('COMMIT'); return r; }
+  catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; }
+}
+
+// ---------- ids / crypto ----------
+const id = (prefix) => prefix + '_' + crypto.randomBytes(9).toString('base64url');
+const token = () => crypto.randomBytes(32).toString('base64url'); // 256-bit bearer token
+const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
+function key(secret, label) { return crypto.createHash('sha256').update(label + ':' + secret).digest(); }
+function encrypt(secret, plain) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', key(secret, 'enc'), iv);
+  const out = Buffer.concat([c.update(String(plain), 'utf8'), c.final()]);
+  return [iv, c.getAuthTag(), out].map(b => b.toString('base64url')).join('.');
+}
+function decrypt(secret, blob) {
+  const [iv, tag, data] = blob.split('.').map(s => Buffer.from(s, 'base64url'));
+  const d = crypto.createDecipheriv('aes-256-gcm', key(secret, 'enc'), iv);
+  d.setAuthTag(tag);
+  return Buffer.concat([d.update(data), d.final()]).toString('utf8');
+}
+// Token lookup hash is keyed, so a leaked DB alone cannot be used to forge lookups.
+const tokenHash = (secret, t) => crypto.createHmac('sha256', key(secret, 'tok')).update(t).digest('hex');
+
+// ---------- money / time ----------
+function toSen(v) {
+  if (v === '' || v == null) return 0;
+  if (typeof v === 'number') { if (!Number.isFinite(v) || v < 0) throw bad('invalid amount'); return Math.round(v * 100); }
+  const s = String(v).replace(/^RM\s*/i, '').replace(/,/g, '').trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) throw bad('invalid amount: ' + v);
+  const [a, b = ''] = s.split('.');
+  return Number(a) * 100 + Number((b + '00').slice(0, 2));
+}
+const rm = (sen) => 'RM' + (sen / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const now = () => new Date().toISOString();
+function isDate(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z')); }
+function nights(from, to) {
+  const out = []; let d = new Date(from + 'T00:00:00Z'); const end = new Date(to + 'T00:00:00Z');
+  while (d < end) { out.push(d.toISOString().slice(0, 10)); d = new Date(d.getTime() + 86400000); }
+  return out;
+}
+// Malaysian numbers -> E.164 (+60...). Other countries must start with +.
+function phoneE164(raw) {
+  let s = String(raw || '').replace(/[\s\-().]/g, '');
+  if (s.startsWith('+')) s = s.slice(1);
+  else if (s.startsWith('00')) s = s.slice(2);
+  else if (s.startsWith('0')) s = '60' + s.slice(1);
+  if (!/^\d{8,15}$/.test(s)) throw bad('WhatsApp number looks invalid');
+  return '+' + s;
+}
+
+// ---------- errors / audit ----------
+class HttpError extends Error { constructor(status, msg, code) { super(msg); this.status = status; this.code = code; } }
+const bad = (m, code) => new HttpError(400, m, code);
+function audit(db, actor, action, entity, entityId, before, after, reason) {
+  db.prepare('INSERT INTO audit_log (at, actor, action, entity, entity_id, before_json, after_json, reason) VALUES (?,?,?,?,?,?,?,?)')
+    .run(now(), actor, action, entity, entityId || null, before ? JSON.stringify(before) : null, after ? JSON.stringify(after) : null, reason || null);
+}
+
+module.exports = { ROOT, loadConfig, openDb, tx, id, token, sha256, encrypt, decrypt, tokenHash, toSen, rm, now, isDate, nights, phoneE164, HttpError, bad, audit };
