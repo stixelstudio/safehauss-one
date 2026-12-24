@@ -54,7 +54,7 @@ before(async () => {
   H = { cookie: r.headers.get('set-cookie').split(';')[0], csrf: r.json.csrf };
   await host('POST', '/api/host/properties/kajang2/receiving', { bank_name: 'DEMO BANK (staging)', holder: 'SAFEHAUSS DEMO', account: '0000 1111 2222', qr: up(png(250), 'qr.png') });
 });
-after(() => { app.server.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+after(() => { const ic = require("../src/integrity").check(app.db); app.server.close(); fs.rmSync(tmp, { recursive: true, force: true }); assert.deepEqual(ic.errors, [], "books integrity after suite"); });
 
 test('P01 proof uploaded but unverified → pending, no OR/DR/RV, no money', async () => {
   const b = await book();

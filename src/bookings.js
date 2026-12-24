@@ -8,7 +8,7 @@ const NEW_SOURCES = ['direct', 'agoda', 'airbnb']; // Booking.com excluded for n
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function unitRow(db, unitId) {
-  const u = db.prepare('SELECT u.*, p.name AS property_name, p.checkin_time, p.checkout_time, p.deposit_default_sen FROM units u JOIN properties p ON p.id=u.property_id WHERE u.id=? AND u.active=1').get(unitId);
+  const u = db.prepare('SELECT u.*, p.name AS property_name, p.checkin_time, p.checkout_time, p.deposit_default_sen FROM units u JOIN properties p ON p.id=u.property_id WHERE u.id=? AND u.active=1').get(String(unitId ?? ''));
   if (!u) throw bad('Choose a property / room');
   u.resources = db.prepare('SELECT resource_id FROM unit_resources WHERE unit_id=?').all(unitId).map(r => r.resource_id);
   return u;

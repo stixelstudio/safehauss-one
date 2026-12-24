@@ -10,10 +10,16 @@
     "start": "node --disable-warning=ExperimentalWarning src/server.js",
     "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.js",
     "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.js",
-    "import:assets": "node scripts/import-brand-assets.js"
+    "import:assets": "node scripts/import-brand-assets.js",
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js",
+    "restore": "node --disable-warning=ExperimentalWarning scripts/restore.js",
+    "verify:books": "node --disable-warning=ExperimentalWarning scripts/verify-books.js"
   },
   "license": "UNLICENSED",
   "dependencies": {
     "pdfkit": "^0.17.2"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1"
   }
 }

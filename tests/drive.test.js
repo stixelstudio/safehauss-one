@@ -43,7 +43,7 @@ before(async () => {
   const r = await fetch(base + '/api/host/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: CODE }) });
   H = { cookie: r.headers.get('set-cookie').split(';')[0], csrf: (await r.json()).csrf };
 });
-after(() => { app.server.close(); bridge.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+after(() => { const ic = require("../src/integrity").check(app.db); app.server.close(); bridge.close(); fs.rmSync(tmp, { recursive: true, force: true }); assert.deepEqual(ic.errors, [], "books integrity after suite"); });
 async function host(method, url, body) {
   const r = await fetch(base + url, { method, headers: { 'content-type': 'application/json', cookie: H.cookie, 'x-csrf': H.csrf }, body: body ? JSON.stringify(body) : undefined });
   return { status: r.status, json: await r.json().catch(() => null) };

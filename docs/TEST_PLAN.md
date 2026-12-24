@@ -1,7 +1,7 @@
 # Acceptance test register (masterlist §20)
 
 **Run:** `npm test` (real HTTP server + temp SQLite).
-**Last run:** 24 Dec 2026 — API **45/45 pass** (`npm test`: `api` + `payments` + `refunds` + `finance` + `ops` + `drive`); browser **82/82 checks pass** (`tests/ui.e2e.js`, Chromium; `docs/screenshots/ui-results.json`).
+**Last run:** 24 Dec 2026 — API **51/51 pass** (`npm test`: `api` + `payments` + `refunds` + `finance` + `ops` + `drive` + `qa`; every suite ends with an independent books check); browser **97/97 checks pass** (`tests/ui.e2e.js`, Chromium; `docs/screenshots/ui-results.json`).
 
 **Status values:**
 - **Pass** = automated test passes now.
@@ -59,12 +59,18 @@
 | D02 | **Pass** (API) | Wrong payment reversed: opposite entry, original docs void, credit note to guest, balance due again; once only (409), idempotent replay; same ref reusable after reversal |
 | S01 | **Pass** | Wrong code 401; 6th failure 429; CSRF required; host code not in any public file |
 | S02 | **Pass** | Guest has no host API; random token 404; accountant write/refund 403; guest token ≠ task token (both 404 cross-use) |
-| S03 | Partial | CSP, no-referrer, no-store and noindex headers tested; full asset scan in P07 |
-| S04 | Pass by design | Server DB persistence (no localStorage); two-device UI check in P07 |
-| S05 | Not Run | Backup/restore drill (P07). The legacy system is untouched (nothing written) |
-| UX01 | **Pass** (portrait) | No horizontal scroll host + guest at 1440/1024/768/390/375/320; landscape + 430 not yet |
+| S03 | **Pass** | Scan of every public page/script/asset/content file: no secrets, host code, trackers, third-party scripts, query-string codes, admin/QR/plate/face media names or secret fields; CSP + no-referrer + noindex + nosniff + no-store checked; path traversal (6 variants) refused |
+| S04 | **Pass** (UI) | Booking made on device 1 appears on device 2 (separate browser context, fresh login). Only the EN/BM choice is kept in the browser |
+| S05 | **Pass** | `npm run backup` → `npm run restore` into a new place: sha256 of DB + every upload, same record counts, same cash, books check OK; restored app logs in, opens PDFs, uploads and encrypted bank details; overwrite refused; tampered file detected (`docs/screenshots/backup-drill.txt`). Legacy system untouched |
+| UX01 | **Pass** | No horizontal scroll host + guest at 1440/1024/768/430/390/375/320 portrait and 844×390 / 1024×768 landscape. axe-core WCAG 2.1 A/AA: 0 issues on 10 screens (host login, Today, Bookings, Calendar, Finance, Ops, New booking; guest EN + BM; housekeeping). axe cannot judge contrast over photos — a manual look is still needed |
 | UX02 | Partial | Scripted booking fill+create 0.4 s, arrival save 0.1 s (machine time, not human). Real user timing pending |
-| UX03 | Not Run | Side-by-side with legacy in P07 |
+| UX03 | N/A (owner) | Owner decided the previous design is not to be used (24 Dec). Brand logo/colours come from the brand assets inventory (P00) |
+| QA-BOOKS | **Pass** | `src/integrity.js` re-computes from raw tables after every test suite and on the E2E database: reversal pairs, no duplicate bank ref/idempotency, guest payments fully allocated, no charge overpaid, deposit never negative, deductions ≤ held, unique + gap-free serials, voucher amounts = bank amounts, one RV/PV per bank movement, linked expense/settlement/payout/refund amounts agree. Found and fixed: partial payout RV lines did not add up to its total |
+| QA-ROLE | **Pass** | All 95 routes generated from the server: no session → 401 (every host route); accountant → 403 on every write; missing CSRF → 403 on every write; random guest/task tokens → 404 |
+| QA-FUZZ | **Pass** | 10 hostile/malformed bodies × every write route (missing and real ids): never 500. Found and fixed: non-object JSON and missing/odd ids caused 500s on 8 routes |
+| QA-TIME | **Pass** | Code release: pending (not ready) → authorized (before 12:00) → released 12:00 → expired at checkout; housekeeping link expires; expired/logged-out sessions refused |
+| QA-XSS | **Pass** (UI) | Hostile guest name renders as text on host and guest pages; no script runs |
+| QA-REAL | Not Run | Review with the actual host and a real guest/housekeeper (masterlist P07) — needs you; measured human task times (UX02) come from that session |
 | MIG01 | Blocked | Only after explicit approval (P09) |
 
 No UX score is claimed yet.

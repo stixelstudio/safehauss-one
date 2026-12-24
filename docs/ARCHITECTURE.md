@@ -56,7 +56,7 @@ GitHub Pages cannot run it (static only). Steps:
 2. Run `npm run seed:demo` once.
 3. Run `npm start`.
 
-**Backup:** use `sqlite3 data/safehauss-one.db ".backup data/backup-YYYYMMDD.db"` (online-safe), plus the `data/files/` folder. A restore test is part of P07 (S05).
+**Backup:** `npm run backup -- <folder>` writes a consistent DB snapshot (safe while running), every upload and a checksum manifest. `npm run restore -- <backup> <new-db> <new-files-dir>` restores into NEW locations only and proves the copy (checksums, counts, cash, books check). `npm run verify:books -- <db>` re-checks the books at any time. See docs/BACKUP_RESTORE.md.
 
 ## Phases status
 
@@ -69,5 +69,6 @@ GitHub Pages cannot run it (static only). Steps:
 | P04 | ✅ | Checkout, housekeeping link, inspection, deductions, refund RF/DS/PV (CHECKPOINT_P04) |
 | P05 | ✅ | Finance Centre: payouts, money out, owner/host settlements, reversal + CN, ledger, report (CHECKPOINT_P05) |
 | P06 | ✅ | Operations: stock + shopping, maintenance + unit block, turnover rates/cost, ops reports, filing adapter (staging), Finance OS export (CHECKPOINT_P06) |
-| P07–P08 | ⏳ |
+| P07 | ✅ | QA: books integrity checker, backup/restore drill, role/CSRF matrix, fuzz, time rules, public scan, axe a11y, XSS, two devices (CHECKPOINT_P07) |
+| P08 | ⏳ |
 | P09 | 🔒 Only with your explicit approval |

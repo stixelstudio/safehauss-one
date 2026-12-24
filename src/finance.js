@@ -76,7 +76,7 @@ function listAgreements(db) {
     .map(a => ({ ...a, params: JSON.parse(a.params_json), params_json: undefined, label: BASES[a.basis] }));
 }
 function saveAgreement(db, cfg, actor, f) {
-  const payee = db.prepare('SELECT * FROM payees WHERE id=?').get(f.payee_id); if (!payee) throw bad('Choose the payee');
+  const payee = db.prepare('SELECT * FROM payees WHERE id=?').get(String(f.payee_id ?? '')); if (!payee) throw bad('Choose the payee');
   if (!db.prepare('SELECT 1 FROM properties WHERE id=?').get(f.property_id)) throw bad('Choose the property');
   if (!BASES[f.basis]) throw bad('Choose the agreement basis');
   if (f.basis.startsWith('owner') && payee.kind !== 'owner') throw bad('Owner agreements are for owner payees');
@@ -167,7 +167,10 @@ function receivePayout(db, cfg, actor, pid, f) {
       .run(received, date, bankRef, status, tid, hold, p.id);
     const rv = docs.issue(db, cfg, { type: 'RV', audience: 'internal', transaction_id: tid, idem: 'RV:' + tid, payload: {
       to: { name: p.platform === 'airbnb' ? 'Airbnb payout' : 'Agoda payout' }, title_note: `Platform payout ${p.payout_ref}`,
-      lines: lines.map(l => ({ description: `${l.booking_id ? (db.prepare('SELECT ref FROM bookings WHERE id=?').get(l.booking_id) || {}).ref : 'Unlinked'} — gross RM${(l.gross_sen / 100).toFixed(2)}, platform fee RM${(l.fee_sen / 100).toFixed(2)}${l.adjust_sen ? ', adj RM' + (l.adjust_sen / 100).toFixed(2) : ''} → net`, amount_sen: l.net_sen })),
+      // Each line = the part of THIS bank credit applied to that booking (lines always add up to the total).
+      lines: [...lines.map(l => ({ l, a: db.prepare('SELECT COALESCE(SUM(amount_sen),0) s FROM allocations WHERE transaction_id=? AND charge_id=?').get(tid, l.id).s })).filter(x => x.a > 0).map(({ l, a }) => ({
+        description: `${l.booking_id ? (db.prepare('SELECT ref FROM bookings WHERE id=?').get(l.booking_id) || {}).ref : 'Unlinked'} — gross RM${(l.gross_sen / 100).toFixed(2)}, platform fee RM${(l.fee_sen / 100).toFixed(2)}${l.adjust_sen ? ', adj RM' + (l.adjust_sen / 100).toFixed(2) : ''}, net RM${(l.net_sen / 100).toFixed(2)}${a < l.net_sen ? ' (part received)' : ''}`, amount_sen: a })),
+        ...(left > 0 ? [{ description: 'Received above the expected payout — held for review', amount_sen: left }] : [])],
       total_sen: amount, payment: { method: 'bank', bank_ref: bankRef, received_date: date, verified_by: actorName(db, actor), transaction_amount_sen: amount },
       note: `Bank credit of RM${(amount / 100).toFixed(2)} settles the platform receivable. Platform fees were withheld by the platform and are not a separate bank payment.${status !== 'received' ? ' Status: ' + status.toUpperCase() + ' — expected RM' + (p.expected_net_sen / 100).toFixed(2) + '.' : ''}` } });
     setVoucher(db, tid, rv.serial);
@@ -330,7 +333,7 @@ function costs(db, propertyId, from, to) {
 }
 const monthsIn = (from, to) => { const [y1, m1] = from.split('-').map(Number), [y2, m2] = to.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1) + 1; };
 function calcSettlement(db, f) {
-  const a = db.prepare('SELECT a.*, p.name payee, p.kind FROM agreements a JOIN payees p ON p.id=a.payee_id WHERE a.id=?').get(f.agreement_id);
+  const a = db.prepare('SELECT a.*, p.name payee, p.kind FROM agreements a JOIN payees p ON p.id=a.payee_id WHERE a.id=?').get(String(f.agreement_id ?? ''));
   if (!a) throw bad('Choose the agreement');
   const from = needDate(f.period_from, 'Period from'), to = needDate(f.period_to, 'Period to');
   if (to < from) throw bad('Period end is before start');

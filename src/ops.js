@@ -24,7 +24,7 @@ const SUGGESTED_MAINT = [
 ];
 const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400e3).toISOString().slice(0, 10);
-const propOk = (db, pid) => { if (!db.prepare('SELECT 1 FROM properties WHERE id=?').get(pid)) throw bad('Choose the property'); return pid; };
+const propOk = (db, pid) => { pid = String(pid ?? ''); if (!db.prepare('SELECT 1 FROM properties WHERE id=?').get(pid)) throw bad('Choose the property'); return pid; };
 
 // ---------------- stock ----------------
 function stock(db, propertyId) {

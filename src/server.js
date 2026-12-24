@@ -38,7 +38,7 @@ function readJson(req, limit = 1 << 20) {
     let n = 0; const chunks = [];
     // Over the limit: stop buffering but drain, so the client gets a clean 413 instead of a reset.
     req.on('data', c => { n += c.length; if (n <= limit) chunks.push(c); else chunks.length = 0; });
-    req.on('end', () => { if (n > limit) return reject(new HttpError(413, 'File is too large (max 6 MB)')); if (!chunks.length) return resolve({}); try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { reject(new HttpError(400, 'Invalid JSON')); } });
+    req.on('end', () => { if (n > limit) return reject(new HttpError(413, 'File is too large (max 6 MB)')); if (!chunks.length) return resolve({}); let v; try { v = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return reject(new HttpError(400, 'Invalid JSON')); } if (!v || typeof v !== 'object' || Array.isArray(v)) return reject(new HttpError(400, 'Expected a JSON object')); resolve(v); });
     req.on('error', reject);
   });
 }

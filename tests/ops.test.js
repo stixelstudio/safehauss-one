@@ -66,7 +66,7 @@ before(async () => {
   const login = async (code) => { const r = await fetch(base + '/api/host/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) }); return { cookie: r.headers.get('set-cookie').split(';')[0], csrf: (await r.json()).csrf }; };
   H = await login(CODE); ACC = await login(CODE + '-acct');
 });
-after(() => { app.server.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+after(() => { const ic = require("../src/integrity").check(app.db); app.server.close(); fs.rmSync(tmp, { recursive: true, force: true }); assert.deepEqual(ic.errors, [], "books integrity after suite"); });
 let ACC;
 const acct = (m, u, b) => call(m, u, b, { cookie: ACC.cookie, 'x-csrf': ACC.csrf });
 const ota = async (platform, ref, inDays) => {

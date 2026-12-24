@@ -1,0 +1,5 @@
+Backup written: <scratch>/backups/safehauss-one-backup-2026-12-24T13-02-39-368Z
+  records: {"bookings":7,"guests":7,"charges":11,"transactions":6,"allocations":7,"documents":17,"payment_proofs":1,"refund_attempts":1,"expenses":4,"settlements":1,"ota_payouts":0,"files":9,"audit_log":67,"stock_items":17,"maintenance":6,"access_tokens":8,"payees":4}
+  files: 9
+  books check: OK
+Restore verified: {"bookings":7,"guests":7,"charges":11,"transactions":6,"allocations":7,"documents":17,"payment_proofs":1,"refund_attempts":1,"expenses":4,"settlements":1,"ota_payouts":0,"files":9,"audit_log":67,"stock_items":17,"maintenance":6,"access_tokens":8,"payees":4}, 9 files, cash RM121.50

@@ -395,6 +395,81 @@
   "note": "operations fits at 320px (6-item bottom nav)"
  },
  {
+  "id": "A11Y-host-login",
+  "ok": true,
+  "note": "no serious/critical WCAG A/AA issues (0 minor)"
+ },
+ {
+  "id": "A11Y-host-today",
+  "ok": true,
+  "note": "no serious/critical WCAG A/AA issues (0 minor)"
+ },
+ {
+  "id": "A11Y-host-bookings",
+  "ok": true,
+  "note": "no serious/critical WCAG A/AA issues (0 minor)"
+ },
+ {
+  "id": "A11Y-host-calendar",
+  "ok": true,
+  "note": "no serious/critical WCAG A/AA issues (0 minor)"
+ },
+ {
+  "id": "A11Y-host-finance",
+  "ok": true,
+  "note": "no serious/critical WCAG A/AA issues (0 minor)"
+ },
+ {
+  "id": "A11Y-host-ops",
+  "ok": true,
+  "note": "no serious/critical WCAG A/AA issues (0 minor)"
+ },
+ {
+  "id": "A11Y-host-new-booking",
+  "ok": true,
+  "note": "no serious/critical WCAG A/AA issues (0 minor)"
+ },
+ {
+  "id": "S02-xss",
+  "ok": true,
+  "note": "hostile guest name shown as plain text on host + guest pages, no script ran"
+ },
+ {
+  "id": "A11Y-guest-390",
+  "ok": true,
+  "note": "no serious/critical WCAG A/AA issues (0 minor)"
+ },
+ {
+  "id": "A11Y-guest-390-bm",
+  "ok": true,
+  "note": "no serious/critical WCAG A/AA issues (0 minor)"
+ },
+ {
+  "id": "S04-ui",
+  "ok": true,
+  "note": "booking SH-W2XD52 made on device 1 appears on device 2 (separate browser, fresh login)"
+ },
+ {
+  "id": "UX01-430",
+  "ok": true,
+  "note": "guest + host fit at 430×932"
+ },
+ {
+  "id": "UX01-phone-landscape",
+  "ok": true,
+  "note": "guest + host fit at 844×390"
+ },
+ {
+  "id": "UX01-tablet-landscape",
+  "ok": true,
+  "note": "guest + host fit at 1024×768"
+ },
+ {
+  "id": "A11Y-housekeeping-390",
+  "ok": true,
+  "note": "no serious/critical WCAG A/AA issues (0 minor)"
+ },
+ {
   "id": "B07-ui",
   "ok": true,
   "note": "invalid link shows friendly message"

@@ -35,7 +35,7 @@ before(async () => {
   base = 'http://127.0.0.1:' + app.server.address().port;
   H = await hostLogin();
 });
-after(() => { app.server.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+after(() => { const ic = require("../src/integrity").check(app.db); app.server.close(); fs.rmSync(tmp, { recursive: true, force: true }); assert.deepEqual(ic.errors, [], "books integrity after suite"); });
 
 test('S01 wrong code denied, rate limited, no session without code', async () => {
   assert.equal((await call('GET', '/api/host/bookings')).status, 401);

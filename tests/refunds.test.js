@@ -66,7 +66,7 @@ before(async () => {
   H = { cookie: r2.headers.get('set-cookie').split(';')[0], csrf: (await r2.json()).csrf };
   await host('POST', '/api/host/properties/kajang2/secrets', { items: [{ k: 'door_pin', value: '123987' }] });
 });
-after(() => { app.server.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+after(() => { const ic = require("../src/integrity").check(app.db); app.server.close(); fs.rmSync(tmp, { recursive: true, force: true }); assert.deepEqual(ic.errors, [], "books integrity after suite"); });
 
 test('A03 checkout with key photo → checked out, codes revoked, link kept for docs/refund, housekeeping created', async () => {
   const s = await stay();

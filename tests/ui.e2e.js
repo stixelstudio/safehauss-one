@@ -437,6 +437,58 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await op.screenshot({ path: `${SHOTS}/host-ops-320.png` });
   await op.close();
 
+  // ---- P07: accessibility (axe-core), XSS rendering, two devices, 430px + landscape ----
+  const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+  const axeRun = async (pg, label) => {
+    await pg.evaluate(AXE); // evaluated through the devtools protocol, so the page CSP stays strict
+    const r = await pg.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }));
+    const bad = r.violations.filter(v => ['serious', 'critical'].includes(v.impact));
+    a11y[label] = r.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, sample: v.nodes.slice(0, 2).map(n => n.target.join(' ')) }));
+    check('A11Y-' + label, bad.length === 0, bad.length ? bad.map(v => `${v.id}(${v.nodes.length})`).join(', ') : `no serious/critical WCAG A/AA issues (${r.violations.length} minor)`);
+  };
+  const a11y = {};
+  const ax = await newPage(1440, 1000);
+  await ax.goto(BASE + '/host'); await ax.waitForSelector('#code'); await axeRun(ax, 'host-login');
+  await ax.fill('#code', CODE); await ax.click('button[type=submit]'); await ax.waitForSelector('.kpis');
+  await axeRun(ax, 'host-today');
+  for (const [h, sel] of [['bookings', '.bk-list, .list, main'], ['calendar', 'main'], ['finance', 'main'], ['ops', '#lvf, main']]) {
+    await ax.evaluate((x) => { location.hash = '#' + x; }, h); await ax.waitForTimeout(700); await ax.waitForSelector(sel); await axeRun(ax, 'host-' + h);
+  }
+  await ax.click('.side [data-act=new]'); await ax.waitForTimeout(500); await axeRun(ax, 'host-new-booking');
+  await ax.keyboard.press('Escape').catch(() => {});
+  // XSS: a hostile guest name must render as text, never as markup.
+  const xssName = 'Demo <img src=x onerror="window.__xss=1"><script>window.__xss=2</script>';
+  const made = await ax.evaluate(async (name) => {
+    const d = new Date(Date.now() + 8 * 3600e3 + 40 * 86400e3).toISOString().slice(0, 10), d2 = new Date(Date.now() + 8 * 3600e3 + 41 * 86400e3).toISOString().slice(0, 10);
+    const r = await fetch('/api/host/bookings', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf': SH.csrf }, body: JSON.stringify({ unit_id: 'kk-room1', checkin_date: d, checkout_date: d2, pax: 1, guest_name: name, guest_phone: '0140000096', internal_value: '150', source: 'direct' }) });
+    return r.json();
+  }, xssName);
+  await ax.evaluate(() => { location.hash = '#bookings'; }); await ax.waitForTimeout(900);
+  const xssShown = await ax.evaluate(() => document.body.textContent.includes('<img src=x'));
+  const g9 = await newPage(390, 844); await g9.goto(made.share.link); await g9.waitForSelector('#s-booking'); await g9.waitForTimeout(500);
+  const xssFired = await ax.evaluate(() => window.__xss) || await g9.evaluate(() => window.__xss);
+  check('S02-xss', !xssFired && xssShown && !(await ax.$('img[src="x"]')) && !(await g9.$('img[src="x"]')), 'hostile guest name shown as plain text on host + guest pages, no script ran');
+  await axeRun(g9, 'guest-390');
+  await g9.click('[data-l=ms]').catch(() => {}); await g9.waitForTimeout(300); await axeRun(g9, 'guest-390-bm');
+  // S04: second device sees what the first saved (server persistence, not local storage)
+  const dev2 = await browser.newContext({ viewport: { width: 768, height: 1024 } });
+  const d2 = await dev2.newPage();
+  await d2.goto(BASE + '/host'); await d2.fill('#code', CODE); await d2.click('button[type=submit]'); await d2.waitForSelector('.kpis');
+  await d2.evaluate(() => { location.hash = '#bookings'; }); await d2.waitForTimeout(900);
+  check('S04-ui', await d2.evaluate((ref) => document.body.textContent.includes(ref), made.ref), `booking ${made.ref} made on device 1 appears on device 2 (separate browser, fresh login)`);
+  await dev2.close();
+  // UX01: 430 portrait and phone/tablet landscape
+  for (const [w, h, label] of [[430, 932, '430'], [844, 390, 'phone-landscape'], [1024, 768, 'tablet-landscape']]) {
+    await g9.setViewportSize({ width: w, height: h }); await g9.waitForTimeout(200);
+    await ax.setViewportSize({ width: w, height: h }); await ax.evaluate(() => { location.hash = '#today'; }); await ax.waitForTimeout(600);
+    check('UX01-' + label, await noHScroll(g9) && await noHScroll(ax), `guest + host fit at ${w}×${h}`);
+  }
+  await g9.screenshot({ path: `${SHOTS}/guest-phone-landscape.png` }); await ax.setViewportSize({ width: 844, height: 390 }); await ax.screenshot({ path: `${SHOTS}/host-phone-landscape.png` });
+  // housekeeping page a11y (390)
+  const hk9 = await newPage(390, 844); await hk9.goto(hkLink); await hk9.waitForSelector('#stf'); await axeRun(hk9, 'housekeeping-390'); await hk9.close();
+  fs.writeFileSync(path.join(SHOTS, 'a11y-results.json'), JSON.stringify(a11y, null, 1));
+  await g9.close(); await ax.close();
+
   // revoked / bad link page
   const bad = await newPage(375);
   await bad.goto(BASE + '/g/' + 'A'.repeat(43)); await bad.waitForSelector('h1');
