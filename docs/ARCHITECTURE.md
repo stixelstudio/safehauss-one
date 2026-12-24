@@ -60,7 +60,7 @@ Google Drive › SAFEHAUSS_ONE_V9.1 (database, private uploads, filed PDFs, dail
 - **Same business code.** `src/router.js` is transport-agnostic; `src/platform.js` is the only seam. Node: disk + `node:sqlite` (`src/platform-node.js`). Apps Script: Drive + sql.js (`gas/platform-gas.js`).
 - **Bundle.** `gas/build.js` replaces Node built-ins with `gas/shims/` (crypto on audited `@noble/*` with SecureRandom from `Utilities.getUuid`; `Buffer`; `URLSearchParams`). sql.js (SQLite compiled to JS) is patched to start synchronously, because Apps Script handlers cannot await.
 - **PDF.** Rendered as HTML (`gas/pdf.js`) and converted by Apps Script's HTML→PDF.
-- **Sessions.** Apps Script cannot set cookies. The session id comes back in the response envelope and is kept in localStorage. It expires on the server after 12 h and is cleared on sign-out. CSRF is still required for writes.
+- **Sessions.** Apps Script cannot set cookies. The session id comes back in the response envelope and is kept in localStorage. It stays valid until sign-out or a host code change (owner decision) and is cleared on sign-out. CSRF is still required for writes.
 - **Rate limit.** No client IP is available, so failures are counted per tab id, and the global limit still applies.
 - **Tests.** `tests/gas.test.js` runs the built bundle in `gas/emulator.js`: a bare V8 context per request, with in-memory Drive, Properties, Cache and Lock. `scripts/gas-local.js` serves Pages plus the emulator, so `tests/ui.e2e.js` runs unchanged against it.
 

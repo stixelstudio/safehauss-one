@@ -12,7 +12,7 @@ SH.csrf = null;
 // Transport. Same-origin Node server by default; when config.js sets SH_CONFIG.api (Google Apps Script
 // web app URL) every call is sent there as one POST. Apps Script cannot set cookies, so the host session
 // id is kept in this browser's localStorage (like the 12-hour cookie of the Node server: it expires on the
-// server after 12 hours and is removed on sign-out) and is sent in the request body.
+// server only on sign-out or a host code change) and is sent in the request body.
 const CFG = window.SH_CONFIG || {};
 SH.remote = !!CFG.api;
 const store = (S) => ({ get: (k) => { try { return S().getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? S().removeItem(k) : S().setItem(k, v); } catch {} } });

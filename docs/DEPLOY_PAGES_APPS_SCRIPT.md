@@ -72,6 +72,6 @@ Selesai. Mulakan ujian ikut Google Sheet senarai semak (folder `07 Reports & Aud
 ## Had yang perlu diketahui
 - **Kelajuan:** setiap tindakan mengambil ±1–3 saat, kerana Apps Script memuat backend dan pangkalan data untuk setiap permintaan.
 - **Satu permintaan pada satu masa:** penulisan diproses berturut-turut (script lock), jadi tiada data bertindih. Jika sistem sibuk lebih 30 saat, akan keluar mesej "busy — try again".
-- **Sesi host:** disimpan dalam pelayar (localStorage), tamat dalam 12 jam di pelayan, dan dipadam bila log keluar.
+- **Sesi host:** disimpan dalam pelayar (localStorage), kekal log masuk sehingga anda tekan Log out atau tukar kod host.
 - **Had cubaan kod salah:** Apps Script tidak dapat melihat alamat IP, jadi had dikira bagi setiap tab, dan had global 30 cubaan setiap 15 minit tetap terpakai.
 - **PDF:** dijana oleh penukar HTML→PDF Google. Rupanya hampir sama dengan versi Node, tetapi belum disahkan pada akaun sebenar sehingga anda menguji.
