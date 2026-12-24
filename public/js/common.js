@@ -9,17 +9,78 @@ SH.nights = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 SH.todayMyt = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 SH.addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400e3).toISOString().slice(0, 10);
 SH.csrf = null;
+// Transport. Same-origin Node server by default; when config.js sets SH_CONFIG.api (Google Apps Script
+// web app URL) every call is sent there as one POST. Apps Script cannot set cookies, so the host session
+// id lives in sessionStorage (cleared when the tab closes) and is sent in the request body.
+const CFG = window.SH_CONFIG || {};
+SH.remote = !!CFG.api;
+const ss = { get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} } };
+const device = () => { let d = null; try { d = localStorage.getItem('sh1_dev'); if (!d) { d = SH.uid(); localStorage.setItem('sh1_dev', d); } } catch {} return d || 'x'; };
+function fail(status, j) { const e = new Error((j && j.error) || (status ? 'Request failed' : 'No connection. Check your internet and try again.')); e.status = status; e.code = j && j.code; e.details = j && j.details; return e; }
+async function remote(method, url, body, opt = {}) {
+  const [p, q = ''] = url.split('?');
+  const h = {}; if (SH.csrf && method !== 'GET') h['x-csrf'] = SH.csrf; if (opt.idem) h['idempotency-key'] = opt.idem;
+  const msg = { m: method, p, q, h, b: body ? JSON.stringify(body) : null, sid: ss.get('sh1_sid'), d: device(), t: 1 };
+  let r;
+  try { r = await fetch(CFG.api, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(msg), redirect: 'follow', credentials: 'omit', referrerPolicy: 'no-referrer' }); }
+  catch { throw fail(0); }
+  const env = await r.json().catch(() => null);
+  if (!env || typeof env.status !== 'number') throw fail(r.ok ? 502 : r.status, { error: 'The server did not answer properly. Please try again.' });
+  if (env.session) ss.set('sh1_sid', env.session.clear ? null : env.session.set);
+  if (env.status >= 400) throw fail(env.status, env.json);
+  return env;
+}
 SH.api = async (method, url, body, opt = {}) => {
+  if (SH.remote) return (await remote(method, url, body, opt)).json;
   const headers = { 'content-type': 'application/json' };
   if (SH.csrf && method !== 'GET') headers['x-csrf'] = SH.csrf;
   if (opt.idem) headers['idempotency-key'] = opt.idem;
   let r;
   try { r = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' }); }
-  catch { const e = new Error('No connection. Check your internet and try again.'); e.status = 0; throw e; }
+  catch { throw fail(0); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.error || 'Request failed'); e.status = r.status; e.code = j.code; e.details = j.details; throw e; }
+  if (!r.ok) throw fail(r.status, j);
   return j;
 };
+// Private files (PDFs, photos, CSV) come through the API, never from a public path.
+SH.fetchBlob = async (url) => {
+  if (!SH.remote) {
+    let r; try { r = await fetch(url, { credentials: 'same-origin' }); } catch { throw fail(0); }
+    if (!r.ok) throw fail(r.status, await r.json().catch(() => ({})));
+    const cd = r.headers.get('content-disposition') || ''; const m = cd.match(/filename="([^"]+)"/);
+    return { blob: await r.blob(), name: m ? m[1] : 'file', download: /^attachment/.test(cd) };
+  }
+  const env = await remote('GET', url);
+  const f = env.file; if (!f) throw fail(404, { error: 'Not found' });
+  const bin = atob(f.b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return { blob: new Blob([u8], { type: f.mime }), name: f.name, download: f.disposition === 'attachment' };
+};
+const blobCache = new Map();
+SH.hydrate = (root = document) => {
+  root.querySelectorAll('img[data-api-src]:not([data-ld])').forEach(img => {
+    img.setAttribute('data-ld', '1');
+    const u = img.getAttribute('data-api-src');
+    const p = blobCache.get(u) || SH.fetchBlob(u).then(x => URL.createObjectURL(x.blob));
+    blobCache.set(u, p);
+    p.then(src => { img.src = src; }, () => { blobCache.delete(u); img.alt = (img.alt ? img.alt + ' — ' : '') + 'not available'; img.classList.add('img-missing'); });
+  });
+};
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest && ev.target.closest('a[data-api-href]');
+  if (!a) return;
+  ev.preventDefault();
+  if (a.getAttribute('aria-busy') === 'true') return;
+  const u = a.getAttribute('data-api-href');
+  const w = /\.csv(\?|$)/.test(u) ? null : window.open('', '_blank'); // open now: pop-up blockers allow it only inside the click
+  a.setAttribute('aria-busy', 'true');
+  SH.fetchBlob(u).then(({ blob, name, download }) => {
+    const href = URL.createObjectURL(blob);
+    if (w && !download) { w.location.href = href; }
+    else { if (w) w.close(); const x = document.createElement('a'); x.href = href; x.download = name; document.body.appendChild(x); x.click(); x.remove(); }
+    setTimeout(() => URL.revokeObjectURL(href), 60000);
+  }, (e) => { if (w) w.close(); SH.toast(e.message, true); }).finally(() => a.removeAttribute('aria-busy'));
+});
+new MutationObserver(() => SH.hydrate()).observe(document.documentElement, { childList: true, subtree: true });
 SH.toast = (msg, bad) => {
   document.querySelectorAll('.toast').forEach(t => t.remove());
   const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', 'status'); t.textContent = msg;

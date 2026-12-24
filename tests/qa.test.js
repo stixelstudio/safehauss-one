@@ -43,7 +43,7 @@ after(() => { const ic = require('../src/integrity').check(app.db); app.server.c
 
 // Every route in the server, with sample values for its parameters.
 function routes() {
-  const src = fs.readFileSync(path.join(ROOT, 'src', 'server.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'src', 'router.js'), 'utf8');
   const out = [];
   for (const m of src.matchAll(/\['(GET|POST)', \/\^(.*?)\$\/, /g)) {
     let p = m[2].replace(/\\\//g, '/').replace(/\\\./g, '.')
@@ -222,7 +222,7 @@ test('S03 public surface scan: no secrets, admin media, host QR, trackers or thi
   for (const f of walk(path.join(ROOT, 'content'))) if (/"(pin|password|wifi_password|door_code|lock_code)"\s*:/i.test(fs.readFileSync(f, 'utf8'))) problems.push('secret field in ' + f);
   assert.deepEqual(problems, []);
   // Served pages and private API: CSP, no-referrer, nosniff; private data not cacheable.
-  const page = await call('GET', '/g/' + crypto.randomBytes(32).toString('base64url'));
+  const page = await call('GET', '/guest.html');
   assert.match(page.headers.get('content-security-policy') || '', /default-src 'self'/);
   assert.equal(page.headers.get('referrer-policy'), 'no-referrer');
   assert.match(page.headers.get('x-robots-tag') || '', /noindex/);

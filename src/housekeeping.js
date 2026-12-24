@@ -24,7 +24,7 @@ function issueLink(db, cfg, bookingId) {
 function activeLink(db, cfg, bookingId) {
   const r = db.prepare("SELECT token_enc, expires_at FROM access_tokens WHERE booking_id=? AND kind='task' AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1").get(bookingId);
   if (!r || r.expires_at <= now()) return null;
-  return { link: `${cfg.publicBaseUrl}/hk/${decrypt(cfg.appSecret, r.token_enc)}`, expires_at: r.expires_at };
+  return { link: `${cfg.publicBaseUrl}/hk.html#/hk/${decrypt(cfg.appSecret, r.token_enc)}`, expires_at: r.expires_at };
 }
 function shareLink(db, cfg, actor, bookingId, renew) {
   return tx(db, () => {

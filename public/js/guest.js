@@ -3,7 +3,8 @@
 (() => {
 const { esc, rm, icon, api, toast, busy, copy } = SH;
 const app = document.getElementById('app');
-const token = location.pathname.split('/g/')[1];
+window.addEventListener('hashchange', () => location.reload()); // another link opened in the same tab
+const token = (location.pathname + location.hash).split('/g/')[1] || '';
 let V = null;
 let lang = (() => { let s = null; try { s = localStorage.getItem('sh1_lang'); } catch {} return s === 'en' || s === 'ms' ? s : (/^ms\b/i.test(navigator.language || '') ? 'ms' : 'en'); })();
 const open = new Set();
@@ -113,7 +114,7 @@ const dfmt = (iso, o = { weekday: 'short', day: 'numeric', month: 'short' }) => 
 async function load() {
   try { V = await api('GET', '/api/g/' + encodeURIComponent(token)); render(); }
   catch (e) {
-    app.innerHTML = `<div class="g"><div class="g-top"><img src="/assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32"></div>
+    app.innerHTML = `<div class="g"><div class="g-top"><img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32"></div>
       <div class="secs"><div class="card stack"><h1>${esc(e.status === 0 ? e.message : T().notfound)}</h1><p>${esc(e.status === 0 ? '' : T().notfoundP)}</p></div></div></div>`;
   }
 }
@@ -130,7 +131,7 @@ function render() {
   const target = { arrival: 'arrival', pay: 'pay', payment_review: 'pay', wait: 'gallery', checkin: 'in', stay: 'home', checkout: 'out', refund_status: 'out', refund_details: 'out', done: 'pay' }[V.next_action];
   const wa = V.host_whatsapp ? `https://wa.me/${V.host_whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi, ${b.guest_name} here (${b.ref}).`)}` : null;
   app.innerHTML = `<div class="g">
-    <header class="g-top"><img src="/assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32">
+    <header class="g-top"><img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32">
       <div class="lang" role="group" aria-label="${esc(t.lang)}"><button data-l="en" aria-pressed="${lang === 'en'}">EN</button><button data-l="ms" aria-pressed="${lang === 'ms'}">BM</button></div></header>
     <div class="hero">${c.hero ? `<img src="${esc(c.hero)}" alt="${esc(c.name)}" width="1280" height="720" fetchpriority="high">` : ''}</div>
     <div class="hero-txt"><p class="muted small">${esc(t.welcome)}, <b>${esc(b.guest_name)}</b></p><h1>${esc(c.name)}</h1><p class="muted">${esc(b.unit)} · ${esc(L(c.area))}</p></div>
@@ -203,14 +204,14 @@ function payHtml() {
   }
   if (p.proofs && p.proofs.length) h += `<h3 class="mt">${esc(t.proofs)}</h3>` + p.proofs.map(x => `<div class="money-line"><span>${esc(x.created_at)} · ${rm(x.amount_sen)}${x.note ? `<br><span class="small">${esc(x.note)}</span>` : ''}</span>
     <span class="pill ${x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'bad' : 'warn'}">${esc(t.pst[x.status])}</span></div>`).join('');
-  h += `<h3 class="mt">${esc(t.docs)}</h3>` + (V.documents.length ? V.documents.map(d => `<a class="money-line doc" href="${gurl('docs/' + d.serial + '.pdf')}" target="_blank" rel="noopener"><span>${esc(t.dtypes[d.type] || d.type)} <span class="small muted">${esc(d.serial)}</span></span><span class="small">PDF ↗</span></a>`).join('') : `<p class="small muted">${esc(t.nodocs)}</p>`);
+  h += `<h3 class="mt">${esc(t.docs)}</h3>` + (V.documents.length ? V.documents.map(d => `<a class="money-line doc" href="#" data-api-href="${gurl('docs/' + d.serial + '.pdf')}" target="_blank" rel="noopener"><span>${esc(t.dtypes[d.type] || d.type)} <span class="small muted">${esc(d.serial)}</span></span><span class="small">PDF ↗</span></a>`).join('') : `<p class="small muted">${esc(t.nodocs)}</p>`);
   return h;
 }
 function payBox(p) {
   const t = T(), r = p.receiving;
   const row = (k, v, mono) => `<div class="money-line"><span>${esc(k)}</span><span class="${mono ? 'mono' : ''}"><b>${esc(v)}</b> <button type="button" class="btn btn-soft btn-sm" data-copy="${esc(v.replace(/\s/g, ''))}">${esc(t.copy)}</button></span></div>`;
   return `<div class="card stack paybox"><p>${esc(t.howpay)}</p>
-    ${r.has_qr ? `<img class="payqr" src="${gurl('file/payqr')}" alt="${esc(t.qr_alt)}" width="260" height="260">` : ''}
+    ${r.has_qr ? `<img class="payqr" data-api-src="${gurl('file/payqr')}" alt="${esc(t.qr_alt)}" width="260" height="260">` : ''}
     <div>${row(t.bank, r.bank_name || '')}${row(t.holder, r.holder || '')}${row(t.acct, r.account || '', true)}${row(t.due, (p.due_sen / 100).toFixed(2), true)}</div></div>
     ${p.under_review ? '' : `<form id="pf" class="stack" novalidate><h3>${esc(t.upload)}</h3>
       <label class="f">${esc(t.file)}<input type="file" name="file" accept="image/*,application/pdf" required></label>
@@ -276,7 +277,7 @@ function accessHtml() {
 function visitorHtml() {
   const t = T(), v = V.visitor_qr;
   if (!v) return '';
-  return v.available ? `<div class="card stack"><h3>${esc(t.vq_title)}</h3><img class="payqr" src="${gurl('file/visitor-qr')}" alt="${esc(t.vq_title)}" width="260" height="260"><p class="small muted">${esc(t.vq_show)}</p></div>`
+  return v.available ? `<div class="card stack"><h3>${esc(t.vq_title)}</h3><img class="payqr" data-api-src="${gurl('file/visitor-qr')}" alt="${esc(t.vq_title)}" width="260" height="260"><p class="small muted">${esc(t.vq_show)}</p></div>`
     : `<div class="note info small"><b>${esc(t.vq_title)}:</b> ${esc(t.vq_wait)}</div>`;
 }
 function rulesHtml() {
@@ -337,7 +338,7 @@ function refundCard() {
   const st = r.status || 'awaiting_inspection';
   let h = `<div class="card stack" id="rcard"><div class="row between"><h3>${esc(t.rs_title)}</h3><span class="pill ${st === 'transferred' ? 'ok' : ['failed', 'disputed', 'awaiting_details'].includes(st) ? 'warn' : 'info'}">${esc(t.rs[st] || st)}</span></div>`;
   h += `<div class="money-line"><span>${esc(t.rs_received)}</span><span class="mono">${rm(r.received_sen)}</span></div>`;
-  for (const d of r.deductions) h += `<div class="money-line"><span>${esc(d.reason)}${d.evidence ? ` · <a href="${gurl('evidence/' + d.evidence)}" target="_blank" rel="noopener">${esc(t.rs_photo)}</a>` : ''}</span><span class="mono">− ${rm(d.amount_sen)}</span></div>`;
+  for (const d of r.deductions) h += `<div class="money-line"><span>${esc(d.reason)}${d.evidence ? ` · <a href="#" data-api-href="${gurl('evidence/' + d.evidence)}" target="_blank" rel="noopener">${esc(t.rs_photo)}</a>` : ''}</span><span class="mono">− ${rm(d.amount_sen)}</span></div>`;
   if (r.credit_sen) h += `<div class="money-line"><span>${esc(t.rs_credit)}</span><span class="mono">${rm(r.credit_sen)}</span></div>`;
   if (r.refund_due_sen != null || r.transferred_sen) h += `<div class="money-line total"><span>${esc(t.rs_refund)}</span><span class="mono">${rm(st === 'transferred' ? r.transferred_sen : r.refund_due_sen)}</span></div>`;
   const dd = r.destination;

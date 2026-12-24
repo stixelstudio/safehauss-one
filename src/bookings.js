@@ -95,7 +95,7 @@ function planCharges(db, u, f) {
   return { internal, charges, flags, source };
 }
 
-function guestLink(cfg, tok) { return `${cfg.publicBaseUrl}/g/${tok}`; }
+function guestLink(cfg, tok) { return `${cfg.publicBaseUrl}/guest.html#/g/${tok}`; }
 function fmtDate(d) { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
 function fmtTime(t) { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; }
 // No payment data, codes or passwords in the message — only the personal link.

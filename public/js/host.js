@@ -18,7 +18,7 @@ async function loadUnits() { const u = await api('GET', '/api/host/units'); S.un
 function loginView(msg) {
   app.innerHTML = `${S.staging ? '<div class="staging">STAGING · demo data only</div>' : ''}
   <main class="login"><form class="card stack" id="lf" autocomplete="off">
-    <img src="/assets/brand/safehauss-logo.png" alt="SafeHauss" width="180" height="75">
+    <img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="180" height="75">
     <h1>Host access</h1>
     <label class="f">Host code<input id="code" type="password" inputmode="text" autocomplete="current-password" required autofocus></label>
     <div id="lerr" class="err ${msg ? '' : 'hidden'}" role="alert">${esc(msg || '')}</div>
@@ -40,9 +40,9 @@ function shell(active, title, body, actions = '') {
   const nav = NAV.map(([id, label, ic]) => `<a href="#${id}" ${id === active ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></a>`).join('');
   app.innerHTML = `${S.staging ? '<div class="staging">STAGING · demo data only · no real payments or messages</div>' : ''}
   <div class="shell">
-    <aside class="side"><img src="/assets/brand/safehauss-logo.png" alt="SafeHauss" width="150" height="62"><nav class="nav">${nav}</nav>
+    <aside class="side"><img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="150" height="62"><nav class="nav">${nav}</nav>
       <div class="grow"></div><button class="btn btn-primary" data-act="new">${icon('plus')} New booking</button></aside>
-    <main class="main"><div class="topbar"><img class="mobile-logo" src="/assets/brand/safehauss-mark.png" alt="" width="18" height="30"><h1 class="grow">${title}</h1>${actions}</div><div id="view">${body}</div></main>
+    <main class="main"><div class="topbar"><img class="mobile-logo" src="assets/brand/safehauss-mark.png" alt="" width="18" height="30"><h1 class="grow">${title}</h1>${actions}</div><div id="view">${body}</div></main>
   </div>
   <nav class="bottom-nav" aria-label="Main">${nav}</nav>
   <button class="btn btn-primary fab" data-act="new" aria-label="New booking">${icon('plus')} New</button>`;
@@ -181,7 +181,7 @@ const F = { tab: 'overview', from: null, to: null, property: '', meta: null };
 const fq = () => `from=${F.from}&to=${F.to}${F.property ? '&property=' + F.property : ''}`;
 const canWrite = () => S.user && S.user.role !== 'accountant';
 const pill = ([l, c]) => `<span class="pill ${c}">${esc(l)}</span>`;
-const docLink = (s) => `<a class="pill info" href="/api/host/docs/${esc(s)}.pdf" target="_blank" rel="noopener">${esc(s)}</a>`;
+const docLink = (s) => `<a class="pill info" href="#" data-api-href="/api/host/docs/${esc(s)}.pdf" target="_blank" rel="noopener">${esc(s)}</a>`;
 async function financeView() {
   F.from = F.from || monthStart(); F.to = F.to || SH.todayMyt();
   const tabs = `<div class="tabs" role="toolbar" aria-label="Finance sections">${FTABS.map(([k, l]) => `<button data-ft="${k}" aria-pressed="${F.tab === k}">${l}</button>`).join('')}</div>`;
@@ -219,7 +219,7 @@ async function finOverview() {
       <button class="btn btn-soft" data-fa="payout">Platform payout</button><button class="btn btn-soft" data-fa="expense">Money out / bill</button>
       <button class="btn btn-soft" data-fa="receipt">Other money in</button><button class="btn btn-soft" data-fa="settle">Owner / host settlement</button></div></div>` : ''}
     <div class="card stack"><h2>Report</h2><p class="small muted">Management view for ${esc(d(F.from))} – ${esc(d(F.to))}. The accountant must review classification before it is used for tax.</p>
-      <div class="row wrap gap"><button class="btn btn-line" id="rpt">Show report</button><a class="btn btn-line" href="/api/host/finance/report.csv?${fq()}">Download CSV</a></div><div id="rptv"></div></div>`;
+      <div class="row wrap gap"><button class="btn btn-line" id="rpt">Show report</button><a class="btn btn-line" href="#" data-api-href="/api/host/finance/report.csv?${fq()}">Download CSV</a></div><div id="rptv"></div></div>`;
 }
 async function finPayouts() {
   const r = await api('GET', '/api/host/finance/payouts');
@@ -238,7 +238,7 @@ async function finExpenses() {
   const r = await api('GET', '/api/host/finance/expenses?' + fq());
   const rows = r.expenses.map(e => `<div class="card stack"><div class="row between"><b>${esc(e.description)}</b>${pill(ESTAT[e.status])}</div>
     <div class="small muted">${esc(e.category_label)} · ${esc(e.splits.length ? e.splits.map(s => propShort(s.property_id) + ' ' + rm(s.amount_sen)).join(' + ') : propShort(e.property_id))} · ${esc(d(e.incurred_date))}${e.payee ? ' · ' + esc(e.payee) : ''}${e.is_asset ? ' · asset?' : ''}</div>
-    <div class="row between"><span class="mono">${rm(e.amount_sen)}</span><span class="row gap">${e.supplier_doc_file_id ? `<a class="pill" href="/api/host/finance/files/${esc(e.supplier_doc_file_id)}" target="_blank" rel="noopener">Receipt</a>` : '<span class="pill warn">No receipt</span>'}${e.pv ? docLink(e.pv) : ''}
+    <div class="row between"><span class="mono">${rm(e.amount_sen)}</span><span class="row gap">${e.supplier_doc_file_id ? `<a class="pill" href="#" data-api-href="/api/host/finance/files/${esc(e.supplier_doc_file_id)}" target="_blank" rel="noopener">Receipt</a>` : '<span class="pill warn">No receipt</span>'}${e.pv ? docLink(e.pv) : ''}
     ${canWrite() && e.status === 'payable' ? `<button class="btn btn-primary btn-sm" data-epay="${esc(e.id)}" data-hasdoc="${e.supplier_doc_file_id ? 1 : ''}">Mark paid</button><button class="btn btn-line btn-sm" data-evoid="${esc(e.id)}">Void</button>` : ''}</span></div></div>`).join('');
   const tot = r.expenses.filter(e => e.status !== 'void').reduce((s, e) => s + e.amount_sen, 0);
   return `${canWrite() ? '<div class="row wrap gap"><button class="btn btn-primary" data-fa="expense">+ Money out / bill</button><button class="btn btn-line" data-fa="receipt">+ Other money in</button></div>' : ''}
@@ -247,7 +247,7 @@ async function finExpenses() {
 async function finSettle() {
   const [p, s] = await Promise.all([api('GET', '/api/host/finance/payees'), api('GET', '/api/host/finance/settlements')]);
   S.payees = p.payees; S.agreements = p.agreements;
-  const ags = p.agreements.map(a => `<div class="money-line"><span><b>${esc(a.payee)}</b> · ${esc(propShort(a.property_id))}<br><span class="small muted">${esc(a.label)} · ${a.params.amount_sen ? rm(a.params.amount_sen) : a.params.pct + '% of ' + esc(a.params.base.replace(/_/g, ' '))} · from ${esc(d(a.effective_from))}${a.effective_to ? ' to ' + esc(d(a.effective_to)) : ''}</span></span>${a.file_id ? `<a class="pill" href="/api/host/finance/files/${esc(a.file_id)}" target="_blank" rel="noopener">Agreement</a>` : '<span class="pill warn">No signed copy</span>'}</div>`).join('');
+  const ags = p.agreements.map(a => `<div class="money-line"><span><b>${esc(a.payee)}</b> · ${esc(propShort(a.property_id))}<br><span class="small muted">${esc(a.label)} · ${a.params.amount_sen ? rm(a.params.amount_sen) : a.params.pct + '% of ' + esc(a.params.base.replace(/_/g, ' '))} · from ${esc(d(a.effective_from))}${a.effective_to ? ' to ' + esc(d(a.effective_to)) : ''}</span></span>${a.file_id ? `<a class="pill" href="#" data-api-href="/api/host/finance/files/${esc(a.file_id)}" target="_blank" rel="noopener">Agreement</a>` : '<span class="pill warn">No signed copy</span>'}</div>`).join('');
   const st = s.settlements.map(x => `<div class="card stack"><div class="row between"><b>${esc(x.payee)} · ${esc(x.kind === 'owner' ? 'Owner settlement' : 'Host commission')}</b>${pill(SSTAT[x.status])}</div>
     <div class="small muted">${esc(propShort(x.property_id))} · ${esc(d(x.period_from))} – ${esc(d(x.period_to))} · ${esc(x.calc.formula)} · ${x.calc.totals.eligible} booking(s), ${x.calc.totals.excluded} excluded</div>
     <div class="row between"><span class="mono">${rm(x.amount_sen)}</span><span class="row wrap gap">${x.documents.map(dd => docLink(dd.serial)).join('')}
@@ -490,7 +490,7 @@ async function opsTurn() {
 async function opsReports() {
   const r = await api('GET', `/api/host/ops/report?from=${O.from}&to=${O.to}`);
   const q = `from=${O.from}&to=${O.to}`;
-  const dl = (sec) => `<a class="btn btn-line btn-sm" href="/api/host/ops/report/${sec}.csv?${q}">CSV</a>`;
+  const dl = (sec) => `<a class="btn btn-line btn-sm" href="#" data-api-href="/api/host/ops/report/${sec}.csv?${q}">CSV</a>`;
   return `<form id="orf" class="row wrap gap fin-filter"><label class="f">From<input type="date" name="from" value="${O.from}"></label><label class="f">To<input type="date" name="to" value="${O.to}"></label></form>
     <div class="card stack"><div class="row between"><h2>Occupancy</h2>${dl('occupancy')}</div>${r.occupancy.map(u => `<div class="money-line"><span>${esc(unitShort[u.unit_id] || u.unit)} <span class="small muted">· ${u.bookings} booking(s) · ${u.nights_booked}/${u.nights_in_period} nights${u.nights_blocked ? ' · ' + u.nights_blocked + ' blocked' : ''}</span></span><span class="mono">${u.occupancy_pct}%</span></div>`).join('')}
       <p class="small muted">Kajang Entire and KK rooms share resources: a KK Entire booking also fills Room 1 and Room 2.</p></div>
@@ -513,7 +513,7 @@ async function opsFiling() {
     <div class="small">${f.recent.map(x => `<div class="mono-sm">${esc(x.path)}</div>`).join('')}</div></div>
     <div class="card stack"><h2>Finance OS export</h2><p class="small muted">Journal lines (debit/credit) for each bank movement, platform revenue and retained deposit, with transaction, voucher and booking IDs. Account names are a <b>proposal</b> — your accountant confirms the mapping, legal entity and revenue treatment. Nothing is sent anywhere.</p>
       <form id="jof" class="row wrap gap fin-filter"><label class="f">From<input type="date" name="from" value="${O.from}"></label><label class="f">To<input type="date" name="to" value="${O.to}"></label></form>
-      <div class="row wrap gap"><button class="btn btn-line" id="jchk">Check journals</button><a class="btn btn-line" id="jcsv" href="/api/host/ops/finance-os.csv?${q}">Download CSV</a></div><div id="jres"></div></div>`;
+      <div class="row wrap gap"><button class="btn btn-line" id="jchk">Check journals</button><a class="btn btn-line" id="jcsv" href="#" data-api-href="/api/host/ops/finance-os.csv?${q}">Download CSV</a></div><div id="jres"></div></div>`;
 }
 function wireOps(v) {
   const $ = (s) => v.querySelector(s);
@@ -789,8 +789,8 @@ const WHY = { arrival: 'arrival form + rules', payment: 'payment', time: 'releas
 const PST = { under_review: ['warn', 'To check'], duplicate_hold: ['bad', 'Same image used before'], approved: ['ok', 'Approved'], rejected: ['bad', 'Rejected'] };
 function paySection(b) {
   const proofs = b.proofs.map(p => `<div class="money-line"><span>${esc(p.created_at.slice(0, 10))} · ${rm(p.claimed_amount_sen)}${p.claimed_ref ? ' · ' + esc(p.claimed_ref) : ''} <span class="pill ${PST[p.status][0]}">${PST[p.status][1]}</span>${p.review_note ? `<br><span class="small muted">${esc(p.review_note)}</span>` : ''}</span>
-    ${['under_review', 'duplicate_hold'].includes(p.status) ? `<button class="btn btn-primary btn-sm" data-proof="${esc(p.id)}">Review</button>` : `<a class="small" href="/api/host/files/${esc(p.file_id)}" target="_blank" rel="noopener">View</a>`}</div>`).join('');
-  const docs = b.documents.map(x => `<a class="pill ${x.audience === 'internal' ? '' : 'info'}" href="/api/host/docs/${esc(x.serial)}.pdf" target="_blank" rel="noopener">${esc(x.serial)}${x.audience === 'internal' ? ' (internal)' : ''}</a>`).join(' ');
+    ${['under_review', 'duplicate_hold'].includes(p.status) ? `<button class="btn btn-primary btn-sm" data-proof="${esc(p.id)}">Review</button>` : `<a class="small" href="#" data-api-href="/api/host/files/${esc(p.file_id)}" target="_blank" rel="noopener">View</a>`}</div>`).join('');
+  const docs = b.documents.map(x => `<a class="pill ${x.audience === 'internal' ? '' : 'info'}" href="#" data-api-href="/api/host/docs/${esc(x.serial)}.pdf" target="_blank" rel="noopener">${esc(x.serial)}${x.audience === 'internal' ? ' (internal)' : ''}</a>`).join(' ');
   return `<div class="card stack"><h3>Payments &amp; documents</h3>${proofs || '<p class="small muted">No payment proof uploaded yet.</p>'}
     ${b.money.credit_sen ? `<div class="note info small">Overpayment credit ${rm(b.money.credit_sen)} — settle at refund.</div>` : ''}
     ${b.deposit_held_sen ? `<div class="money-line"><span>Deposit held (refundable)</span><span class="mono">${rm(b.deposit_held_sen)}</span></div>` : ''}
@@ -819,7 +819,7 @@ async function reviewProof(pid) {
   const exp = p.expected.map(c => `<div class="money-line"><span>${esc(c.description)}</span><span class="mono">${rm(c.open_sen)}</span></div>`).join('');
   const sh = sheet(`Check payment · ${p.guest}`, `<div class="stack">
     ${p.status === 'duplicate_hold' ? '<div class="note warn small"><b>This exact image was uploaded before.</b> Only approve if the bank shows a separate, new credit.</div>' : ''}
-    <div class="proof-view"><img src="/api/host/files/${esc(p.file_id)}" alt="Payment proof from guest" class="proof-img"><a class="small" href="/api/host/files/${esc(p.file_id)}" target="_blank" rel="noopener">Open full size</a></div>
+    <div class="proof-view"><img data-api-src="/api/host/files/${esc(p.file_id)}" alt="Payment proof from guest" class="proof-img"><a class="small" href="#" data-api-href="/api/host/files/${esc(p.file_id)}" target="_blank" rel="noopener">Open full size</a></div>
     <div class="card"><div class="small muted">Guest says</div><b>${rm(p.claimed_amount_sen)}</b>${p.claimed_ref ? ' · ref ' + esc(p.claimed_ref) : ''}${p.claimed_date ? ' · ' + esc(d(p.claimed_date)) : ''}
       <h3 class="mt">Expected</h3>${exp}<div class="money-line total"><span>Due</span><span class="mono">${rm(p.due_sen)}</span></div></div>
     <div class="note info small">Open your bank app first. Approve only what actually arrived. A proof screenshot is not money.</div>
@@ -851,7 +851,7 @@ async function receivingForm(pid) {
     <label class="f">Account holder<input name="holder" value="${esc(r.holder || '')}" required></label>
     <label class="f">Account number<input name="account" inputmode="numeric" value="${esc(r.account || '')}" required></label>
     <label class="f">DuitNow QR image ${r.qr_file_id ? '<span class="pill ok">saved</span>' : ''}<input type="file" name="qr" accept="image/*"></label>
-    ${r.qr_file_id ? `<img class="proof-img" src="/api/host/files/${esc(r.qr_file_id)}" alt="Current QR">` : ''}
+    ${r.qr_file_id ? `<img class="proof-img" data-api-src="/api/host/files/${esc(r.qr_file_id)}" alt="Current QR">` : ''}
     <div class="err hidden" id="rerr" role="alert"></div><button class="btn btn-primary" type="submit">Save — I confirm this account is correct</button>
     ${r.verified_at ? `<p class="small muted">Last confirmed ${esc(r.verified_at.slice(0, 10))}</p>` : ''}</form>`);
   const f = sh.el.querySelector('#rf');
@@ -884,7 +884,7 @@ function turnSection(b) {
   if (!r && !hk) return '';
   let h = '<div class="card stack"><h3>Checkout &amp; refund</h3>';
   if (r && r.checkout) h += `<p class="small">Checked out ${esc(new Date(r.checkout.submitted_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}${r.checkout.by_host ? ' · manual by host' : ''}
-    ${r.checkout.key_photo_file_id ? ` · <a href="/api/host/files/${esc(r.checkout.key_photo_file_id)}" target="_blank" rel="noopener">key photo</a>` : ''}${r.checkout.exception_note ? `<br><span class="muted">${esc(r.checkout.exception_note)}</span>` : ''}</p>`;
+    ${r.checkout.key_photo_file_id ? ` · <a href="#" data-api-href="/api/host/files/${esc(r.checkout.key_photo_file_id)}" target="_blank" rel="noopener">key photo</a>` : ''}${r.checkout.exception_note ? `<br><span class="muted">${esc(r.checkout.exception_note)}</span>` : ''}</p>`;
   if (hk) {
     h += `<div class="row">${['inspection', 'cleaning', 'laundry'].map(k => `<span class="pill ${HKS[hk.tasks[k].status]}">${k}: ${esc(k === 'inspection' && hk.tasks[k].result ? hk.tasks[k].result.replace('_', ' ') : hk.tasks[k].status.replace('_', ' '))}</span>`).join('')}
       <span class="pill ${hk.readiness.state === 'ready' ? 'ok' : 'warn'}">unit ${esc(hk.readiness.state)}</span></div>
@@ -892,7 +892,7 @@ function turnSection(b) {
       ${hk.tasks.inspection.status !== 'completed' ? '<button class="btn btn-line btn-sm" data-hkx="ok">Inspected myself — all OK</button>' : ''}
       ${hk.tasks.cleaning.status !== 'completed' ? '<button class="btn btn-line btn-sm" data-hkt="cleaning">Cleaning done</button>' : ''}${hk.tasks.laundry.status !== 'completed' ? '<button class="btn btn-line btn-sm" data-hkt="laundry">Laundry done</button>' : ''}</div>`;
   }
-  if (r && r.findings.length) h += `<div class="stack">${r.findings.map(f => `<div class="money-line"><span><b>${esc(CATL[f.category] || f.category)}</b> · ${esc(f.description)}</span>${f.evidence_file_id ? `<a class="small" href="/api/host/files/${esc(f.evidence_file_id)}" target="_blank" rel="noopener">photo</a>` : ''}</div>`).join('')}</div>`;
+  if (r && r.findings.length) h += `<div class="stack">${r.findings.map(f => `<div class="money-line"><span><b>${esc(CATL[f.category] || f.category)}</b> · ${esc(f.description)}</span>${f.evidence_file_id ? `<a class="small" href="#" data-api-href="/api/host/files/${esc(f.evidence_file_id)}" target="_blank" rel="noopener">photo</a>` : ''}</div>`).join('')}</div>`;
   if (r && (r.received_sen || r.credit_sen)) {
     const st = RST[b.status.refund] || ['', b.status.refund || '—'];
     h += `<div class="money-line"><span>Deposit received</span><span class="mono">${rm(r.received_sen)}</span></div>`;
@@ -920,7 +920,7 @@ function wireTurn(sh, b) {
   el.querySelectorAll('[data-rf]').forEach(x => x.onclick = () => busy(x, async () => {
     try {
       if (x.dataset.rf === 'reveal') { const r = await api('GET', `/api/host/bookings/${b.id}/refund/reveal`);
-        el.querySelector('#reveal').innerHTML = `<div class="mt">${r.account ? `<b class="mono">${esc(r.account)}</b> <button class="btn btn-soft btn-sm" id="cpa">Copy</button>` : ''}${r.qr_file_id ? `<img class="proof-img" src="/api/host/files/${esc(r.qr_file_id)}" alt="Guest DuitNow QR">` : ''}<p class="small muted">Viewing is recorded.</p></div>`;
+        el.querySelector('#reveal').innerHTML = `<div class="mt">${r.account ? `<b class="mono">${esc(r.account)}</b> <button class="btn btn-soft btn-sm" id="cpa">Copy</button>` : ''}${r.qr_file_id ? `<img class="proof-img" data-api-src="/api/host/files/${esc(r.qr_file_id)}" alt="Guest DuitNow QR">` : ''}<p class="small muted">Viewing is recorded.</p></div>`;
         const c = el.querySelector('#cpa'); if (c) c.onclick = async () => { if (await copy(r.account)) toast('Copied'); }; }
       if (x.dataset.rf === 'verify') { await api('POST', `/api/host/bookings/${b.id}/refund/verify`, {}); toast('Recipient verified'); reload(); }
       if (x.dataset.rf === 'fail') { const reason = prompt('What happened? (e.g. name mismatch, transfer rejected)'); if (!reason) return; await api('POST', `/api/host/bookings/${b.id}/refund/fail`, { reason, reverify: confirm('Ask the guest to re-check details (needs verification again)?') }); toast('Marked as failed — no receipt issued'); reload(); }
@@ -950,7 +950,7 @@ async function decideSheet(id) {
     <select name="ev" aria-label="Evidence">${fOpts}</select><input type="file" name="evf" accept="image/*" class="hidden" aria-label="Evidence photo"><button type="button" class="btn btn-soft btn-sm" data-rm>Remove</button></div>`;
   const sh = sheet(`Inspect & refund · ${b.guest.name}`, `<div class="stack">
     <div class="money-line"><span>Deposit held</span><span class="mono">${rm(held)}</span></div>${r.credit_sen ? `<div class="money-line"><span>Overpayment to return</span><span class="mono">${rm(r.credit_sen)}</span></div>` : ''}
-    ${r.findings.length ? `<div class="stack">${r.findings.map(f => `<div class="row">${f.evidence_file_id ? `<img class="thumb" src="/api/host/files/${esc(f.evidence_file_id)}" alt="">` : ''}<span class="small"><b>${esc(CATL[f.category] || f.category)}</b> · ${esc(f.description)}</span></div>`).join('')}</div>` : '<div class="note ok small">Inspection: all OK.</div>'}
+    ${r.findings.length ? `<div class="stack">${r.findings.map(f => `<div class="row">${f.evidence_file_id ? `<img class="thumb" data-api-src="/api/host/files/${esc(f.evidence_file_id)}" alt="">` : ''}<span class="small"><b>${esc(CATL[f.category] || f.category)}</b> · ${esc(f.description)}</span></div>`).join('')}</div>` : '<div class="note ok small">Inspection: all OK.</div>'}
     <form id="dcf" class="stack" novalidate><datalist id="dsug">${SUGGEST.map(x => `<option value="${esc(x[0])}">${x[1] ? `suggested RM${x[1]}–${x[2]}` : 'actual cost'}</option>`).join('')}</datalist>
       <div id="rows"></div><button type="button" class="btn btn-line btn-sm" id="addr">+ Add deduction</button>
       <p class="small muted">Suggestions are not approved policy. Only charge what the house rules disclose, with evidence. Normal cleaning/laundry is never charged.</p>

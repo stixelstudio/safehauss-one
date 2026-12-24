@@ -1,14 +1,14 @@
 'use strict';
 // Core: config, DB, crypto helpers, money/time utilities, audit.
-const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { DatabaseSync } = require('node:sqlite');
+const platform = require('./platform');
 
 const ROOT = path.resolve(__dirname, '..');
+const ENV = () => (typeof process !== 'undefined' && process.env) || {};
 
 function loadConfig(over = {}) {
-  const env = { ...process.env, ...over };
+  const env = { ...ENV(), ...over };
   const appSecret = env.APP_SECRET;
   if (!appSecret || appSecret.length < 32) throw new Error('APP_SECRET (>=32 chars) is required — see env.example');
   return {
@@ -31,12 +31,12 @@ function loadConfig(over = {}) {
 
 // ---------- DB ----------
 function openDb(file) {
-  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
-  const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  const P = platform.get();
+  const db = P.openDatabase(file);
+  db.exec('PRAGMA foreign_keys = ON;');
   const has = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='meta'").get();
   if (!has) {
-    db.exec(fs.readFileSync(path.join(ROOT, 'db', 'schema.sql'), 'utf8'));
+    db.exec(P.schemaSql());
     db.prepare('INSERT INTO meta (k, v) VALUES (?, ?)').run('schema_version', '1');
   }
   migrate(db);

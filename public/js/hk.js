@@ -4,7 +4,8 @@
 (() => {
 const { esc, api, toast, busy } = SH;
 const app = document.getElementById('app');
-const token = location.pathname.split('/hk/')[1];
+window.addEventListener('hashchange', () => location.reload()); // another link opened in the same tab
+const token = (location.pathname + location.hash).split('/hk/')[1] || '';
 const url = (p = '') => `/api/hk/${encodeURIComponent(token)}${p}`;
 const CAT = { keys: 'Keys / card · Kunci / kad', appliances: 'Aircond & appliances · Aircond & perkakas', damage: 'Damaged / missing items · Rosak / hilang',
   smoking_stains: 'Smoking / stains · Merokok / kesan kotoran', kitchen_rubbish: 'Kitchen / rubbish · Dapur / sampah', linen_towels: 'Towels / linen · Tuala / cadar', other: 'Other · Lain-lain' };
@@ -14,13 +15,13 @@ const issues = new Set();
 
 async function load() {
   try { V = await api('GET', url()); render(); }
-  catch (e) { app.innerHTML = `<div class="g"><div class="g-top"><img src="/assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32"></div><div class="secs"><div class="card"><h1>${esc(e.message)}</h1></div></div></div>`; }
+  catch (e) { app.innerHTML = `<div class="g"><div class="g-top"><img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32"></div><div class="secs"><div class="card"><h1>${esc(e.message)}</h1></div></div></div>`; }
 }
 function render() {
   const insp = V.tasks.inspection, done = insp.status === 'completed';
   const when = new Date(V.checkout_date + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   app.innerHTML = `<div class="g hk">
-    <header class="g-top"><img src="/assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32"><span class="pill">${esc(V.ref)}</span></header>
+    <header class="g-top"><img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32"><span class="pill">${esc(V.ref)}</span></header>
     <div class="hero-txt"><p class="muted small">Housekeeping · Pengemasan</p><h1>${esc(V.unit)}</h1><p class="muted">${esc(V.property)} · checkout ${esc(when)}</p></div>
     <div class="secs">
       <section class="card stack"><div class="row between"><h2>1 · Inspection · Pemeriksaan</h2><span class="pill ${done ? 'ok' : 'warn'}">${done ? (insp.result === 'passed' ? 'All OK' : 'Issues sent') : 'To do'}</span></div>

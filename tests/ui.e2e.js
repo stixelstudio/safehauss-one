@@ -213,8 +213,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hp.fill('#apf input[name=bank_ref]', 'DEMO-REF-0001');
   await hp.screenshot({ path: `${SHOTS}/host-review-1440.png` });
   await hp.click('#apf button[type=submit]');
-  await hp.waitForSelector('.toast');
-  const toastTxt = await hp.textContent('.toast');
+  const toastTxt = await hp.waitForSelector('.toast >> text=/SH-OR-|wrong|fail|error/i', { timeout: 15000 }).then(t => t.textContent()).catch(async () => 'no result toast: ' + await hp.textContent('.toast').catch(() => '-'));
   check('P02-ui', /SH-OR-\d{4}-\d{4}/.test(toastTxt) && /SH-DR-/.test(toastTxt) && /SH-RV-/.test(toastTxt), 'Approve & record → ' + toastTxt);
   await hp.waitForSelector('#vqf');
   await hp.setInputFiles('#vqf input[type=file]', demoVq);
@@ -224,9 +223,14 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hp.screenshot({ path: `${SHOTS}/host-detail-paid-1440.png` });
   await g3.reload(); await g3.waitForSelector('.next');
   await g3.evaluate(() => { document.getElementById('s-pay').open = true; document.getElementById('s-in').open = true; });
-  const docs = await g3.$$eval('#s-pay a.doc', as => as.map(a => a.getAttribute('href')));
+  const docs = await g3.$$eval('#s-pay a.doc', as => as.map(a => a.getAttribute('data-api-href')));
   const pdf = await g3.request.get(BASE + docs[docs.length - 1]);
   check('D01-ui', docs.length === 3 && pdf.status() === 200 && pdf.headers()['content-type'] === 'application/pdf', `guest has ${docs.length} PDFs (INV, OR, DR), download OK`);
+  { // tapping a receipt opens a new tab and loads the PDF through the API (same path on GitHub Pages + Apps Script)
+    const [pop] = await Promise.all([g3.waitForEvent('popup', { timeout: 15000 }), g3.click('#s-pay a.doc >> nth=-1')]);
+    const b = await g3.evaluate(async (u) => { const x = await SH.fetchBlob(u); const h = new Uint8Array(await x.blob.slice(0, 5).arrayBuffer()); return { type: x.blob.type, size: x.blob.size, head: String.fromCharCode(...h) }; }, docs[docs.length - 1]);
+    check('D01-open', !!pop && b.type === 'application/pdf' && b.head === '%PDF-' && b.size > 1000, `tapping a receipt opens a tab with the PDF (${b.type}, ${b.size} bytes)`); await pop.close().catch(() => {});
+  }
   const mytHour = new Date(Date.now() + 8 * 3600e3).getUTCHours();
   const inTxt = await g3.textContent('#s-in');
   check('A01-ui', mytHour >= 12 ? inTxt.includes('DEMO-00') && inTxt.includes('demo-password') : /from|mulai/.test(inTxt), mytHour >= 12 ? 'codes released after payment + arrival (after 12:00 MYT)' : 'codes scheduled for 12:00 MYT');
@@ -491,7 +495,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
 
   // revoked / bad link page
   const bad = await newPage(375);
-  await bad.goto(BASE + '/g/' + 'A'.repeat(43)); await bad.waitForSelector('h1');
+  await bad.goto(BASE + '/guest.html#/g/' + 'A'.repeat(43)); await bad.waitForSelector('h1');
   check('B07-ui', (await bad.textContent('h1')).includes('not active'), 'invalid link shows friendly message');
   await bad.close();
 

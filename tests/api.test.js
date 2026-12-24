@@ -63,7 +63,7 @@ test('B01 direct Kajang RM350 + RM100 deposit → RM450 due, link + WhatsApp, in
   b01 = r.json;
   assert.equal(b01.money.due_sen, 45000);
   assert.equal(b01.guest.phone, '+60123456789');
-  assert.match(b01.share.link, /^http:\/\/localhost\/g\/[A-Za-z0-9_-]{43}$/);
+  assert.match(b01.share.link, /^http:\/\/localhost\/guest\.html#\/g\/[A-Za-z0-9_-]{43}$/);
   assert.match(b01.share.whatsapp, /^https:\/\/wa\.me\/60123456789\?text=/);
   assert.ok(!/\bqr\b/i.test(b01.share.text.replace(b01.share.link, '')), 'no QR mentioned (random token excluded — it can contain the letters q,r)');
   assert.match(b01.invoice, /^SH-INV-\d{4}-0001$/);

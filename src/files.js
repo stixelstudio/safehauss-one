@@ -1,9 +1,8 @@
 'use strict';
-// Private file store (local disk adapter). Files are never served from a public path:
+// Private file store (platform adapter: local disk on Node, a private Drive folder on Apps Script). Files are never served from a public path:
 // every download goes through a route that checks who is asking.
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
+const platform = require('./platform');
 const { id, now, bad } = require('./core');
 
 const MAX_BYTES = 6 * 1024 * 1024;
@@ -49,19 +48,13 @@ function store(db, cfg, { upload, ownerKind, ownerId, visibility }) {
   const { buf, mime } = decodeUpload(upload);
   const fid = id('file');
   const key = crypto.randomBytes(16).toString('hex') + TYPES[mime];
-  fs.mkdirSync(cfg.filesDir, { recursive: true });
-  fs.writeFileSync(path.join(cfg.filesDir, key), buf, { mode: 0o600 });
+  platform.get().blobPut(cfg, key, buf);
   const sha = crypto.createHash('sha256').update(buf).digest('hex');
   db.prepare('INSERT INTO files (id, owner_kind, owner_id, mime, bytes, sha256, storage_key, visibility, created_at) VALUES (?,?,?,?,?,?,?,?,?)')
     .run(fid, ownerKind, ownerId || null, mime, buf.length, sha, key, visibility, now());
   return { id: fid, sha256: sha, mime, bytes: buf.length };
 }
 function get(db, fid) { return fid ? db.prepare('SELECT * FROM files WHERE id=?').get(fid) : null; }
-function send(res, cfg, f, headers) {
-  const p = path.join(cfg.filesDir, f.storage_key);
-  if (!fs.existsSync(p)) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { ...headers, 'Content-Type': f.mime, 'Content-Length': f.bytes, 'Cache-Control': 'private, no-store',
-    'Content-Disposition': 'inline', 'X-Content-Type-Options': 'nosniff' });
-  fs.createReadStream(p).pipe(res);
-}
-module.exports = { store, get, send, sniff, stripJpegMeta, decodeUpload, MAX_BYTES };
+function read(cfg, f) { return f ? platform.get().blobGet(cfg, f.storage_key) : null; }
+const EXT = TYPES;
+module.exports = { store, get, read, EXT, sniff, stripJpegMeta, decodeUpload, MAX_BYTES };

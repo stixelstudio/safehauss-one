@@ -1,18 +1,16 @@
 'use strict';
 // Guest projection: the ONLY data a guest token can read. Built from an allow-list, never
 // from the booking row, so internal value / OTA gross / fees / payouts cannot leak.
-const fs = require('fs');
-const path = require('path');
-const { ROOT, tokenHash, now, HttpError, bad, tx, audit } = require('./core');
+const { tokenHash, now, HttpError, bad, tx, audit } = require('./core');
 const B = require('./bookings');
 const docs = require('./documents');
 const P = require('./payments');
 const A = require('./access');
 const R = require('./refunds');
 
-const CONTENT = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'properties.json'), 'utf8'));
-const GALLERY = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'gallery.json'), 'utf8'));
-const VIDEOS = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'videos.json'), 'utf8'));
+const CONTENT = require('../content/properties.json');
+const GALLERY = require('../content/gallery.json');
+const VIDEOS = require('../content/videos.json');
 
 function resolve(db, cfg, tok) {
   if (typeof tok !== 'string' || !/^[A-Za-z0-9_-]{40,60}$/.test(tok)) throw new HttpError(404, 'Link not found');
@@ -26,9 +24,9 @@ function resolve(db, cfg, tok) {
 function galleryFor(propertyId, unitId) {
   const all = GALLERY[propertyId] || [];
   const ok = (u) => !u || u === unitId || unitId === 'kk-entire' || unitId === 'kj-entire';
-  const photos = all.filter(p => ok(p.unit)).map(p => ({ id: p.id, cat: p.cat, unit: p.unit || null, en: p.en, ms: p.ms, src: '/' + p.src, thumb: '/' + p.thumb, w: p.w, h: p.h }));
+  const photos = all.filter(p => ok(p.unit)).map(p => ({ id: p.id, cat: p.cat, unit: p.unit || null, en: p.en, ms: p.ms, src: p.src, thumb: p.thumb, w: p.w, h: p.h }));
   const tours = (VIDEOS[propertyId] || []).filter(v => v.kind === 'room-tour' && ok(v.unit))
-    .map(v => ({ id: v.id, unit: v.unit, en: v.en, ms: v.ms, poster: v.poster && '/' + v.poster, url: 'https://youtu.be/' + v.id }));
+    .map(v => ({ id: v.id, unit: v.unit, en: v.en, ms: v.ms, poster: v.poster || null, url: 'https://youtu.be/' + v.id }));
   const cats = ['tour', 'inside', 'building', 'facilities', 'surrounding'].filter(c => c === 'tour' ? tours.length : photos.some(p => p.cat === c));
   return { categories: cats, photos, tours };
 }
@@ -38,7 +36,7 @@ function galleryFor(propertyId, unitId) {
 function img(rel) {
   if (typeof rel !== 'string' || !/^assets\/(guide|photos)\//.test(rel)) return rel;
   const base = rel.replace(/\.jpg$/, '');
-  for (const cand of [base + '-1280.webp', rel]) if (fs.existsSync(path.join(ROOT, cand))) return '/' + cand;
+  for (const cand of [base + '-1280.webp', rel]) if (require('./platform').get().assetExists(cand)) return cand;
   return null;
 }
 function mapImgs(v) {
@@ -58,7 +56,7 @@ function rawContent(propertyId) {
     ehailing: pick('ehailing'), ehailingSteps: pick('ehailingSteps'), parking: pick('parking'), visitorPassInfo: pick('visitorPassInfo'),
     homeGuide: pick('homeGuide'), homeTips: pick('homeTips'), aircond: pick('aircond'), facilities: pick('facilities'), facilityNote: pick('facilityNote'),
     checkoutBefore: pick('checkoutBefore'), checkoutRoute: pick('checkoutRoute'), rules: pick('rules'), care: pick('care'), lockTip: pick('lockTip'),
-    tutorials: (VIDEOS[propertyId] || []).filter(v => v.kind === 'tutorial').map(v => ({ id: v.id, group: v.group, mode: v.mode, en: v.en, ms: v.ms, poster: v.poster && '/' + v.poster })),
+    tutorials: (VIDEOS[propertyId] || []).filter(v => v.kind === 'tutorial').map(v => ({ id: v.id, group: v.group, mode: v.mode, en: v.en, ms: v.ms, poster: v.poster || null })),
   };
 }
 
