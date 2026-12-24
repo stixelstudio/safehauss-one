@@ -210,75 +210,84 @@ async function bookingsView() {
   load();
 }
 
-// ---------- Calendar: fits the screen (phone 7 days, tablet 14, wide desktop the whole month) ----------
+// ---------- Calendar: one full month on one screen (week rows, a lane per room, stays as pills) ----------
 const RES_UNIT = { 'res-kj': 'kj-entire', 'res-kk-r1': 'kk-room1', 'res-kk-r2': 'kk-room2' };
 const RES_LABEL = { 'res-kj': 'Kajang 2', 'res-kk-r1': 'KK Room 1', 'res-kk-r2': 'KK Room 2' };
-const calSpan = () => { const w = window.innerWidth; return w < 640 ? 7 : w < 1200 ? 14 : 0; }; // 0 = whole month
-let lastSpan = calSpan();
-window.addEventListener('resize', () => { if (S.view === calendarView && calSpan() !== lastSpan) { lastSpan = calSpan(); rerender(); } });
+const RES_TAG = { 'res-kj': 'K2', 'res-kk-r1': 'R1', 'res-kk-r2': 'R2' };
 const monday = (x) => SH.addDays(x, -((new Date(x + 'T00:00:00Z').getUTCDay() + 6) % 7));
+const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 async function calendarView() {
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
-  const prop = params.get('p') || '', today = SH.todayMyt(), span = calSpan();
-  let start = params.get('s') || (params.get('m') ? params.get('m') + '-01' : null);
-  let n;
-  if (span) { start = start || monday(today); n = span; }
-  else { start = (start || today).slice(0, 8) + '01'; const y = +start.slice(0, 4), mo = +start.slice(5, 7); n = new Date(Date.UTC(y, mo, 0)).getUTCDate(); }
-  const end = SH.addDays(start, n);
-  const prev = span ? SH.addDays(start, -n) : new Date(Date.UTC(+start.slice(0, 4), +start.slice(5, 7) - 2, 1)).toISOString().slice(0, 10);
-  const next = span ? end : new Date(Date.UTC(+start.slice(0, 4), +start.slice(5, 7), 1)).toISOString().slice(0, 10);
-  const go = (s, p = prop) => `#calendar?s=${s}${p ? '&p=' + p : ''}`;
-  const fmt = (x, o) => d(x, o);
-  const label = span ? `${fmt(start, { day: 'numeric', month: 'short' })} – ${fmt(SH.addDays(end, -1), { day: 'numeric', month: 'short', year: 'numeric' })}` : fmt(start, { month: 'long', year: 'numeric' });
+  const prop = params.get('p') || '', today = SH.todayMyt();
+  const m = (params.get('m') || (params.get('s') || today).slice(0, 7));
+  const first = m + '-01', y = +m.slice(0, 4), mo = +m.slice(5, 7);
+  const last = SH.addDays(new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 10), -1);
+  const gridStart = monday(first), weeks = Math.ceil((dayDiff(gridStart, last) + 1) / 7);
+  const gridEnd = SH.addDays(gridStart, weeks * 7);
+  const prevM = new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 7), nextM = new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 7);
+  const go = (mm, p = prop) => `#calendar?m=${mm}${p ? '&p=' + p : ''}`;
+  const label = d(first, { month: 'long', year: 'numeric' });
   const chips = [['', 'All homestays'], ['kajang2', 'Kajang 2'], ['suterabay', 'Sutera Bay KK']]
-    .map(([v, l]) => `<a class="chip" href="${go(start, v)}" ${prop === v ? 'aria-current="true"' : ''}>${l}</a>`).join('');
-  shell('calendar', 'Calendar', `${hint('calendar', 'Tap a coloured bar to open that booking. Tap an empty day to add a booking there. Swipe left or right to change dates.')}
+    .map(([v, l]) => `<a class="chip" href="${go(m, v)}" ${prop === v ? 'aria-current="true"' : ''}>${l}</a>`).join('');
+  shell('calendar', 'Calendar', `${hint('calendar', 'Tap a stay to open it. Tap a day to add a booking on that date. Swipe left or right for another month.')}
     <div class="chips" role="group" aria-label="Homestay">${chips}</div>
-    <div class="cal-nav"><a class="btn btn-line btn-sm" href="${go(prev)}" aria-label="Earlier">${icon('left')}</a><h2 class="grow">${esc(label)}</h2>
-      ${today >= start && today < end ? '' : `<a class="btn btn-soft btn-sm" href="${go(span ? monday(today) : today.slice(0, 8) + '01')}">Today</a>`}
-      <a class="btn btn-line btn-sm" href="${go(next)}" aria-label="Later">${icon('right')}</a></div>
+    <div class="cal-nav"><a class="btn btn-line btn-sm" href="${go(prevM)}" aria-label="Previous month">${icon('left')}</a><h2 class="grow">${esc(label)}</h2>
+      ${today.slice(0, 7) === m ? '' : `<a class="btn btn-soft btn-sm" href="${go(today.slice(0, 7))}">Today</a>`}
+      <a class="btn btn-line btn-sm" href="${go(nextM)}" aria-label="Next month">${icon('right')}</a></div>
     <div id="calv">${LOADING}</div>`, `<button class="btn btn-line btn-sm" id="blk">Block dates</button>`);
   document.getElementById('blk').onclick = blockForm;
   let C; const g = S.gen;
-  try { C = await cget(`/api/host/calendar?from=${SH.addDays(start, -1)}&to=${SH.addDays(end, 1)}${prop ? '&property=' + prop : ''}`); } catch (e) { if (!handle401(e)) toast(e.message, true); return; }
+  try { C = await cget(`/api/host/calendar?from=${SH.addDays(gridStart, -1)}&to=${SH.addDays(gridEnd, 1)}${prop ? '&property=' + prop : ''}`); } catch (e) { if (!handle401(e)) toast(e.message, true); return; }
   if (g !== S.gen) return;
-  const dates = Array.from({ length: n }, (_, i) => SH.addDays(start, i));
-  const cell = {}; C.nights.forEach(x => { cell[x.resource_id + '|' + x.night] = x; });
-  const key = (x) => x ? (x.booking_id || 'blk:' + x.block) : null;
-  const wd = (x) => new Date(x + 'T00:00:00Z').getUTCDay();
-  const head = dates.map(x => `<div class="cx-h ${x === today ? 'today' : ''} ${[0, 6].includes(wd(x)) ? 'we' : ''}"><small>${'SMTWTFS'[wd(x)]}</small><b>${+x.slice(8)}</b></div>`).join('');
-  const rows = C.resources.map(r => {
-    const segs = []; let cur = null;
-    dates.forEach((x, i) => {
-      const c = cell[r.id + '|' + x], k = key(c);
-      if (k && cur && cur.k === k) cur.len++;
-      else { cur = k ? { k, c, i, len: 1, l: key(cell[r.id + '|' + SH.addDays(x, -1)]) === k } : null; if (cur) segs.push(cur); }
+  const res = C.resources, lanes = res.length, multi = lanes > 1;
+  // stays per room: consecutive nights of the same booking (or block) → check-in .. check-out
+  const stays = res.map(r => {
+    const nights = C.nights.filter(x => x.resource_id === r.id).sort((a, b) => a.night < b.night ? -1 : 1), out = [];
+    nights.forEach(x => { const k = x.booking_id || 'blk:' + x.block, prev = out[out.length - 1];
+      if (prev && prev.k === k && SH.addDays(prev.lastNight, 1) === x.night) prev.lastNight = x.night; else out.push({ k, x, ci: x.night, lastNight: x.night }); });
+    return out.map(o => ({ ...o, co: SH.addDays(o.lastNight, 1) }));
+  });
+  let html = `<div class="cm-wd">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(w => `<div>${w[0]}<span>${w.slice(1)}</span></div>`).join('')}</div>`;
+  for (let w = 0; w < weeks; w++) {
+    const ws = SH.addDays(gridStart, w * 7);
+    let cells = '', pills = '';
+    for (let i = 0; i < 7; i++) {
+      const x = SH.addDays(ws, i), out = x.slice(0, 7) !== m;
+      cells += `<button class="md ${out ? 'out' : ''} ${x < today ? 'past' : ''} ${x === today ? 'today' : ''}" data-col="${2 * i + 1}" data-span="2" data-new="${x}" aria-label="Add booking on ${esc(d(x, { weekday: 'long', day: 'numeric', month: 'long' }))}"><b>${+x.slice(8)}</b></button>`;
+    }
+    const items = [];
+    stays.forEach((list, li) => list.forEach(st => {
+      const iC = dayDiff(ws, st.ci), iO = dayDiff(ws, st.co);
+      if (iO < 0 || iC > 6) return;
+      const start = iC < 0 ? 1 : 2 * iC + 2, end = iO > 6 ? 15 : 2 * iO + 2;
+      if (end > start) items.push({ st, li, start, end, l: iC < 0, r: iO > 6 });
+    }));
+    // pack stays into as few lines as the week needs (quiet weeks stay short)
+    const laneEnd = [];
+    items.sort((a, b) => a.start - b.start || a.li - b.li).forEach(it => {
+      let k = laneEnd.findIndex(e => e <= it.start); if (k < 0) { k = laneEnd.length; laneEnd.push(0); } laneEnd[k] = it.end;
+      const st = it.st, tag = multi ? `<i>${RES_TAG[res[it.li].id] || ''}</i>` : '';
+      const cls = `${it.l ? 'l' : ''} ${it.r ? 'r' : ''}`, pos = `data-col="${it.start}" data-span="${it.end - it.start}" data-row="${k + 2}"`;
+      if (st.x.block) pills += `<button class="mp blk ${cls}" ${pos} data-blk="${esc(st.x.block)}">${tag}Blocked</button>`;
+      else pills += `<button class="mp ${st.x.source === 'direct' ? 'direct' : 'ota'} ${cls}" ${pos} data-bk="${esc(st.x.booking_id)}" title="${esc(st.x.guest + ' · ' + st.x.ref + ' · ' + (RES_LABEL[res[it.li].id] || ''))}">${tag}<span>${esc(st.x.guest.replace(/^Demo /, ''))}</span></button>`;
     });
-    segs.forEach(sg => { sg.r = key(cell[r.id + '|' + SH.addDays(dates[sg.i + sg.len - 1], 1)]) === sg.k; });
-    const unit = RES_UNIT[r.id];
-    const days = dates.map((x, i) => `<button class="cx-d ${x === today ? 'today' : ''} ${[0, 6].includes(wd(x)) ? 'we' : ''}" data-col="${i + 1}" data-new="${esc(unit || '')}|${x}" aria-label="Add booking · ${esc(RES_LABEL[r.id] || r.name)} · ${esc(fmt(x))}"></button>`).join('');
-    const bars = segs.map(sg => {
-      const style = `data-col="${sg.i + 1}" data-span="${sg.len}"`, cls = `${sg.l ? 'l' : ''} ${sg.r ? 'r' : ''}`;
-      if (sg.c.block) return `<button class="cx-bar blk ${cls}" ${style} data-blk="${esc(sg.c.block)}">Blocked</button>`;
-      const name = sg.c.guest.replace(/^Demo /, '');
-      return `<button class="cx-bar ${sg.c.source === 'direct' ? 'direct' : 'ota'} ${cls}" ${style} data-bk="${esc(sg.c.booking_id)}" title="${esc(sg.c.guest + ' · ' + sg.c.ref)}">${esc(name)}</button>`;
-    }).join('');
-    return `<div class="cx-row"><div class="cx-lab">${esc(RES_LABEL[r.id] || r.name)}</div><div class="cx-track">${days}${bars}</div></div>`;
-  }).join('');
+    html += `<div class="cm-wk" data-l="${Math.max(1, laneEnd.length)}">${cells}${pills}</div>`;
+  }
   const v = document.getElementById('calv');
-  v.innerHTML = `<div class="calx"><div class="cx-row cx-head"><div class="cx-lab"></div><div class="cx-track">${head}</div></div>${rows}</div>
-    <div class="legend"><span><i class="lg-d"></i>Direct</span><span><i class="lg-o"></i>Agoda / Airbnb</span><span><i class="lg-b"></i>Blocked</span>${prop !== 'kajang2' ? '<span>KK Entire Home fills both rooms</span>' : ''}</div>`;
-  // positions are set through the DOM (the page's security policy blocks inline style attributes)
-  v.querySelector('.calx').style.setProperty('--n', n);
-  v.querySelectorAll('[data-col]').forEach(el => { el.style.gridColumn = `${el.dataset.col} / span ${el.dataset.span || 1}`; });
+  v.innerHTML = `<div class="calm" data-lanes="${lanes}">${html}</div>
+    <div class="legend">${multi ? res.map(r => `<span><b class="tag">${RES_TAG[r.id]}</b>${esc(RES_LABEL[r.id] || r.name)}</span>`).join('') : ''}<span><i class="lg-d"></i>Direct</span><span><i class="lg-o"></i>Agoda / Airbnb</span><span><i class="lg-b"></i>Blocked</span>${prop !== 'kajang2' ? '<span>KK Entire Home shows on R1 and R2</span>' : ''}</div>`;
+  // positions through the DOM (the page's security policy blocks inline style attributes)
+  const box = v.querySelector('.calm');
+  v.querySelectorAll('.cm-wk').forEach(wk => wk.style.setProperty('--l', wk.dataset.l));
+  v.querySelectorAll('[data-col]').forEach(el => { el.style.gridColumn = `${el.dataset.col} / span ${el.dataset.span}`; if (el.dataset.row) el.style.gridRow = el.dataset.row; });
   wireRows(v);
-  v.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const [unit, date] = b.dataset.new.split('|'); if (!unit) return; bookingForm({ unit, date }); });
+  const oneUnit = !multi && res[0] ? RES_UNIT[res[0].id] : undefined;
+  v.querySelectorAll('[data-new]').forEach(b => b.onclick = () => bookingForm({ unit: oneUnit, date: b.dataset.new }));
   v.querySelectorAll('[data-blk]').forEach(b => b.onclick = () => toast('Blocked: ' + b.dataset.blk));
-  // swipe to move earlier / later
-  const box = v.querySelector('.calx'); let sx = null, sy = 0;
+  let sx = null, sy = 0;
   box.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   box.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
-    if (Math.abs(dx) > 60 && Math.abs(dy) < 40) location.hash = go(dx < 0 ? next : prev); }, { passive: true });
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 40) location.hash = go(dx < 0 ? nextM : prevM); }, { passive: true });
 }
 
 // ---------- Finance Centre (P05) ----------

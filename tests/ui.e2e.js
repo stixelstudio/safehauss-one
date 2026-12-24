@@ -82,12 +82,13 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
 
   // bookings + calendar + detail
   await p.goto(BASE + '/host#calendar');
-  await p.waitForSelector('.cx-bar');
-  check('CAL-month-1440', (await p.$$eval('.cx-head .cx-h', x => x.length)) >= 28, 'wide desktop shows the whole month');
+  await p.waitForSelector('.calm .mp');
+  check('CAL-month-1440', (await p.$$eval('.calm .md', x => x.length)) >= 28 && (await p.$$eval('.calm .md', x => x.length)) % 7 === 0, 'whole month in week rows');
   await p.screenshot({ path: `${SHOTS}/host-calendar-1440.png` });
-  await p.click('.chip >> text=Kajang 2'); await p.waitForFunction(() => document.querySelectorAll('.cx-row:not(.cx-head)').length === 1 && document.querySelector('.calx'));
-  check('CAL-filter', (await p.textContent('.calx')).includes('Kajang 2') && !(await p.textContent('.calx')).includes('KK Room'), 'filter shows one homestay');
-  await p.click('.cx-bar:not(.blk) >> nth=0'); await p.waitForSelector('.sheet >> text=Payable to host');
+  check('CAL-lanes-all', (await p.getAttribute('.calm', 'data-lanes')) === '3', 'All homestays: a lane per room');
+  await p.click('.chip >> text=Kajang 2'); await p.waitForSelector('.calm[data-lanes="1"]');
+  check('CAL-filter', !(await p.textContent('.legend')).includes('KK Room'), 'filter shows one homestay');
+  await p.click('.mp:not(.blk) >> nth=0'); await p.waitForSelector('.sheet >> text=Payable to host');
   check('CAL-tap-bar', true, 'tapping a bar opens the booking'); await p.keyboard.press('Escape');
   await p.goto(BASE + '/host#bookings');
   await p.waitForSelector('.bk');
@@ -103,12 +104,13 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
     await pg.goto(BASE + '/host#today'); await pg.waitForSelector('.kpis');
     check('UX01-host-' + w, await noHScroll(pg), `host Today no horizontal scroll at ${w}px`);
     await pg.screenshot({ path: `${SHOTS}/host-today-${w}.png`, fullPage: true });
-    await pg.goto(BASE + '/host#calendar'); await pg.waitForSelector('.calx .cx-row:not(.cx-head)');
-    const cols = await pg.$$eval('.cx-head .cx-h', x => x.length);
-    check('CAL-fit-' + w, await noHScroll(pg) && (w < 640 ? cols === 7 : w < 1200 ? cols === 14 : cols >= 28), `calendar fits ${w}px with ${cols} days`);
+    await pg.goto(BASE + '/host#calendar'); await pg.waitForSelector('.calm .md');
+    const cols = await pg.$$eval('.calm .md', x => x.length);
+    const fitsH = await pg.evaluate(() => document.querySelector('.calm').getBoundingClientRect().height < (window.innerWidth < 768 ? 520 : window.innerHeight));
+    check('CAL-fit-' + w, await noHScroll(pg) && cols >= 28 && fitsH, `whole month (${cols} days) fits ${w}px wide, ${fitsH ? 'within' : 'taller than'} one screen`);
     await pg.screenshot({ path: `${SHOTS}/host-calendar-${w}.png` });
     if (w === 390) {
-      await pg.click('.cx-d >> nth=3'); await pg.waitForSelector('#bf');
+      await pg.click('.md:not(.out) >> nth=20'); await pg.waitForSelector('#bf');
       check('CAL-tap-empty', (await pg.$eval('#bf [name=checkin_date]', i => i.value)) > '2000', 'tapping an empty day opens New booking with that date'); await pg.keyboard.press('Escape');
       await pg.goto(BASE + '/host#finance'); await pg.waitForSelector('#ff');
       check('UX02-finance-390', await noHScroll(pg), 'finance filters fit 390'); await pg.screenshot({ path: `${SHOTS}/host-finance-390.png` });
