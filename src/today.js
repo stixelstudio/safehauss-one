@@ -62,7 +62,7 @@ function today(db, cfg, { date } = {}) {
   const proofs = P.pendingProofs(db);
   for (const pr of proofs) actions.unshift({ priority: 0, kind: 'proof', proof: pr, booking: { id: pr.booking_id, ref: pr.ref, guest: pr.guest, unit: pr.unit, unit_id: pr.unit_id, checkin_date: pr.checkin_date } });
   actions.sort((a, b) => a.priority - b.priority || a.booking.checkin_date.localeCompare(b.booking.checkin_date));
-  return { date: d, arrivals, departures, staying, upcoming, actions };
+  return { date: d, arrivals, departures, staying, upcoming, actions, ops: require('./ops').alerts(db) };
 }
 function addDays(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
 module.exports = { today };

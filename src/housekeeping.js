@@ -9,7 +9,8 @@ const LINK_HOURS = 72;
 
 function createTasks(db, cfg, b) {
   if (db.prepare('SELECT 1 FROM housekeeping_tasks WHERE booking_id=?').get(b.id)) return;
-  for (const kind of ['inspection', 'cleaning', 'laundry'])
+  const hasStock = db.prepare('SELECT 1 FROM stock_items WHERE property_id=? AND archived_at IS NULL').get(b.property_id);
+  for (const kind of ['inspection', 'cleaning', 'laundry', ...(hasStock ? ['stock'] : [])])
     db.prepare('INSERT INTO housekeeping_tasks (id, booking_id, property_id, unit_id, kind, status, created_at) VALUES (?,?,?,?,?,?,?)').run(id('hkt'), b.id, b.property_id, b.unit_id, kind, 'pending', now());
   issueLink(db, cfg, b.id);
 }
@@ -69,7 +70,8 @@ function view(db, cfg, tok) {
   const co = db.prepare('SELECT key_photo_file_id IS NOT NULL key_photo, submitted_at FROM checkouts WHERE booking_id=?').get(b.id);
   return { ref: b.ref, property: b.property, property_id: b.property_id, unit: b.unit, checkout_date: b.checkout_date, checkout_time: b.checkout_time,
     checked_out_at: co && co.submitted_at, inspection_status: b.inspection_status, tasks: tasks(db, b.id), findings: findings.map(f => ({ ...f, has_photo: !!f.has_photo })),
-    categories: CATS, readiness: readiness(db, b.id), expires_at: t.expires_at };
+    categories: CATS, readiness: readiness(db, b.id), expires_at: t.expires_at,
+    stock: db.prepare("SELECT id, name, category, level FROM stock_items WHERE property_id=? AND archived_at IS NULL ORDER BY category, sort, name").all(b.property_id) };
 }
 
 // Inspection: all OK, or findings each with category + description + photo (host may skip the photo with a reason).
@@ -111,6 +113,8 @@ function setTask(db, bookingId, kind, status, actor) {
     db.prepare('UPDATE housekeeping_tasks SET status=?, completed_at=? WHERE id=?').run(status, status === 'completed' ? now() : null, t.id);
     if (kind === 'cleaning') db.prepare('UPDATE bookings SET cleaning_status=?, updated_at=? WHERE id=?').run(status, now(), bookingId);
     audit(db, actor, `hk.${kind}.${status}`, 'booking', bookingId);
+    // Task done ≠ paid: with a configured rate, a PAYABLE turnover cost is recorded once.
+    if (status === 'completed') require('./ops').accrueTurnoverCost(db, db.__cfg, bookingId, kind);
     return { ok: true };
   });
 }

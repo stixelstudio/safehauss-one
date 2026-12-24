@@ -325,6 +325,76 @@
   "note": "finance fits at 320px"
  },
  {
+  "id": "F06-ui-list",
+  "ok": true,
+  "note": "suggested stock list added for Kajang"
+ },
+ {
+  "id": "F06-ui-hk",
+  "ok": true,
+  "note": "housekeeping marks Empty/Low from task link (no money shown)"
+ },
+ {
+  "id": "UX01-hk-stock-320",
+  "ok": true,
+  "note": "stock check fits at 320px"
+ },
+ {
+  "id": "F06-ui-shop",
+  "ok": true,
+  "note": "shopping list built from Low/Empty"
+ },
+ {
+  "id": "F06-ui",
+  "ok": true,
+  "note": "purchase with receipt restocks + PV: Restocked 2 · SH-PV-2026-0005"
+ },
+ {
+  "id": "M-ui-done",
+  "ok": true,
+  "note": "maintenance done → next due: Done · next 23 Apr"
+ },
+ {
+  "id": "M-ui-block",
+  "ok": true,
+  "note": "unsafe → unit blocked with reason"
+ },
+ {
+  "id": "T-ui-rates",
+  "ok": true,
+  "note": "standard turnover rates saved"
+ },
+ {
+  "id": "R-ui-occ",
+  "ok": true,
+  "note": "occupancy report per unit"
+ },
+ {
+  "id": "FIL-ui-honest",
+  "ok": true,
+  "note": "filing labelled as staging folder, not Drive"
+ },
+ {
+  "id": "FIL-ui",
+  "ok": true,
+  "note": "Filed 16 document(s) to the staging folder"
+ },
+ {
+  "id": "FOS-ui",
+  "ok": true,
+  "note": "Finance OS journals balance: 7 journal(s) · all balance, keys unique"
+ },
+ {
+  "id": "UX01-ops-390",
+  "ok": true,
+  "note": "operations fits at 390px (6-item bottom nav)"
+ },
+ {
+  "id": "UX01-ops-320",
+  "ok": true,
+  "note": "operations fits at 320px (6-item bottom nav)"
+ },
+ {
   "id": "B07-ui",
   "ok": true,
   "note": "invalid link shows friendly message"

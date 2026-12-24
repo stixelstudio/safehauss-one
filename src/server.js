@@ -16,6 +16,7 @@ const PDF = require('./pdf');
 const R = require('./refunds');
 const HK = require('./housekeeping');
 const FN = require('./finance');
+const OPS = require('./ops');
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
@@ -56,6 +57,7 @@ function createApp(cfgOver = {}) {
   const cfg = loadConfig(cfgOver);
   const db = openDb(cfg.dbPath);
   ensureSetup(db);
+  db.__cfg = cfg; // for modules that issue documents from deep inside a task (housekeeping rate → expense)
   const ipOf = (req) => (cfg.trustProxy ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress || '?';
 
   function hostSession(req, { mutate }) {
@@ -251,6 +253,36 @@ function createApp(cfgOver = {}) {
         ['GET', /^\/api\/host\/finance\/report\.csv$/, async (req, res, m, url) => { const s = rd('reports.export')(req); const r = FN.report(db, q(url)); audit_(s, 'report.export', r.period);
           const body = '\ufeff' + FN.reportCsv(r); res.writeHead(200, { ...SEC_HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="safehauss-report-${r.period.from}-${r.period.to}.csv"` }); res.end(body); }],
         ['GET', /^\/api\/host\/finance\/documents$/, async (req) => { R_(req); return { documents: db.prepare("SELECT serial, doc_type, audience, status, booking_id, settlement_id, created_at FROM documents ORDER BY created_at DESC LIMIT 300").all() }; }],
+      ];
+    })(),
+    // ---- operations (P06) ----
+    ...(() => {
+      const rd = (req, perm = 'booking.read') => { const s = hostSession(req, { mutate: false }); auth.requirePerm(s, perm); return s; };
+      const wr = (req, perm = 'ops.write') => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, perm); return s; };
+      const prop = (url) => url.searchParams.get('property') || undefined;
+      const per = (url) => ({ from: url.searchParams.get('from'), to: url.searchParams.get('to'), property: prop(url) });
+      return [
+        ['GET', /^\/api\/host\/ops$/, async (req, res, m, url) => { rd(req); return { stock: OPS.stock(db, prop(url)), shopping: OPS.shoppingList(db, prop(url)), maintenance: OPS.maintenance(db, prop(url)), rates: OPS.rates(db), alerts: OPS.alerts(db), stock_categories: OPS.STOCK_CATS }; }],
+        ['POST', /^\/api\/host\/ops\/stock$/, async (req) => { const s = wr(req); const b = await readJson(req); return b.suggested ? OPS.addSuggestedStock(db, s.actor, b.property_id) : OPS.addStock(db, s.actor, b); }],
+        ['POST', /^\/api\/host\/ops\/stock\/levels$/, async (req) => { const s = wr(req); const b = await readJson(req); return OPS.setLevels(db, s.actor, null, b.levels); }],
+        ['POST', /^\/api\/host\/ops\/stock\/purchase$/, async (req) => { const s = wr(req, 'finance.write'); const b = await readJson(req, 14 << 20); return idem(req, 'stock.purchase', () => OPS.purchase(db, cfg, s.actor, b)); }],
+        ['POST', /^\/api\/host\/ops\/stock\/([\w-]+)\/archive$/, async (req, res, m) => { const s = wr(req); return OPS.archiveStock(db, s.actor, m[1]); }],
+        ['POST', /^\/api\/host\/ops\/maintenance$/, async (req) => { const s = wr(req); const b = await readJson(req); return b.suggested ? OPS.addSuggestedMaintenance(db, s.actor, b.property_id) : OPS.addMaintenance(db, s.actor, b); }],
+        ['POST', /^\/api\/host\/ops\/maintenance\/([\w-]+)\/done$/, async (req, res, m) => { const s = wr(req); const b = await readJson(req, 14 << 20); if (b.amount) auth.requirePerm(s, 'finance.write'); return idem(req, 'maint.done', () => OPS.doneMaintenance(db, cfg, s.actor, m[1], b)); }],
+        ['POST', /^\/api\/host\/ops\/maintenance\/([\w-]+)\/block$/, async (req, res, m) => { const s = wr(req, 'booking.write'); return OPS.blockForMaintenance(db, s.actor, m[1], await readJson(req)); }],
+        ['POST', /^\/api\/host\/ops\/maintenance\/([\w-]+)\/release$/, async (req, res, m) => { const s = wr(req, 'booking.write'); return OPS.releaseMaintenanceBlock(db, s.actor, m[1]); }],
+        ['POST', /^\/api\/host\/ops\/maintenance\/([\w-]+)\/archive$/, async (req, res, m) => { const s = wr(req); return OPS.archiveMaintenance(db, s.actor, m[1]); }],
+        ['POST', /^\/api\/host\/ops\/rates$/, async (req) => { const s = wr(req, 'finance.write'); return OPS.setRate(db, s.actor, await readJson(req)); }],
+        ['GET', /^\/api\/host\/ops\/report$/, async (req, res, m, url) => { rd(req, 'finance.read'); return OPS.opsReport(db, per(url)); }],
+        ['GET', /^\/api\/host\/ops\/report\/(occupancy|turnovers|deposits|stock|maintenance)\.csv$/, async (req, res, m, url) => { const s = rd(req, 'reports.export'); const r = OPS.opsReport(db, per(url)); audit_(s, 'report.export', { section: m[1], ...r.period });
+          const body = '\ufeff' + OPS.opsCsv(r, m[1]); res.writeHead(200, { ...SEC_HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="safehauss-${m[1]}-${r.period.from}-${r.period.to}.csv"` }); res.end(body); }],
+        ['GET', /^\/api\/host\/ops\/filing$/, async (req) => { rd(req, 'finance.read'); return OPS.filingStatus(db); }],
+        ['POST', /^\/api\/host\/ops\/filing\/run$/, async (req) => { const s = wr(req, 'finance.write'); return OPS.fileDocuments(db, cfg, s.actor); }],
+        ['GET', /^\/api\/host\/ops\/finance-os\.(json|csv)$/, async (req, res, m, url) => { const s = rd(req, 'reports.export'); const x = OPS.journals(db, cfg, per(url)); audit_(s, 'financeos.export', { ...x.period, ok: x.validation.ok, count: x.validation.count });
+          if (m[1] === 'json') return x;
+          const body = '\ufeff' + OPS.journalsCsv(x); res.writeHead(200, { ...SEC_HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="safehauss-journals-${x.period.from}-${x.period.to}.csv"` }); res.end(body); }],
+        // housekeeping link: stock check for this property only
+        ['POST', /^\/api\/hk\/([A-Za-z0-9_-]+)\/stock$/, async (req, res, m) => { const t = HK.resolve(db, cfg, m[1]); const b = db.prepare('SELECT property_id FROM bookings WHERE id=?').get(t.booking_id); OPS.setLevels(db, 'housekeeping:' + t.id, b.property_id, (await readJson(req)).levels, t.booking_id); return HK.view(db, cfg, m[1]); }],
       ];
     })(),
     ['GET', /^\/api\/health$/, async () => ({ ok: true, schema: db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v, staging: cfg.staging })],

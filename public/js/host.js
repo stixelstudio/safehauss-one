@@ -4,7 +4,7 @@
 const { esc, rm, d, t, api, toast, busy, copy, icon, uid } = SH;
 const app = document.getElementById('app');
 const S = { user: null, units: [], policies: [], staging: true, gen: 0 }; // gen: ignore late responses from a view the user already left
-const NAV = [['today', 'Today', 'today'], ['bookings', 'Bookings', 'list'], ['calendar', 'Calendar', 'cal'], ['finance', 'Finance', 'money'], ['more', 'More', 'more']];
+const NAV = [['today', 'Today', 'today'], ['bookings', 'Bookings', 'list'], ['calendar', 'Calendar', 'cal'], ['finance', 'Finance', 'money'], ['ops', 'Ops', 'ops'], ['more', 'More', 'more']];
 const SRC = { direct: 'Direct', agoda: 'Agoda', airbnb: 'Airbnb', bookingcom_legacy: 'Booking.com (old)' };
 const unitShort = { 'kj-entire': 'Kajang 2', 'kk-room1': 'KK Room 1', 'kk-room2': 'KK Room 2', 'kk-entire': 'KK Entire Home' };
 
@@ -53,7 +53,7 @@ function route() {
   document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); // navigating away closes any open sheet
   S.gen++;
   const r = (location.hash || '#today').slice(1).split('?')[0];
-  ({ today: todayView, bookings: bookingsView, calendar: calendarView, finance: financeView, more: moreView }[r] || todayView)();
+  ({ today: todayView, bookings: bookingsView, calendar: calendarView, finance: financeView, ops: opsView, more: moreView }[r] || todayView)();
 }
 window.addEventListener('hashchange', route);
 const handle401 = (e) => { if (e.status === 401) { S.user = null; loginView('Session ended — enter your code again'); return true; } return false; };
@@ -78,12 +78,17 @@ async function todayView() {
   document.getElementById('view').innerHTML = `
     <div class="kpis"><div class="kpi"><b>${T.arrivals.length}</b><span>Arriving today</span></div><div class="kpi"><b>${T.departures.length}</b><span>Leaving today</span></div>
       <div class="kpi"><b>${T.staying.length}</b><span>Staying</span></div><div class="kpi"><b>${T.actions.length}</b><span>Need action</span></div></div>
-    <div class="cols"><section><div class="section-title"><h2>Action Centre</h2></div><div class="list">${act}</div></section>
+    <div class="cols"><section><div class="section-title"><h2>Action Centre</h2></div><div class="list">${act}${opsNote(T.ops)}</div></section>
       <section class="stack"><div><h2>Arriving · ${esc(d(T.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</h2>${list(T.arrivals, b => 'from ' + t(b.checkin_time))}</div>
         <div><h2>Leaving</h2>${list(T.departures, b => 'by ' + t(b.checkout_time))}</div>
         <div><h2>Staying</h2>${list(T.staying, b => 'out ' + d(b.checkout_date))}</div>
         <div><h2>Next 14 days</h2>${list(T.upcoming, () => '')}</div></section></div>`;
   wireRows();
+}
+function opsNote(o) {
+  if (!o) return '';
+  const bits = [o.maintenance_overdue && `${o.maintenance_overdue} maintenance overdue`, o.maintenance_due_soon && `${o.maintenance_due_soon} due this week`, o.stock_empty && `${o.stock_empty} stock empty`, o.stock_low && `${o.stock_low} stock low`].filter(Boolean);
+  return bits.length ? `<a class="card action ${o.maintenance_overdue || o.stock_empty ? 'p1' : ''}" href="#ops"><div class="action-body"><div class="grow"><b>Operations</b><div class="needs">${bits.map(x => `<span class="pill warn">${esc(x)}</span>`).join('')}</div></div><span class="btn btn-line btn-sm">Open</span></div></a>` : '';
 }
 function proofCard(p) {
   return `<div class="card action p0"><div class="action-body"><div class="grow"><b>${esc(p.guest)}</b> <span class="muted small">· ${esc(unitShort[p.unit_id] || p.unit)} · in ${esc(d(p.checkin_date))}</span>
@@ -420,6 +425,147 @@ function settlePayForm(id, amt, who) {
     <p class="small muted">Do the transfer in your bank app first. This creates the statement, payment confirmation and one payment voucher.</p>`, 'Confirm transferred',
     async (f) => { const x = val(f); return api('POST', `/api/host/finance/settlements/${id}/pay`, { ...x, proof: await fileOf(f, 'proof') }, { idem: uid() }); },
     (r) => toast('Paid · ' + r.documents.map(x => x.serial).join(', ')));
+}
+
+// ---------- Operations (P06) ----------
+const OTABS = [['stock', 'Stock & shopping'], ['maint', 'Maintenance'], ['turn', 'Turnover costs'], ['reports', 'Reports'], ['filing', 'Filing & export']];
+const LVL = { ok: ['OK', 'ok'], low: ['Low', 'warn'], empty: ['Empty', 'bad'] };
+const MST = { overdue: ['Overdue', 'bad'], due_soon: ['Due this week', 'warn'], ok: ['On schedule', 'ok'], unscheduled: ['No date', ''] };
+const O = { tab: 'stock', property: 'kajang2', data: null, from: null, to: null };
+async function opsView() {
+  O.from = O.from || monthStart(); O.to = O.to || SH.todayMyt();
+  const tabs = `<div class="tabs" role="toolbar" aria-label="Operations sections">${OTABS.map(([k, l]) => `<button data-ot="${k}" aria-pressed="${O.tab === k}">${l}</button>`).join('')}</div>`;
+  const ps = `<div class="seg seg-sm prop-seg" role="radiogroup" aria-label="Property">${[['kajang2', 'Kajang 2'], ['suterabay', 'Sutera Bay KK']].map(([v, l]) => `<label><input type="radio" name="oprop" value="${v}" ${O.property === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
+  shell('ops', 'Operations', `${tabs}${['stock', 'maint'].includes(O.tab) ? ps : ''}<div id="ov"><div class="empty">Loading…</div></div>`);
+  document.querySelectorAll('[data-ot]').forEach(b => b.onclick = () => { O.tab = b.dataset.ot; opsView(); });
+  document.querySelectorAll('[name=oprop]').forEach(r => r.onchange = () => { O.property = r.value; opsView(); });
+  const g = S.gen;
+  try {
+    if (!F.meta) F.meta = await api('GET', '/api/host/finance/meta');
+    const html = await ({ stock: opsStock, maint: opsMaint, turn: opsTurn, reports: opsReports, filing: opsFiling }[O.tab])();
+    if (g !== S.gen) return;
+    const v = document.getElementById('ov'); v.innerHTML = html; wireOps(v);
+  } catch (e) { if (g === S.gen && !handle401(e)) document.getElementById('ov').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+async function opsStock() {
+  O.data = await api('GET', '/api/host/ops?property=' + O.property);
+  const st = O.data.stock;
+  if (!st.length) return `<div class="card stack"><p>No stock list for ${esc(propShort(O.property))} yet.</p>${canWrite() ? `<div class="row wrap gap"><button class="btn btn-primary" id="sugst">Add suggested list</button><button class="btn btn-line" id="addst">+ Item</button></div><p class="small muted">Suggested items are a starting point (toiletries, kitchen, cleaning, linen). Remove or add to match your unit.</p>` : ''}</div>`;
+  const shop = O.data.shopping;
+  const byCat = {}; st.forEach(s => (byCat[s.category_label] = byCat[s.category_label] || []).push(s));
+  return `<div class="cols"><section class="stack"><div class="row between"><h2>Stock check</h2>${canWrite() ? '<button class="btn btn-line btn-sm" id="addst">+ Item</button>' : ''}</div>
+    <form id="lvf" class="stack">${Object.entries(byCat).map(([c, items]) => `<div class="card stack"><h3>${esc(c)}</h3>${items.map(s => `<div class="row between stock-row"><span class="grow">${esc(s.name)}</span>
+      <div class="seg seg-sm" role="radiogroup" aria-label="${esc(s.name)}">${Object.entries(LVL).map(([k, [l]]) => `<label><input type="radio" name="${esc(s.id)}" value="${k}" ${s.level === k ? 'checked' : ''} ${canWrite() ? '' : 'disabled'}><span>${l}</span></label>`).join('')}</div></div>`).join('')}</div>`).join('')}
+    ${canWrite() ? '<button class="btn btn-primary" type="submit">Save stock check</button>' : ''}</form>
+    <p class="small muted">Housekeeping can also update levels from their task link after each checkout.</p></section>
+    <section class="stack"><h2>Shopping list</h2><div class="card stack" id="shop">${shop.length ? `${shop.map(s => `<label class="check"><input type="checkbox" name="buy" value="${esc(s.id)}" checked><span class="grow">${esc(s.name)} <span class="small muted">· ${esc(s.category_label)}</span></span>${pill(LVL[s.level])}</label>`).join('')}
+      ${canWrite() ? '<button class="btn btn-primary" id="bought">I bought these…</button>' : ''}<p class="small muted">Stock goes back to OK only after you record the real purchase with its receipt.</p>` : '<div class="note ok small">Nothing to buy — all OK.</div>'}</div></section></div>`;
+}
+async function opsMaint() {
+  O.data = await api('GET', '/api/host/ops?property=' + O.property);
+  const m = O.data.maintenance;
+  const row = (x) => `<div class="card stack"><div class="row between"><b>${esc(x.title)}</b>${pill(MST[x.state])}</div>
+    <div class="small muted">${x.every_days ? `Every ${x.every_days} days` : 'One-off'} · last ${x.last_done ? esc(d(x.last_done)) : '—'} · next ${x.next_due ? esc(d(x.next_due)) : '—'}${x.note ? ' · ' + esc(x.note) : ''}</div>
+    ${x.block ? `<div class="note warn small">Unit blocked ${esc(d(x.block.from_date))} – ${esc(d(x.block.to_date))}: ${esc(x.block.reason)}</div>` : ''}
+    ${x.history.length ? `<details><summary class="small">History (${x.history.length})</summary><div class="small">${x.history.map(h => `<div>${esc(d(h.done_date))}${h.amount_sen ? ' · ' + rm(h.amount_sen) : ''}${h.note ? ' · ' + esc(h.note) : ''}</div>`).join('')}</div></details>` : ''}
+    ${canWrite() ? `<div class="row wrap gap"><button class="btn btn-primary btn-sm" data-mdone="${esc(x.id)}" data-t="${esc(x.title)}">Mark done</button>${x.block ? `<button class="btn btn-line btn-sm" data-mrel="${esc(x.id)}">Unit ready — release block</button>` : `<button class="btn btn-line btn-sm" data-mblk="${esc(x.id)}" data-t="${esc(x.title)}">Unsafe / not ready — block unit</button>`}</div>` : ''}</div>`;
+  return `${canWrite() ? `<div class="row wrap gap"><button class="btn btn-primary" id="addm">+ Maintenance task</button>${m.length ? '' : '<button class="btn btn-line" id="sugm">Add suggested schedule</button>'}</div>` : ''}
+    <p class="small muted">Intervals are suggestions (e.g. aircond every 3–6 months, pest control 3–6 months, locks and plumbing monthly). Change them to your own schedule.</p>
+    ${m.map(row).join('') || '<div class="empty">No maintenance tasks yet.</div>'}`;
+}
+async function opsTurn() {
+  const [o, p] = await Promise.all([api('GET', '/api/host/ops'), api('GET', '/api/host/finance/payees')]);
+  S.payees = p.payees;
+  const r = await api('GET', `/api/host/ops/report?from=${O.from}&to=${O.to}`);
+  const rate = (pid, kind) => o.rates.find(x => x.property_id === pid && x.kind === kind);
+  const cleaners = p.payees.filter(x => ['cleaner', 'laundry', 'supplier', 'other'].includes(x.kind));
+  return `<div class="card stack"><h2>Standard rates</h2><p class="small muted">When a cleaning or laundry task is marked done, SafeHauss records a <b>bill to pay</b> at this rate (once per turnover). Done is not paid — pay it under Finance → Money out. Leave empty for no automatic cost.</p>
+    <form id="rtf" class="stack">${F.meta.properties.map(pp => `<div class="grid3">${['cleaning', 'laundry'].map(k => { const x = rate(pp.id, k); return `<label class="f">${esc(propShort(pp.id))} · ${k} (RM)<input name="${pp.id}|${k}" inputmode="decimal" value="${x ? (x.amount_sen / 100).toFixed(2) : ''}" ${canWrite() ? '' : 'disabled'}></label>`; }).join('')}
+      <label class="f">Paid to<select name="${pp.id}|payee" ${canWrite() ? '' : 'disabled'}><option value="">—</option>${cleaners.map(c => `<option value="${esc(c.id)}" ${(rate(pp.id, 'cleaning') || {}).payee_id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label></div>`).join('')}
+      ${canWrite() ? '<button class="btn btn-primary" type="submit">Save rates</button>' : ''}</form></div>
+    <div class="card stack"><h2>Cost per turnover · ${esc(d(O.from))} – ${esc(d(O.to))}</h2>
+      ${r.turnovers.length ? r.turnovers.map(x => `<div class="money-line"><span>${esc(x.ref)} · out ${esc(d(x.checkout_date))}${x.unpaid_sen ? ' <span class="pill warn">unpaid ' + rm(x.unpaid_sen) + '</span>' : ''}</span><span class="mono">${rm(x.cleaning_sen + x.laundry_sen)}</span></div>`).join('') + `<div class="money-line total"><span>Average per turnover</span><span class="mono">${rm(r.turnover_avg_sen)}</span></div>` : '<div class="empty small">No turnovers in this period.</div>'}
+      <p class="small muted">Normal cleaning and laundry are never charged to the guest.</p></div>`;
+}
+async function opsReports() {
+  const r = await api('GET', `/api/host/ops/report?from=${O.from}&to=${O.to}`);
+  const q = `from=${O.from}&to=${O.to}`;
+  const dl = (sec) => `<a class="btn btn-line btn-sm" href="/api/host/ops/report/${sec}.csv?${q}">CSV</a>`;
+  return `<form id="orf" class="row wrap gap fin-filter"><label class="f">From<input type="date" name="from" value="${O.from}"></label><label class="f">To<input type="date" name="to" value="${O.to}"></label></form>
+    <div class="card stack"><div class="row between"><h2>Occupancy</h2>${dl('occupancy')}</div>${r.occupancy.map(u => `<div class="money-line"><span>${esc(unitShort[u.unit_id] || u.unit)} <span class="small muted">· ${u.bookings} booking(s) · ${u.nights_booked}/${u.nights_in_period} nights${u.nights_blocked ? ' · ' + u.nights_blocked + ' blocked' : ''}</span></span><span class="mono">${u.occupancy_pct}%</span></div>`).join('')}
+      <p class="small muted">Kajang Entire and KK rooms share resources: a KK Entire booking also fills Room 1 and Room 2.</p></div>
+    <div class="card stack"><div class="row between"><h2>Deposits held &amp; ageing</h2>${dl('deposits')}</div>${r.deposits_held.map(x => `<div class="money-line"><span>${esc(x.ref)} <span class="small muted">· ${esc(x.bucket)}${x.refund_status ? ' · ' + esc(x.refund_status.replace(/_/g, ' ')) : ''}</span></span><span class="mono">${rm(x.held_sen)}</span></div>`).join('') || '<div class="empty small">No deposits held.</div>'}</div>
+    <div class="card stack"><div class="row between"><h2>Turnover cost</h2>${dl('turnovers')}</div><div class="money-line"><span>${r.turnovers.length} turnover(s) · average</span><span class="mono">${rm(r.turnover_avg_sen)}</span></div></div>
+    <div class="card stack"><div class="row between"><h2>Maintenance</h2>${dl('maintenance')}</div>${r.maintenance.map(x => `<div class="money-line"><span>${esc(x.title)} <span class="small muted">· ${esc(propShort(x.property_id))}</span></span>${pill(MST[x.state])}</div>`).join('') || '<div class="empty small">None</div>'}</div>
+    <div class="card stack"><div class="row between"><h2>Stock to buy</h2>${dl('stock')}</div>${r.shopping_list.map(x => `<div class="money-line"><span>${esc(x.name)} <span class="small muted">· ${esc(propShort(x.property_id))}</span></span>${pill(LVL[x.level])}</div>`).join('') || '<div class="empty small">Nothing low or empty.</div>'}</div>
+    <div class="card stack"><h2>Airbnb / Agoda not in a payout</h2>${r.ota_not_in_payout.map(x => `<div class="money-line"><span>${esc(x.ref)} · ${esc(SRC[x.source])} · out ${esc(d(x.checkout_date))}</span>${x.overdue ? '<span class="pill warn">over 14 days</span>' : ''}</div>`).join('') || '<div class="empty small">All matched.</div>'}</div>
+    <p class="small muted">Money reports (revenue, expenses, owner/host, P&amp;L) are under Finance → Overview → Report.</p>`;
+}
+async function opsFiling() {
+  const f = await api('GET', '/api/host/ops/filing');
+  const q = `from=${O.from}&to=${O.to}`;
+  return `<div class="card stack"><h2>Document filing</h2>
+    <div class="note warn small">Staging adapter: documents are saved to a <b>private folder on the server</b>, not to Google Drive. A Drive adapter needs your approved folder and access — not connected.</div>
+    <div class="money-line"><span>Filed</span><span class="mono">${f.filed}</span></div><div class="money-line"><span>Waiting to be filed</span><span class="mono">${f.pending}</span></div>
+    ${canWrite() ? '<button class="btn btn-primary" id="filerun">File new documents</button>' : ''}
+    <p class="small muted">Folder plan: 03 Finance Documents/YYYY/{Invoices &amp; Receipts, RV, PV, Refunds &amp; Settlements}. File names: date_serial_property_purpose_amount.pdf — no bank account or guest name.</p>
+    <div class="small">${f.recent.map(x => `<div class="mono-sm">${esc(x.path)}</div>`).join('')}</div></div>
+    <div class="card stack"><h2>Finance OS export</h2><p class="small muted">Journal lines (debit/credit) for each bank movement, platform revenue and retained deposit, with transaction, voucher and booking IDs. Account names are a <b>proposal</b> — your accountant confirms the mapping, legal entity and revenue treatment. Nothing is sent anywhere.</p>
+      <form id="jof" class="row wrap gap fin-filter"><label class="f">From<input type="date" name="from" value="${O.from}"></label><label class="f">To<input type="date" name="to" value="${O.to}"></label></form>
+      <div class="row wrap gap"><button class="btn btn-line" id="jchk">Check journals</button><a class="btn btn-line" id="jcsv" href="/api/host/ops/finance-os.csv?${q}">Download CSV</a></div><div id="jres"></div></div>`;
+}
+function wireOps(v) {
+  const $ = (s) => v.querySelector(s);
+  const on = (sel, fn) => v.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
+  const reload = () => opsView();
+  if ($('#sugst')) $('#sugst').onclick = () => busy($('#sugst'), async () => { await api('POST', '/api/host/ops/stock', { suggested: true, property_id: O.property }); toast('Suggested list added'); reload(); });
+  if ($('#addst')) $('#addst').onclick = () => opsForm('Add stock item', `<label class="f">Item<input name="name" required></label><label class="f">Category<select name="category">${Object.entries(O.data.stock_categories).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>`,
+    'Add', (x) => api('POST', '/api/host/ops/stock', { ...x, property_id: O.property }));
+  if ($('#lvf')) $('#lvf').onsubmit = (ev) => { ev.preventDefault(); busy(ev.target.querySelector('[type=submit]'), async () => {
+    const levels = {}; ev.target.querySelectorAll('input[type=radio]:checked').forEach(r => { levels[r.name] = r.value; });
+    try { const r = await api('POST', '/api/host/ops/stock/levels', { levels }); toast(r.changed ? `Saved · ${r.changed} changed` : 'No changes'); reload(); } catch (e) { toast(e.message, true); } }); };
+  if ($('#bought')) $('#bought').onclick = () => {
+    const ids = [...v.querySelectorAll('[name=buy]:checked')].map(x => x.value); if (!ids.length) return toast('Tick what you bought', true);
+    opsForm(`Record purchase · ${ids.length} item(s)`, `<div class="grid2"><label class="f">Total paid (RM)<input name="amount" inputmode="decimal" required></label><label class="f">Date<input type="date" name="bought_date" value="${SH.todayMyt()}"></label></div>
+      <label class="f">Shop<input name="shop" placeholder="e.g. Mydin, Shopee"></label><label class="f">Receipt (photo or PDF)<input type="file" name="file" accept="image/*,application/pdf" required></label>
+      <label class="check"><input type="checkbox" name="paid" checked> Already paid</label><div class="grid2">${methodSel}<label class="f">Reference<input name="bank_ref"></label></div>`,
+      'Save purchase', async (x, f) => api('POST', '/api/host/ops/stock/purchase', { item_ids: ids, amount: x.amount, bought_date: x.bought_date, shop: x.shop, paid: !!x.paid, method: x.method, bank_ref: x.bank_ref, file: await fileOf(f, 'file') }, { idem: uid() }),
+      (r) => toast(`Restocked ${r.restocked} · ${r.expense.pv || 'bill to pay'}`));
+  };
+  if ($('#sugm')) $('#sugm').onclick = () => busy($('#sugm'), async () => { await api('POST', '/api/host/ops/maintenance', { suggested: true, property_id: O.property }); toast('Suggested schedule added'); reload(); });
+  if ($('#addm')) $('#addm').onclick = () => opsForm('Maintenance task', `<label class="f">Task<input name="title" required placeholder="e.g. Aircond servicing"></label>
+    <label class="f">Unit<select name="unit_id"><option value="">Whole property</option>${S.units.filter(u => u.property_id === O.property).map(u => `<option value="${esc(u.id)}">${esc(unitShort[u.id] || u.name)}</option>`).join('')}</select></label>
+    <div class="grid2"><label class="f">Repeat every (days)<input name="every_days" inputmode="numeric" placeholder="e.g. 120"></label><label class="f">Next due<input type="date" name="next_due"></label></div><label class="f">Note<input name="note"></label>`,
+    'Add task', (x) => api('POST', '/api/host/ops/maintenance', { ...x, property_id: O.property }));
+  on('[data-mdone]', b => opsForm(`Done · ${b.dataset.t}`, `<label class="f">Service date<input type="date" name="done_date" value="${SH.todayMyt()}"></label><label class="f">Vendor<input name="vendor"></label>
+    <div class="grid2"><label class="f">Cost (RM, optional)<input name="amount" inputmode="decimal"></label><label class="f">Invoice / photo<input type="file" name="file" accept="image/*,application/pdf"></label></div>
+    <label class="check"><input type="checkbox" name="paid"> Already paid</label><div class="grid2">${methodSel}<label class="f">Reference<input name="bank_ref"></label></div><label class="f">Note<input name="note"></label>
+    <p class="small muted">With a cost, a bill is recorded under Money out (PV only once paid). The next due date moves forward by the interval.</p>`, 'Save',
+    async (x, f) => api('POST', `/api/host/ops/maintenance/${b.dataset.mdone}/done`, { ...x, paid: !!x.paid, file: await fileOf(f, 'file') }, { idem: uid() }), (r) => toast('Done · next ' + (r.item.next_due ? d(r.item.next_due) : '—'))));
+  on('[data-mblk]', b => opsForm(`Block unit · ${b.dataset.t}`, `<p class="small muted">Stops new bookings on these nights (shared rooms included). Existing bookings are never moved — if a guest is booked, you'll see a conflict.</p>
+    <div class="grid2"><label class="f">From<input type="date" name="from_date" value="${SH.todayMyt()}"></label><label class="f">Until (checkout-style)<input type="date" name="to_date" value="${SH.addDays(SH.todayMyt(), 1)}"></label></div><label class="f">Reason<input name="reason" required placeholder="e.g. water leak in bathroom"></label>`,
+    'Block unit', (x) => api('POST', `/api/host/ops/maintenance/${b.dataset.mblk}/block`, x), () => toast('Unit blocked')));
+  on('[data-mrel]', b => busy(b, async () => { try { await api('POST', `/api/host/ops/maintenance/${b.dataset.mrel}/release`); toast('Block released'); reload(); } catch (e) { toast(e.message, true); } }));
+  if ($('#rtf')) $('#rtf').onsubmit = (ev) => { ev.preventDefault(); busy(ev.target.querySelector('[type=submit]'), async () => {
+    const x = val(ev.target);
+    try { for (const p of F.meta.properties) for (const k of ['cleaning', 'laundry']) await api('POST', '/api/host/ops/rates', { property_id: p.id, kind: k, amount: x[`${p.id}|${k}`], payee_id: x[`${p.id}|payee`] || undefined });
+      toast('Rates saved'); reload(); } catch (e) { toast(e.message, true); } }); };
+  const per = (fm) => fm && (fm.onchange = () => { const x = val(fm); O.from = x.from; O.to = x.to; reload(); });
+  per($('#orf')); per($('#jof'));
+  if ($('#filerun')) $('#filerun').onclick = () => busy($('#filerun'), async () => { try { const r = await api('POST', '/api/host/ops/filing/run'); toast(`Filed ${r.filed.length} document(s) to the staging folder`); reload(); } catch (e) { toast(e.message, true); } });
+  if ($('#jchk')) $('#jchk').onclick = () => busy($('#jchk'), async () => {
+    try { const x = await api('GET', `/api/host/ops/finance-os.json?from=${O.from}&to=${O.to}`);
+      $('#jres').innerHTML = `<div class="note ${x.validation.ok ? 'ok' : 'warn'} small">${x.validation.count} journal(s) · ${x.validation.ok ? 'all balance, keys unique' : esc(x.validation.problems.slice(0, 5).join(' · '))}</div><p class="small muted">${esc(x.status)}</p>`;
+    } catch (e) { toast(e.message, true); }
+  });
+}
+function opsForm(title, body, label, fn, done) {
+  const sh = sheet(title, `<form class="stack" id="opf" novalidate>${body}<div class="err hidden" id="ope" role="alert"></div><button class="btn btn-primary" type="submit">${label}</button></form>`);
+  const f = sh.el.querySelector('#opf');
+  f.onsubmit = (ev) => { ev.preventDefault(); busy(f.querySelector('[type=submit]'), async () => {
+    try { const r = await fn(val(f), f); sh.close(); done ? done(r) : toast('Saved'); opsView(); }
+    catch (e) { const er = f.querySelector('#ope'); er.textContent = e.message; er.classList.remove('hidden'); }
+  }); };
 }
 
 // ---------- More ----------

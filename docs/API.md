@@ -125,3 +125,24 @@ All under `/api/host/finance`. Read = `finance.read` (host, admin, accountant). 
 | POST | `/settlements` → `/:id/approve` → `/:id/pay` | Draft → approved → `{bank_ref, paid_date, proof?}` → bank-out + OS (owner) or HC (host) + PC to payee + PV internal. `/:id/void` before payment |
 | GET | `/report?from&to&property` · `/report.csv` | Management report (accountant to review); CSV needs `reports.export` and is audited |
 | GET | `/documents` · `/files/:id` | Document list; internal receipts / agreements |
+
+## P06 — Operations (added 24 Dec 2026)
+
+Under `/api/host/ops`. Read = `booking.read` (reports: `finance.read`), write = `ops.write`; purchases, rates and costs also need `finance.write`; unit blocks need `booking.write`; CSV/journal exports need `reports.export` (audited).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `?property=` | Stock, shopping list (Low/Empty), maintenance, turnover rates, alerts |
+| POST | `/stock` | `{property_id, name, category}` or `{items:[…]}` or `{suggested:true, property_id}` (proposed starter list; duplicates skipped) |
+| POST | `/stock/levels` | `{levels:{itemId: ok\|low\|empty}}` (logged) |
+| POST | `/stock/purchase` | `{item_ids, amount, file (receipt, required), shop?, paid?, method?, bank_ref?}` → ONE expense (+ PV if paid), items back to OK. Idempotent |
+| POST | `/stock/:id/archive` | Remove item from the list (history kept) |
+| POST | `/maintenance` | `{property_id, title, unit_id?, every_days?, next_due?, last_done?, note?}` or `{suggested:true, property_id}` |
+| POST | `/maintenance/:id/done` | `{done_date, vendor?, amount?, file?, paid?, …}` → cost becomes an expense (invoice required); next due = done + interval |
+| POST | `/maintenance/:id/block` · `/release` | Blocks the unit (shared resources included) with reason; 409 if a guest is booked; release reopens |
+| POST | `/rates` | `{property_id, kind: cleaning\|laundry, amount, payee_id?}`; empty amount clears. Task done → one payable cost per turnover |
+| GET | `/report?from&to&property` | Occupancy, turnover cost, ops cost by month, deposits held + ageing, OTA not in payout, maintenance, shopping list |
+| GET | `/report/(occupancy\|turnovers\|deposits\|stock\|maintenance).csv` | CSV exports |
+| GET | `/filing` · POST `/filing/run` | Staging filing adapter (private server folder, NOT Google Drive) |
+| GET | `/finance-os.json` · `.csv` `?from&to` | Draft journal export with validation (balanced, unique keys). Account mapping is a proposal |
+| POST | `/api/hk/:token/stock` | Housekeeping stock check for that booking's property only |

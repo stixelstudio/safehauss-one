@@ -1,7 +1,7 @@
 # Acceptance test register (masterlist §20)
 
 **Run:** `npm test` (real HTTP server + temp SQLite).
-**Last run:** 24 Dec 2026 — API **38/38 pass** (`npm test`: `api` + `payments` + `refunds` + `finance`); browser **68/68 checks pass** (`tests/ui.e2e.js`, Chromium; `docs/screenshots/ui-results.json`).
+**Last run:** 24 Dec 2026 — API **44/44 pass** (`npm test`: `api` + `payments` + `refunds` + `finance` + `ops`); browser **82/82 checks pass** (`tests/ui.e2e.js`, Chromium; `docs/screenshots/ui-results.json`).
 
 **Status values:**
 - **Pass** = automated test passes now.
@@ -47,7 +47,12 @@
 | F03 | **Pass** (API+UI) | Owner (60% net of fees) and host (RM20 × eligible booking) separate payees/agreements; draft → approve → transfer; OS/HC + PC + PV each; unpaid OTA excluded with reason; overlapping settlement refused |
 | F04 | **Pass** (API+UI) | Cleaner, laundry, toiletries (split 2 properties), AC service: own category/property; receipt required before paid; PV only after paid; duplicate warning |
 | F05 | **Pass** (API+UI) | Bill unpaid → no PV; cash reimbursement → PV; void only before payment; supplier refund → RV |
-| F06 | Not Run | Stock OK/Low/Empty + shopping list → P06 |
+| F06 | **Pass** (API+UI) | Housekeeping marks Low/Empty from the task link (own property only, no money) → shopping list → purchase with real receipt restocks + one expense/PV; retry does not buy twice |
+| OPS-M | **Pass** (API+UI) | Suggested maintenance schedule (labelled suggestion); done with invoice → bill + next due; unsafe → unit blocked incl. shared KK rooms; block refused over a booked guest; release reopens |
+| OPS-T | **Pass** (API+UI) | Standard cleaning/laundry rate → ONE payable cost per turnover on task done (no PV until paid); never charged to guest; cost per turnover report |
+| OPS-R | **Pass** (API+UI) | Occupancy per unit (shared resources), deposit ageing, OTA not in payout, maintenance, stock; 5 CSV exports audited; accountant read-only |
+| OPS-FIL | **Pass** (API+UI) | Staging filing adapter: masterlist folder plan, `date_serial_property_purpose_amount.pdf`, no PII/account in names, sha256 + 0600, idempotent; labelled NOT Google Drive |
+| OPS-FOS | **Pass** (API+UI) | Finance OS journal export: every journal balances, unique keys, OTA gross/fee/receivable, deposit = liability, entity UNCONFIRMED, CSV debits = credits; nothing written to any Finance OS |
 | F07 | **Pass** (API+UI) | Period report: cash in/out equals ledger; result = gross − fees + adj + retained − expenses − owner − host; CSV export (accountant can export, cannot write or reveal bank) |
 | D01 | **Pass** | Unique `SH-XX-YYYY-0001` serials incl. OS/HC/PC/CN; guest downloads own docs only, never RV/PV; payee docs show masked account; samples in `docs/samples/` |
 | D02 | **Pass** (API) | Wrong payment reversed: opposite entry, original docs void, credit note to guest, balance due again; once only (409), idempotent replay; same ref reusable after reversal |

@@ -22,6 +22,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
     p.on('pageerror', e => errors.push(`${w}px pageerror: ${e.message}`));
     return p;
   };
+  // Wait for a toast whose text matches (an earlier toast may still be visible for ~3s).
+  const toastLike = async (p, re) => { try { await p.waitForFunction((src) => [...document.querySelectorAll('.toast')].some(t => new RegExp(src).test(t.textContent)), re.source, { timeout: 15000 }); } catch {} return p.textContent('.toast').catch(() => ''); };
   const noHScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
   // ---- host login ----
@@ -315,8 +317,9 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await fp.setInputFiles('#fxf [name=file]', await mk('DEMO LAUNDRY RECEIPT', 360, 480));
   await fp.fill('#fxf [name=bank_ref]', 'E2E-EXP-1');
   await fp.screenshot({ path: `${SHOTS}/host-expense-1440.png` });
-  await fp.click('#fxf [type=submit]'); await fp.waitForSelector('.toast');
-  check('F04-ui', /SH-PV-/.test(await fp.textContent('.toast')), 'expense with receipt, paid → PV: ' + await fp.textContent('.toast'));
+  await fp.click('#fxf [type=submit]');
+  const et = await toastLike(fp, /SH-PV-/);
+  check('F04-ui', /SH-PV-/.test(et), 'expense with receipt, paid → PV: ' + et);
   // bill without paying → no PV
   await fp.click('[data-ft=expenses]'); await fp.waitForSelector('#fv [data-fa=expense]');
   await fp.click('#fv [data-fa=expense]'); await fp.waitForSelector('#fxf');
@@ -354,8 +357,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await fp.click('#fxf [type=submit]'); await fp.waitForSelector('#fxf', { state: 'detached' });
   await fp.waitForSelector('#fv [data-sapp]'); await fp.click('#fv [data-sapp]'); await fp.waitForSelector('#fv [data-spay]');
   await fp.click('#fv [data-spay]'); await fp.waitForSelector('#fxf');
-  await fp.fill('#fxf [name=bank_ref]', 'E2E-HC-1'); await fp.click('#fxf [type=submit]'); await fp.waitForSelector('.toast');
-  const st = await fp.textContent('.toast');
+  await fp.fill('#fxf [name=bank_ref]', 'E2E-HC-1'); await fp.click('#fxf [type=submit]');
+  const st = await toastLike(fp, /Paid ·/);
   check('F03-ui', /SH-HC-/.test(st) && /SH-PC-/.test(st) && /SH-PV-/.test(st), 'host commission paid → HC + PC + PV: ' + st);
   // ledger + report
   await fp.click('[data-ft=ledger]'); await fp.waitForSelector('#fv .ledger');
@@ -367,6 +370,72 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   for (const w of [390, 320]) { await fp.setViewportSize({ width: w, height: 844 }); check('UX01-finance-' + w, await noHScroll(fp), `finance fits at ${w}px`); }
   await fp.setViewportSize({ width: 390, height: 844 }); await fp.screenshot({ path: `${SHOTS}/host-finance-390.png`, fullPage: true });
   await fp.close();
+
+  // ---- P06: Operations ----
+  const op = await newPage(1440, 1000);
+  await op.context().addCookies(cookies);
+  await op.goto(BASE + '/host#ops'); await op.waitForSelector('#ov #sugst');
+  await op.click('#sugst'); await op.waitForSelector('#lvf');
+  check('F06-ui-list', (await op.$$('#lvf .stock-row')).length >= 10, 'suggested stock list added for Kajang');
+  // housekeeper marks stock from the task link
+  const hk2 = await newPage(390, 844);
+  await hk2.goto(hkLink); await hk2.waitForSelector('#stf');
+  const tpRow = hk2.locator('#stf .stock-row', { hasText: 'Toilet paper' });
+  await tpRow.locator('label:has(input[value=empty]) span').click();
+  await hk2.locator('#stf .stock-row', { hasText: 'Sponge' }).locator('label:has(input[value=low]) span').click();
+  await hk2.click('#stf [type=submit]');
+  check('F06-ui-hk', /Stock saved/.test(await toastLike(hk2, /Stock saved/)) && !/RM\d/.test(await hk2.textContent('body')), 'housekeeping marks Empty/Low from task link (no money shown)');
+  await hk2.locator('#stf').scrollIntoViewIfNeeded(); await hk2.screenshot({ path: `${SHOTS}/hk-stock-390.png` });
+  for (const w of [320]) { await hk2.setViewportSize({ width: w, height: 800 }); check('UX01-hk-stock-' + w, await noHScroll(hk2), `stock check fits at ${w}px`); }
+  await hk2.close();
+  await op.goto(BASE + '/host#today'); await op.waitForSelector('.kpis'); await op.goto(BASE + '/host#ops'); await op.waitForSelector('#shop');
+  const shopTxt = await op.textContent('#shop');
+  check('F06-ui-shop', /Toilet paper/.test(shopTxt) && /Sponge/.test(shopTxt), 'shopping list built from Low/Empty');
+  await op.screenshot({ path: `${SHOTS}/host-stock-1440.png`, fullPage: true });
+  await op.click('#bought'); await op.waitForSelector('#opf');
+  await op.fill('#opf [name=amount]', '23.50'); await op.fill('#opf [name=shop]', 'Demo Mart');
+  await op.setInputFiles('#opf [name=file]', await mk('DEMO SHOP RECEIPT', 360, 480));
+  await op.fill('#opf [name=bank_ref]', 'E2E-STK-1');
+  await op.click('#opf [type=submit]');
+  const bt = await toastLike(op, /Restocked/);
+  check('F06-ui', /Restocked 2/.test(bt) && /SH-PV-/.test(bt), 'purchase with receipt restocks + PV: ' + bt);
+  await op.waitForSelector('#shop .note.ok');
+  // maintenance
+  await op.click('[data-ot=maint]'); await op.waitForSelector('#sugm'); await op.click('#sugm'); await op.waitForSelector('[data-mdone]');
+  await op.locator('.card', { hasText: 'Aircond servicing' }).locator('[data-mdone]').click(); await op.waitForSelector('#opf');
+  await op.fill('#opf [name=vendor]', 'Demo Aircond'); await op.fill('#opf [name=amount]', '150');
+  await op.setInputFiles('#opf [name=file]', await mk('DEMO AIRCOND INVOICE 2', 360, 480));
+  await op.click('#opf [type=submit]');
+  const mt = await toastLike(op, /Done · next/);
+  check('M-ui-done', /Done · next/.test(mt), 'maintenance done → next due: ' + mt);
+  await op.locator('.card', { hasText: 'Pest control' }).locator('[data-mblk]').click(); await op.waitForSelector('#opf');
+  const far = new Date(Date.now() + 8 * 3600e3 + 200 * 86400e3).toISOString().slice(0, 10), far2 = new Date(Date.now() + 8 * 3600e3 + 201 * 86400e3).toISOString().slice(0, 10);
+  await op.fill('#opf [name=from_date]', far); await op.fill('#opf [name=to_date]', far2); await op.fill('#opf [name=reason]', 'Demo: fumigation day');
+  await op.click('#opf [type=submit]'); await op.waitForSelector('[data-mrel]');
+  check('M-ui-block', /Unit blocked/.test(await op.textContent('#ov')), 'unsafe → unit blocked with reason');
+  await op.screenshot({ path: `${SHOTS}/host-maintenance-1440.png`, fullPage: true });
+  await op.click('[data-mrel]'); await op.waitForSelector('[data-mrel]', { state: 'detached' });
+  // turnover rates
+  await op.click('[data-ot=turn]'); await op.waitForSelector('#rtf');
+  await op.fill('#rtf [name="kajang2|cleaning"]', '60'); await op.fill('#rtf [name="kajang2|laundry"]', '35');
+  await op.click('#rtf [type=submit]');
+  check('T-ui-rates', /Rates saved/.test(await toastLike(op, /Rates saved/)), 'standard turnover rates saved');
+  // reports + filing + finance OS
+  await op.click('[data-ot=reports]'); await op.waitForSelector('#orf');
+  check('R-ui-occ', /Occupancy/.test(await op.textContent('#ov')) && /%/.test(await op.textContent('#ov')), 'occupancy report per unit');
+  await op.screenshot({ path: `${SHOTS}/host-ops-reports-1440.png`, fullPage: true });
+  await op.click('[data-ot=filing]'); await op.waitForSelector('#filerun');
+  check('FIL-ui-honest', /not to Google Drive/.test(await op.textContent('#ov')), 'filing labelled as staging folder, not Drive');
+  await op.click('#filerun');
+  const ft = await toastLike(op, /Filed \d+ document/);
+  check('FIL-ui', /Filed \d+ document/.test(ft), ft);
+  await op.waitForSelector('#jchk'); await op.click('#jchk'); await op.waitForSelector('#jres .note');
+  check('FOS-ui', /all balance/.test(await op.textContent('#jres')), 'Finance OS journals balance: ' + await op.textContent('#jres .note'));
+  await op.screenshot({ path: `${SHOTS}/host-filing-1440.png`, fullPage: true });
+  await op.goto(BASE + '/host#ops'); await op.waitForSelector('[data-ot=stock]');
+  for (const w of [390, 320]) { await op.setViewportSize({ width: w, height: 844 }); await op.click('[data-ot=stock]'); await op.waitForSelector('#lvf'); check('UX01-ops-' + w, await noHScroll(op), `operations fits at ${w}px (6-item bottom nav)`); }
+  await op.screenshot({ path: `${SHOTS}/host-ops-320.png` });
+  await op.close();
 
   // revoked / bad link page
   const bad = await newPage(375);

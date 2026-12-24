@@ -8,7 +8,7 @@
 | Database | SQLite via built-in `node:sqlite`, WAL, foreign keys | Real ACID transactions (unlike Sheets), a single file that is easy to back up, and DB-level uniqueness for double-booking and duplicate payments. The data layer is plain SQL, so it can later move to Postgres if more than one server is needed |
 | UI | Vanilla HTML/CSS/JS, mobile-first, legacy brand tokens | No build step; a fast first paint on phones; strict CSP (`script-src 'self'`) |
 | PDF | `pdfkit` (pure JS), English A4 (P03) | Text-based PDFs that machines can read; no headless browser needed on the server |
-| Files | Private directory adapter, served only through checks (P03) | No public links; a Drive adapter is added later (P06) |
+| Files | Private directory adapter, served only through checks (P03) | No public links. P06 added a staging filing adapter (private folder); a real Google Drive adapter needs an approved folder + credentials |
 | Tests | `node:test` + real HTTP + temp DB; Playwright screenshots (P07) | Repeatable acceptance IDs from §20 |
 
 **Why not Apps Script + Sheets:** it offers no transactions or row locks across sheets, has quotas, and cannot enforce uniqueness (double booking, duplicate RV). The masterlist prefers a transactional store.
@@ -68,5 +68,6 @@ GitHub Pages cannot run it (static only). Steps:
 | P03 | ✅ | Payment Centre, OR/DR/RV PDFs, access release, Visitor QR (CHECKPOINT_P03) |
 | P04 | ✅ | Checkout, housekeeping link, inspection, deductions, refund RF/DS/PV (CHECKPOINT_P04) |
 | P05 | ✅ | Finance Centre: payouts, money out, owner/host settlements, reversal + CN, ledger, report (CHECKPOINT_P05) |
-| P06–P08 | ⏳ |
+| P06 | ✅ | Operations: stock + shopping, maintenance + unit block, turnover rates/cost, ops reports, filing adapter (staging), Finance OS export (CHECKPOINT_P06) |
+| P07–P08 | ⏳ |
 | P09 | 🔒 Only with your explicit approval |

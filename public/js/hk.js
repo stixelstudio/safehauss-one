@@ -34,6 +34,10 @@ function render() {
       </section>
       ${['cleaning', 'laundry'].map((k, i) => { const t = V.tasks[k]; return `<section class="card stack"><div class="row between"><h2>${i + 2} · ${k === 'cleaning' ? 'Cleaning · Mengemas' : 'Laundry / linen · Dobi / cadar'}</h2><span class="pill ${ST[t.status][0]}">${ST[t.status][1]}</span></div>
         ${t.status === 'completed' ? '' : `<div class="grid2">${t.status === 'pending' ? `<button class="btn btn-line" data-t="${k}" data-s="in_progress">Start · Mula</button>` : '<span></span>'}<button class="btn btn-primary" data-t="${k}" data-s="completed">Done · Selesai</button></div>`}</section>`; }).join('')}
+      ${V.stock && V.stock.length ? `<section class="card stack"><div class="row between"><h2>4 · Stock check · Semak stok</h2>${V.tasks.stock && V.tasks.stock.status === 'completed' ? '<span class="pill ok">Sent · Dihantar</span>' : '<span class="pill">Optional</span>'}</div>
+        <p class="small muted">Mark what is running low. Tanda barang yang hampir habis.</p>
+        <form id="stf" class="stack">${V.stock.map(s => `<div class="row between stock-row"><span class="grow">${esc(s.name)}</span><div class="seg seg-sm" role="radiogroup" aria-label="${esc(s.name)}">${[['ok', 'OK'], ['low', 'Low · Sikit'], ['empty', 'Empty · Habis']].map(([k, l]) => `<label><input type="radio" name="${esc(s.id)}" value="${k}" ${s.level === k ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>`).join('')}
+        <button class="btn btn-line btn-block" type="submit">Save stock · Simpan stok</button></form></section>` : ''}
       <section class="card"><div class="row between"><b>Unit</b><span class="pill ${V.readiness.state === 'ready' ? 'ok' : 'warn'}">${V.readiness.state === 'ready' ? 'Ready · Sedia' : 'Not ready · Belum sedia'}</span></div></section>
       <p class="small muted">Do not share this link. It expires ${esc(new Date(V.expires_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}. Jangan kongsi pautan ini.</p>
     </div></div>`;
@@ -57,6 +61,10 @@ function wire() {
         } catch (e) { er.textContent = e.message; er.classList.remove('hidden'); }
       }); };
   }
+  const sf = document.getElementById('stf');
+  if (sf) sf.onsubmit = (ev) => { ev.preventDefault(); busy(sf.querySelector('[type=submit]'), async () => {
+    const levels = {}; sf.querySelectorAll('input[type=radio]:checked').forEach(r => { levels[r.name] = r.value; });
+    try { V = await api('POST', url('/stock'), { levels }); render(); toast('Stock saved · Disimpan'); } catch (e) { toast(e.message, true); } }); };
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => busy(b, async () => { try { V = await api('POST', url('/task/' + b.dataset.t), { status: b.dataset.s }); render(); } catch (e) { toast(e.message, true); } }));
 }
 load();

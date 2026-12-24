@@ -21,6 +21,8 @@ function loadConfig(over = {}) {
     secureCookies: (env.PUBLIC_BASE_URL || '').startsWith('https://'),
     sessionHours: Number(env.SESSION_HOURS || 12),
     hostWhatsApp: env.HOST_WHATSAPP || '',
+    filingDir: env.FILING_DIR || path.join(ROOT, 'data', 'filing'),   // private staging filing folder (not Google Drive)
+    legalEntity: env.LEGAL_ENTITY || '',                               // empty = UNCONFIRMED in exports
   };
 }
 
@@ -64,6 +66,22 @@ const MIGRATIONS = [
        CREATE INDEX IF NOT EXISTS txn_link ON transactions(link_kind, link_id);
        CREATE INDEX IF NOT EXISTS txn_date ON transactions(txn_date);
        CREATE INDEX IF NOT EXISTS payout_lines_booking ON ota_payout_lines(booking_id);`],
+  [4, `ALTER TABLE stock_items ADD COLUMN note TEXT;
+       ALTER TABLE stock_items ADD COLUMN archived_at TEXT;
+       ALTER TABLE stock_items ADD COLUMN updated_by TEXT;
+       ALTER TABLE stock_items ADD COLUMN sort INTEGER NOT NULL DEFAULT 0;
+       CREATE TABLE stock_log (id TEXT PRIMARY KEY, item_id TEXT NOT NULL REFERENCES stock_items(id), level TEXT NOT NULL, actor TEXT, booking_id TEXT, expense_id TEXT, note TEXT, created_at TEXT NOT NULL);
+       ALTER TABLE maintenance ADD COLUMN category TEXT;
+       ALTER TABLE maintenance ADD COLUMN note TEXT;
+       ALTER TABLE maintenance ADD COLUMN archived_at TEXT;
+       ALTER TABLE maintenance ADD COLUMN block_id TEXT;
+       CREATE TABLE maintenance_log (id TEXT PRIMARY KEY, maintenance_id TEXT NOT NULL REFERENCES maintenance(id), done_date TEXT NOT NULL, note TEXT, expense_id TEXT, file_id TEXT, actor TEXT, created_at TEXT NOT NULL);
+       CREATE TABLE hk_rates (property_id TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('cleaning','laundry')), amount_sen INTEGER NOT NULL CHECK (amount_sen > 0), payee_id TEXT, updated_by TEXT, updated_at TEXT NOT NULL, PRIMARY KEY (property_id, kind));
+       ALTER TABLE expenses ADD COLUMN booking_id TEXT;
+       ALTER TABLE expenses ADD COLUMN source TEXT;
+       CREATE TABLE filing_log (id TEXT PRIMARY KEY, document_id TEXT NOT NULL UNIQUE, adapter TEXT NOT NULL, path TEXT NOT NULL, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, created_at TEXT NOT NULL);
+       CREATE INDEX IF NOT EXISTS stock_prop ON stock_items(property_id);
+       CREATE INDEX IF NOT EXISTS exp_booking ON expenses(booking_id);`],
 ];
 function migrate(db) {
   const cur = Number(db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v);
