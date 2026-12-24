@@ -183,8 +183,9 @@ function row(db, bookingId) {
 // Money position for a booking, from ledger allocations (never from proofs).
 function money(db, bookingId) {
   const charges = db.prepare('SELECT id, kind, description, amount_sen FROM charges WHERE booking_id=? AND voided_at IS NULL ORDER BY created_at').all(bookingId);
-  const paid = db.prepare(`SELECT a.target, COALESCE(SUM(a.amount_sen),0) s FROM allocations a JOIN transactions t ON t.id=a.transaction_id
-    WHERE a.booking_id=? AND t.direction='in' AND t.reversed_by IS NULL GROUP BY a.target`).all(bookingId);
+  // Money in minus money returned (an overpayment returned at refund time reduces the credit).
+  const paid = db.prepare(`SELECT a.target, COALESCE(SUM(CASE WHEN t.direction='in' THEN a.amount_sen ELSE -a.amount_sen END),0) s FROM allocations a JOIN transactions t ON t.id=a.transaction_id
+    WHERE a.booking_id=? AND t.reversed_by IS NULL AND a.target IN ('accommodation','deposit','extra','overpayment') GROUP BY a.target`).all(bookingId);
   const by = Object.fromEntries(paid.map(p => [p.target, p.s]));
   const total = charges.reduce((s, c) => s + c.amount_sen, 0);
   const received = ['accommodation', 'deposit', 'extra'].reduce((s, k) => s + (by[k] || 0), 0);
@@ -213,6 +214,8 @@ function hostView(db, cfg, bookingId) {
     access: require('./access').state(db, b), access_override_at: b.access_override_at,
     visitor_qr: !!db.prepare('SELECT 1 FROM visitor_qr WHERE booking_id=?').get(b.id),
     deposit_held_sen: require('./payments').depositHeld(db, b.id),
+    refund: b.guest_status === 'checked_out' || db.prepare('SELECT 1 FROM refund_destinations WHERE booking_id=?').get(b.id) ? require('./refunds').hostRefund(db, b.id) : null,
+    housekeeping: require('./housekeeping').hostSummary(db, cfg, b.id),
   };
 }
 

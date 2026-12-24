@@ -66,5 +66,6 @@ GitHub Pages cannot run it (static only). Steps:
 | P01 | ✅ Architecture, schema, API core, permissions, flowcharts, tests running |
 | P02 | ✅ Host Today/Bookings/Calendar + one-form booking; guest portal + Gallery (see CHECKPOINT_P02) |
 | P03 | ✅ | Payment Centre, OR/DR/RV PDFs, access release, Visitor QR (CHECKPOINT_P03) |
-| P04–P08 | ⏳ |
+| P04 | ✅ | Checkout, housekeeping link, inspection, deductions, refund RF/DS/PV (CHECKPOINT_P04) |
+| P05–P08 | ⏳ |
 | P09 | 🔒 Only with your explicit approval |

@@ -220,6 +220,61 @@
   "note": "pay/access sections fit at 1024px"
  },
  {
+  "id": "A03-ui-guard",
+  "ok": true,
+  "note": "checkout refuses unticked list / no key photo: Please confirm every item on the checklist"
+ },
+ {
+  "id": "A03-ui",
+  "ok": true,
+  "note": "checked out: refund to masked account, access codes gone"
+ },
+ {
+  "id": "H01-ui",
+  "ok": true,
+  "note": "housekeeping page shows no guest name, bank or amounts"
+ },
+ {
+  "id": "H04-ui-photo",
+  "ok": true,
+  "note": "issue without photo is refused"
+ },
+ {
+  "id": "H05-ui",
+  "ok": true,
+  "note": "unit not ready while laundry pending"
+ },
+ {
+  "id": "R02-ui-calc",
+  "ok": true,
+  "note": "live refund RM100 − RM10 = RM90"
+ },
+ {
+  "id": "R-ui-reveal",
+  "ok": true,
+  "note": "host can reveal full account (audited)"
+ },
+ {
+  "id": "R01-ui",
+  "ok": true,
+  "note": "Refund recorded · SH-DS-2026-0001, SH-PV-2026-0001, SH-RF-2026-0001"
+ },
+ {
+  "id": "R-ui-guest",
+  "ok": true,
+  "note": "guest sees Refunded RM90 with itemised deduction + RF/DS (no PV/RV)"
+ },
+ {
+  "id": "UX01-refund-320",
+  "ok": true,
+  "note": "refund view fits at 320px"
+ },
+ {
+  "id": "UX01-refund-768",
+  "ok": true,
+  "note": "refund view fits at 768px"
+ },
+ {
   "id": "B07-ui",
   "ok": true,
   "note": "invalid link shows friendly message"

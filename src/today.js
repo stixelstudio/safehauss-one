@@ -3,6 +3,8 @@
 const B = require('./bookings');
 const P = require('./payments');
 const A = require('./access');
+const R = require('./refunds');
+const HK = require('./housekeeping');
 
 const todayMyt = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
 
@@ -20,7 +22,7 @@ function today(db, cfg, { date } = {}) {
   const actions = [];
   const hasArrival = db.prepare('SELECT 1 FROM arrivals WHERE booking_id=?');
   for (const v of views) {
-    if (v.checkin_date > addDays(d, 7) || v.checkout_date <= d) continue;
+    if (v.checkin_date > addDays(d, 7) || v.checkout_date <= d || v.status.guest === 'checked_out') continue;
     const needs = [];
     const vq = v.property_id === 'kajang2' && v.arrival && v.arrival.transport === 'car' && !v.visitor_qr && v.checkin_date <= addDays(d, 3);
     if (vq) needs.push({ kind: 'visitor_qr', label: 'Upload management Visitor QR' });
@@ -29,6 +31,33 @@ function today(db, cfg, { date } = {}) {
     if (!needs.length) continue;
     const soon = v.checkin_date <= addDays(d, 1);
     actions.push({ priority: soon ? 1 : 2, booking: slim(v), needs, hint: 'Waiting for the guest — re-send the same link if needed', primary: 'resend' });
+  }
+  // After checkout: inspection → decision → verify recipient → transfer. One card per booking, primary step only.
+  const open = db.prepare(`SELECT id FROM bookings WHERE guest_status='checked_out' AND (financial_close<>'closed' OR inspection_status IN ('pending','in_progress','issues_found') OR cleaning_status<>'completed') ORDER BY checkout_date`).all();
+  const STEP = {
+    inspection: ['Waiting for housekeeping inspection', 'Send the housekeeping link, or inspect yourself.', 'hk'],
+    decide: ['Inspect & refund', 'Inspection done — choose All good or deductions.', 'decide'],
+    awaiting_details: ['Waiting for guest refund details', 'Guest gives bank/QR in their link. Re-send it if needed.', 'resend'],
+    under_review: ['Verify refund recipient', 'Check the name in your bank app before transferring.', 'verify'],
+    ready: ['Transfer refund', 'Transfer in your bank app, then confirm with the reference.', 'transfer'],
+    failed: ['Refund transfer failed', 'Check details with the guest, then retry.', 'transfer'],
+    disputed: ['Guest asked for a review', 'Read their message and decide again.', 'decide'],
+    cleaning: ['Unit not ready', 'Cleaning or laundry still pending.', 'hk'],
+  };
+  for (const r of open) {
+    const v = B.hostView(db, cfg, r.id);
+    const p = R.position(db, r.id);
+    let step = null;
+    if (['pending', 'in_progress'].includes(v.status.inspection)) step = 'inspection';
+    else if (v.status.refund === 'awaiting_inspection' || v.status.refund === 'disputed') step = v.status.refund === 'disputed' ? 'disputed' : 'decide';
+    else if (STEP[v.status.refund]) step = v.status.refund;
+    else if (v.status.inspection === 'issues_found' && !p.received_sen) step = 'decide';
+    else if (HK.readiness(db, r.id).state !== 'ready') step = 'cleaning';
+    if (!step) continue;
+    const [label, hint, primary] = STEP[step];
+    actions.push({ priority: ['ready', 'failed', 'under_review', 'decide', 'disputed'].includes(step) ? 1 : 2, kind: 'turnover', step, label, hint, primary,
+      amount_sen: step === 'ready' || step === 'failed' ? p.refund_due_sen : step === 'decide' ? p.received_sen - p.refunded_sen : null,
+      booking: { ...slim(v), checkin_date: v.checkout_date } });
   }
   const proofs = P.pendingProofs(db);
   for (const pr of proofs) actions.unshift({ priority: 0, kind: 'proof', proof: pr, booking: { id: pr.booking_id, ref: pr.ref, guest: pr.guest, unit: pr.unit, unit_id: pr.unit_id, checkin_date: pr.checkin_date } });

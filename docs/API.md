@@ -79,3 +79,23 @@ For Agoda or Airbnb, the accommodation charge is never created. The deposit and 
 | GET | `/api/g/:token/docs/:serial.pdf` | guest token | Own guest-audience documents only (never RV) |
 
 Access release policy: arrival form + rules agreed, nothing owed, and from `properties.release_time` (default 12:00 MYT) on check-in day until check-out time. Revoked/expired → no values returned.
+
+## P04 — Checkout, housekeeping, deposit refund (added 24 Dec 2026)
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| POST | `/api/g/:token/checkout` | guest token | `{checklist{…all true}, key_photo \| exception_note, refund?}`. Records departure even without refund details; revokes access codes; keeps link for docs/refund; creates inspection + cleaning + laundry tasks and a 72 h housekeeping link |
+| POST | `/api/g/:token/refund-destination` | guest token | `{kind: bank, bank_name, holder, account}` or `{kind: duitnow_qr, holder, qr}`. Own QR only (host QR refused). A change after verification needs re-verification (audited) |
+| POST | `/api/g/:token/refund/review` | guest token | Guest asks for a review of deductions (before transfer) |
+| GET | `/api/g/:token/evidence/:fileId` | guest token | Only photos attached to an approved deduction on that booking |
+| POST | `/api/host/bookings/:id/checkout` | booking.write | Manual checkout, reason required (audited) |
+| POST | `/api/host/bookings/:id/hk-link` | ops.write | Housekeeping link + WhatsApp text (`renew` to rotate) |
+| POST | `/api/host/bookings/:id/inspection` · `/task/(cleaning\|laundry)` | ops.write | Host inspects directly (actor recorded; host may skip a photo with a reason) |
+| POST | `/api/host/bookings/:id/refund/decide` | refund.decide | `{deductions:[{reason, amount, finding_id \| evidence}]}` — evidence required; total ≤ deposit held (422 `exceeds_deposit`); zero refund → DS only |
+| GET | `/api/host/bookings/:id/refund/reveal` | refund.confirm | Full account / guest QR (every view audited) |
+| POST | `/api/host/bookings/:id/refund/verify` | refund.confirm | Host confirms recipient name in bank app |
+| POST | `/api/host/bookings/:id/refund/confirm` | refund.confirm | `{bank_ref, transferred_date, proof?}` → ONE out transaction, RF + DS (guest) + PV (internal). Idempotent; once only |
+| POST | `/api/host/bookings/:id/refund/fail` | refund.confirm | Failed transfer: no RF/PV; optional `reverify` |
+| GET | `/api/hk/:token` · POST `/inspection` · `/task/:kind` | task link | No guest contact, bank or amounts; cannot deduct |
+
+Refund status: `awaiting_inspection → (decide) → awaiting_details | under_review (verify) | ready → transferred`, or `zero`, `failed`, `disputed`. Unit is "ready" only when inspection passed/reviewed AND cleaning AND laundry are done AND no active block.

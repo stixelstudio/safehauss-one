@@ -8,7 +8,7 @@ const { ROOT } = require('./core');
 
 const C = { ink: '#2B231E', ink2: '#5C4F48', ink3: '#6F625B', mocha: '#2F2620', accent: '#604B3E', sand: '#F1E9DF', sand50: '#F8F4EE', line: '#EEE7DF', gold: '#C9A36B', warn: '#7A5608', warnBg: '#FDF4DC', ok: '#2D6650' };
 const TITLES = { INV: 'Invoice', OR: 'Official Receipt', DR: 'Deposit Receipt', RV: 'Receipt Voucher (internal)', PV: 'Payment Voucher (internal)', RF: 'Refund Receipt', DS: 'Deposit Settlement Statement', OS: 'Owner Settlement Statement', HC: 'Host Commission Statement', PC: 'Payment Confirmation', CN: 'Credit Note' };
-const rm = (sen) => 'RM ' + (sen / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const rm = (sen) => (sen < 0 ? '- ' : '') + 'RM ' + (Math.abs(sen) / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtDate = (s) => { if (!s) return ''; const [d, t] = String(s).split(' '); const x = new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); return t ? `${x}, ${t}` : x; };
 
 function render(doc, issuer = {}) {
@@ -60,7 +60,9 @@ function render(doc, issuer = {}) {
   }
   const total = p.total_sen ?? (p.payment && p.payment.transaction_amount_sen) ?? lines.reduce((s, l) => s + l.amount_sen, 0);
   y += 8;
-  pdf.font('Helvetica-Bold').fontSize(11).text(doc.doc_type === 'INV' ? 'Total payable' : 'Total received', 60, y).text(rm(total), 50, y, { width: W - 10, align: 'right' });
+  const TOTAL = { INV: 'Total payable', RF: 'Total refunded', PV: 'Total paid out', DS: p.transfer ? 'Refunded to guest' : 'Refund due' };
+  if (doc.doc_type === 'DS' && p.retained_sen != null) { pdf.font('Helvetica').fontSize(9.5).fillColor(C.ink2).text('Total retained (deductions)', 60, y).text(rm(p.retained_sen), 50, y, { width: W - 10, align: 'right' }); y += 18; pdf.fillColor(C.ink); }
+  pdf.font('Helvetica-Bold').fontSize(11).text(TOTAL[doc.doc_type] || 'Total received', 60, y).text(rm(total), 50, y, { width: W - 10, align: 'right' });
   y += 20;
   if (p.balance_due_sen != null) { pdf.font('Helvetica').fontSize(9.5).fillColor(C.ink2).text('Balance still due', 60, y).text(rm(p.balance_due_sen), 50, y, { width: W - 10, align: 'right' }); y += 16; }
   if (p.credit_sen) { pdf.font('Helvetica').fontSize(9.5).fillColor(C.ink2).text('Overpayment held as credit', 60, y).text(rm(p.credit_sen), 50, y, { width: W - 10, align: 'right' }); y += 16; }
@@ -71,6 +73,15 @@ function render(doc, issuer = {}) {
     pdf.fillColor(C.ok).font('Helvetica-Bold').fontSize(9).text('PAYMENT VERIFIED BY HOST AGAINST BANK CREDIT', 60, y + 9);
     pdf.fillColor(C.ink).font('Helvetica').fontSize(9.5).text(`Method: ${p.payment.method === 'duitnow' ? 'DuitNow QR' : 'Bank transfer'}   ·   Reference: ${p.payment.bank_ref}   ·   Received: ${fmtDate(p.payment.received_date)}`, 60, y + 25, { width: W - 20 });
     if (doc.doc_type === 'RV') pdf.text(`Bank credit (one transaction): ${rm(p.payment.transaction_amount_sen)}   ·   Source: ${p.source}   ·   Verified by: ${p.payment.verified_by}`, 60, y + 37, { width: W - 20 });
+    y += 60;
+  }
+  if (p.transfer) {
+    y += 10;
+    const r = p.transfer.recipient || {};
+    pdf.roundedRect(50, y, W, 50, 8).lineWidth(1).strokeColor(C.ok).stroke();
+    pdf.fillColor(C.ok).font('Helvetica-Bold').fontSize(9).text('TRANSFER CONFIRMED BY HOST (manual bank transfer)', 60, y + 9);
+    pdf.fillColor(C.ink).font('Helvetica').fontSize(9.5).text(`Method: ${p.transfer.method === 'duitnow' ? 'DuitNow QR' : 'Bank transfer'}   ·   Reference: ${p.transfer.bank_ref}   ·   Date: ${fmtDate(p.transfer.transferred_date)}`, 60, y + 25, { width: W - 20 })
+      .text(`Recipient: ${r.holder || ''}${r.bank_name ? ' · ' + r.bank_name : ''}${r.account_masked ? ' · ' + r.account_masked : ''}${r.kind === 'duitnow_qr' ? ' · own DuitNow QR' : ''}`, 60, y + 37, { width: W - 20 });
     y += 60;
   }
   if (doc.doc_type === 'INV') { y += 6; pdf.fillColor(C.ink2).font('Helvetica').fontSize(9).text('Payment: transfer to the account shown in your SafeHauss guest link, then upload your proof there. Your receipt is issued once the host confirms the bank credit.', 50, y, { width: W }); y += 30; }

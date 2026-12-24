@@ -3,7 +3,7 @@
 (() => {
 const { esc, rm, d, t, api, toast, busy, copy, icon, uid } = SH;
 const app = document.getElementById('app');
-const S = { user: null, units: [], policies: [], staging: true };
+const S = { user: null, units: [], policies: [], staging: true, gen: 0 }; // gen: ignore late responses from a view the user already left
 const NAV = [['today', 'Today', 'today'], ['bookings', 'Bookings', 'list'], ['calendar', 'Calendar', 'cal'], ['finance', 'Finance', 'money'], ['more', 'More', 'more']];
 const SRC = { direct: 'Direct', agoda: 'Agoda', airbnb: 'Airbnb', bookingcom_legacy: 'Booking.com (old)' };
 const unitShort = { 'kj-entire': 'Kajang 2', 'kk-room1': 'KK Room 1', 'kk-room2': 'KK Room 2', 'kk-entire': 'KK Entire Home' };
@@ -50,6 +50,8 @@ function shell(active, title, body, actions = '') {
 }
 function route() {
   if (!S.user) return loginView();
+  document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); // navigating away closes any open sheet
+  S.gen++;
   const r = (location.hash || '#today').slice(1).split('?')[0];
   ({ today: todayView, bookings: bookingsView, calendar: calendarView, finance: financeView, more: moreView }[r] || todayView)();
 }
@@ -65,9 +67,9 @@ function bkRow(b, sub) {
 }
 async function todayView() {
   shell('today', 'Today', '<div class="empty">Loading…</div>');
-  let T;
-  try { T = await api('GET', '/api/host/today'); } catch (e) { if (!handle401(e)) document.getElementById('view').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
-  const act = T.actions.map(a => a.kind === 'proof' ? proofCard(a.proof) : `<div class="card action ${a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · in ${esc(d(a.booking.checkin_date))}</span>
+  let T; const g = S.gen;
+  try { T = await api('GET', '/api/host/today'); if (g !== S.gen) return; } catch (e) { if (!handle401(e)) document.getElementById('view').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  const act = T.actions.map(a => a.kind === 'proof' ? proofCard(a.proof) : a.kind === 'turnover' ? turnCard(a) : `<div class="card action ${a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · in ${esc(d(a.booking.checkin_date))}</span>
       <div class="needs">${a.needs.map(n => `<span class="pill ${n.kind === 'payment_due' ? 'warn' : 'info'}">${esc(n.kind === 'payment_due' ? 'Payment due ' + rm(n.amount_sen) : n.label)}</span>`).join('')}</div>
       <div class="small muted">${esc(a.hint)}</div></div>
       <div class="action-btns"><button class="btn btn-soft btn-sm" data-share="${esc(a.booking.id)}">${icon('wa')} Send link</button><button class="btn btn-line btn-sm" data-bk="${esc(a.booking.id)}">Open</button></div></div></div>`).join('')
@@ -89,7 +91,15 @@ function proofCard(p) {
     <div class="small muted">Check your bank app for the credit, then approve.</div></div>
     <div class="action-btns"><button class="btn btn-primary btn-sm" data-proof="${esc(p.id)}">Review</button><button class="btn btn-line btn-sm" data-bk="${esc(p.booking_id)}">Open</button></div></div></div>`;
 }
+function turnCard(a) {
+  const btn = { hk: ['Housekeeping link', 'hk'], decide: ['Inspect & refund', 'decide'], transfer: ['Transfer', 'bk'], verify: ['Verify', 'bk'], resend: ['Send link', 'share'] }[a.primary];
+  return `<div class="card action ${a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · out ${esc(d(a.booking.checkout_date))}</span>
+    <div class="needs"><span class="pill ${a.priority === 1 ? 'warn' : 'info'}">${esc(a.label)}${a.amount_sen != null ? ' · ' + rm(a.amount_sen) : ''}</span></div><div class="small muted">${esc(a.hint)}</div></div>
+    <div class="action-btns"><button class="btn btn-primary btn-sm" data-${btn[1]}="${esc(a.booking.id)}">${esc(btn[0])}</button>${btn[1] !== 'bk' ? `<button class="btn btn-line btn-sm" data-bk="${esc(a.booking.id)}">Open</button>` : ''}</div></div></div>`;
+}
 function wireRows(root = document) {
+  root.querySelectorAll('[data-hk]').forEach(b => b.onclick = () => hkSheet(b.dataset.hk));
+  root.querySelectorAll('[data-decide]').forEach(b => b.onclick = () => decideSheet(b.dataset.decide));
   root.querySelectorAll('[data-proof]').forEach(b => b.onclick = () => reviewProof(b.dataset.proof));
   root.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => bookingDetail(b.dataset.bk));
   root.querySelectorAll('[data-share]').forEach(b => b.onclick = () => shareSheet(b.dataset.share));
@@ -102,11 +112,14 @@ async function bookingsView() {
     <div class="tabs" role="group" aria-label="Range"><button aria-pressed="true" data-r="up">Upcoming</button><button aria-pressed="false" data-r="past">Past</button><button aria-pressed="false" data-r="all">All</button></div>
     <div id="bl" class="list"><div class="empty">Loading…</div></div>`);
   let range = 'up';
+  const g = S.gen;
   const load = async () => {
+    if (g !== S.gen) return;
     const q = document.getElementById('q').value.trim(), p = document.getElementById('pf').value, today = SH.todayMyt();
     const qs = new URLSearchParams({ ...(q && { q }), ...(p && { property: p }), ...(range === 'up' && { from: today }), ...(range === 'past' && { to: today }) });
     try {
       const r = await api('GET', '/api/host/bookings?' + qs);
+      if (g !== S.gen) return;
       let rows = r.bookings; if (range === 'past') rows = rows.filter(b => b.checkout_date <= today).reverse();
       document.getElementById('bl').innerHTML = rows.length ? rows.map(b => bkRow(b, b.status !== 'confirmed' ? b.status.replace('_', '-') : '')).join('') : '<div class="card empty">No bookings found.</div>';
       wireRows(document.getElementById('bl'));
@@ -131,7 +144,8 @@ async function calendarView() {
   const label = new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   shell('calendar', 'Calendar', '<div class="empty">Loading…</div>', `<button class="btn btn-line btn-sm" id="blk">Block dates</button>`);
   document.getElementById('blk').onclick = blockForm;
-  let C; try { C = await api('GET', `/api/host/calendar?from=${from}&to=${to}${prop ? '&property=' + prop : ''}`); } catch (e) { if (!handle401(e)) toast(e.message, true); return; }
+  let C; const g = S.gen; try { C = await api('GET', `/api/host/calendar?from=${from}&to=${to}${prop ? '&property=' + prop : ''}`); } catch (e) { if (!handle401(e)) toast(e.message, true); return; }
+  if (g !== S.gen) return;
   const dates = Array.from({ length: days }, (_, i) => SH.addDays(from, i)), today = SH.todayMyt();
   const cell = {}; C.nights.forEach(n => { cell[n.resource_id + '|' + n.night] = n; });
   const head = dates.map(x => { const wd = new Date(x + 'T00:00:00Z').getUTCDay(); return `<th class="${x === today ? 'today' : ''}" scope="col">${'SMTWTFS'[wd]}<br>${Number(x.slice(8))}</th>`; }).join('');
@@ -294,7 +308,7 @@ async function shareSheet(id) {
 }
 
 // ---------- Booking detail ----------
-const pillCls = { released: 'ok', authorized: 'info', paid: 'ok', not_required: 'ok', unpaid: 'warn', partial: 'warn', overpaid: 'info', confirmed: 'ok', cancelled: 'bad', no_show: 'bad', revoked: 'bad', pending: '', preparing: '' };
+const pillCls = { checked_out: 'info', transferred: 'ok', zero: 'ok', awaiting_inspection: 'info', awaiting_details: 'warn', under_review: 'warn', ready: 'warn', failed: 'bad', disputed: 'bad', released: 'ok', authorized: 'info', paid: 'ok', not_required: 'ok', unpaid: 'warn', partial: 'warn', overpaid: 'info', confirmed: 'ok', cancelled: 'bad', no_show: 'bad', revoked: 'bad', pending: '', preparing: '' };
 async function bookingDetail(id) {
   let b; try { b = await api('GET', '/api/host/bookings/' + id); } catch (e) { if (!handle401(e)) toast(e.message, true); return; }
   const st = b.status;
@@ -312,6 +326,7 @@ async function bookingDetail(id) {
       ${b.remarks ? `<div class="note info small">${esc(b.remarks)}</div>` : ''}</div>
     <div class="card"><h3>Payable to host</h3>${lines}<div class="money-line total"><span>Due now</span><span class="mono">${rm(b.money.due_sen)}</span></div>
       <p class="small muted">Booking value (internal${b.source !== 'direct' ? ', hidden from guest' : ''}): ${rm(b.internal_value_sen)}</p></div>
+    ${turnSection(b)}
     ${paySection(b)}
     ${arrivalSection(b)}
     ${active ? `<div class="card stack">${shareHtml(b.share)}</div>` : ''}
@@ -324,9 +339,11 @@ async function bookingDetail(id) {
     <details class="card"><summary><b>More actions</b></summary><div class="stack">
       <div class="grid2"><button class="btn btn-danger" data-x="cancel">Cancel booking</button><button class="btn btn-danger" data-x="no_show">Mark no-show</button></div>
       <div class="grid2"><button class="btn btn-line" data-x="revoke">Revoke link</button><button class="btn btn-line" data-x="reissue">Issue new link</button></div>
+      ${b.status.guest !== 'checked_out' ? '<button class="btn btn-line" data-x="checkout">Check out manually…</button>' : ''}
       <p class="small muted">Revoke only if the link was shared with the wrong person. The old link stops working.</p></div></details>` : ''}
   </div>`);
   wireShare(sh.el, b.share);
+  wireTurn(sh, b);
   sh.el.querySelectorAll('[data-proof]').forEach(x => x.onclick = () => { sh.close(); reviewProof(x.dataset.proof); });
   sh.el.querySelectorAll('[data-acc]').forEach(x => x.onclick = () => {
     const rel = x.dataset.acc === 'release';
@@ -349,6 +366,10 @@ async function bookingDetail(id) {
   };
   sh.el.querySelectorAll('[data-x]').forEach(btn => btn.onclick = () => {
     const x = btn.dataset.x;
+    if (x === 'checkout') {
+      const reason = prompt('Manual checkout — reason (recorded), e.g. guest left without submitting:'); if (!reason) return;
+      return busy(btn, async () => { try { await api('POST', `/api/host/bookings/${b.id}/checkout`, { reason }); toast('Checked out · housekeeping created'); sh.close(); bookingDetail(b.id); refresh(); } catch (e) { toast(e.message, true); } });
+    }
     const q = { cancel: 'Cancel this booking? Its dates become free.', no_show: 'Mark as no-show? Its dates become free.', revoke: 'Revoke the guest link? The guest can no longer open it.', reissue: 'Issue a NEW link? The old link stops working.' }[x];
     if (!confirm(q)) return;
     busy(btn, async () => {
@@ -450,6 +471,112 @@ async function secretsForm(pid) {
   f.onsubmit = (ev) => { ev.preventDefault(); busy(f.querySelector('[type=submit]'), async () => {
     try { await api('POST', `/api/host/properties/${pid}/secrets`, { items: r.items.map((x, i) => ({ k: x.k, unit_id: x.unit_id, value: f['v' + i].value })) }); toast('Codes saved'); sh.close(); }
     catch (e) { const el = sh.el.querySelector('#serr'); el.textContent = e.message; el.classList.remove('hidden'); } }); };
+}
+
+// ---------- Checkout · housekeeping · refund ----------
+const RST = { awaiting_inspection: ['info', 'Waiting for inspection'], awaiting_details: ['warn', 'Waiting for guest details'], under_review: ['warn', 'Verify recipient'], ready: ['warn', 'Ready to transfer'],
+  transferred: ['ok', 'Transferred'], failed: ['bad', 'Transfer failed'], zero: ['ok', 'No refund due'], disputed: ['bad', 'Guest asked for review'] };
+const HKS = { pending: '', in_progress: 'info', completed: 'ok' };
+const CATL = { keys: 'Keys / card', appliances: 'Aircond / appliances', damage: 'Damage / missing', smoking_stains: 'Smoking / stains', kitchen_rubbish: 'Kitchen / rubbish', linen_towels: 'Towels / linen', other: 'Other' };
+function turnSection(b) {
+  const r = b.refund, hk = b.housekeeping;
+  if (!r && !hk) return '';
+  let h = '<div class="card stack"><h3>Checkout &amp; refund</h3>';
+  if (r && r.checkout) h += `<p class="small">Checked out ${esc(new Date(r.checkout.submitted_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}${r.checkout.by_host ? ' · manual by host' : ''}
+    ${r.checkout.key_photo_file_id ? ` · <a href="/api/host/files/${esc(r.checkout.key_photo_file_id)}" target="_blank" rel="noopener">key photo</a>` : ''}${r.checkout.exception_note ? `<br><span class="muted">${esc(r.checkout.exception_note)}</span>` : ''}</p>`;
+  if (hk) {
+    h += `<div class="row">${['inspection', 'cleaning', 'laundry'].map(k => `<span class="pill ${HKS[hk.tasks[k].status]}">${k}: ${esc(k === 'inspection' && hk.tasks[k].result ? hk.tasks[k].result.replace('_', ' ') : hk.tasks[k].status.replace('_', ' '))}</span>`).join('')}
+      <span class="pill ${hk.readiness.state === 'ready' ? 'ok' : 'warn'}">unit ${esc(hk.readiness.state)}</span></div>
+      <div class="row"><button class="btn btn-line btn-sm" data-hk="${esc(b.id)}">Housekeeping link</button>
+      ${hk.tasks.inspection.status !== 'completed' ? '<button class="btn btn-line btn-sm" data-hkx="ok">Inspected myself — all OK</button>' : ''}
+      ${hk.tasks.cleaning.status !== 'completed' ? '<button class="btn btn-line btn-sm" data-hkt="cleaning">Cleaning done</button>' : ''}${hk.tasks.laundry.status !== 'completed' ? '<button class="btn btn-line btn-sm" data-hkt="laundry">Laundry done</button>' : ''}</div>`;
+  }
+  if (r && r.findings.length) h += `<div class="stack">${r.findings.map(f => `<div class="money-line"><span><b>${esc(CATL[f.category] || f.category)}</b> · ${esc(f.description)}</span>${f.evidence_file_id ? `<a class="small" href="/api/host/files/${esc(f.evidence_file_id)}" target="_blank" rel="noopener">photo</a>` : ''}</div>`).join('')}</div>`;
+  if (r && (r.received_sen || r.credit_sen)) {
+    const st = RST[b.status.refund] || ['', b.status.refund || '—'];
+    h += `<div class="money-line"><span>Deposit received</span><span class="mono">${rm(r.received_sen)}</span></div>`;
+    for (const x of r.deductions) h += `<div class="money-line"><span>− ${esc(x.reason)}</span><span class="mono">${rm(x.amount_sen)}</span></div>`;
+    if (r.credit_sen) h += `<div class="money-line"><span>Overpayment to return</span><span class="mono">${rm(r.credit_sen)}</span></div>`;
+    if (r.refunded_sen) h += `<div class="money-line"><span>Refunded</span><span class="mono">${rm(r.refunded_sen)}</span></div>`;
+    h += `<div class="money-line total"><span>Refund <span class="pill ${st[0]}">${esc(st[1])}</span></span><span class="mono">${r.refund_due_sen == null ? '—' : rm(r.refund_due_sen)}</span></div>`;
+    const dd = r.destination;
+    h += dd ? `<div class="note small ${dd.verified ? 'ok' : 'warn'}">Refund to <b>${esc(dd.holder)}</b> · ${dd.kind === 'bank' ? esc(dd.bank_name) + ' ' + esc(dd.account_masked) : 'own DuitNow QR'} ${dd.verified ? '· verified' : '· not verified'}
+        <div class="row mt"><button class="btn btn-soft btn-sm" data-rf="reveal">Show full details</button>${!dd.verified ? '<button class="btn btn-primary btn-sm" data-rf="verify">Name matches in my bank app</button>' : ''}</div><div id="reveal"></div></div>`
+      : '<p class="small muted">Guest has not given refund details yet.</p>';
+    const canDecide = ['awaiting_inspection', 'disputed', 'awaiting_details', 'under_review', 'ready', 'failed', 'zero'].includes(b.status.refund) && !['pending', 'in_progress'].includes(b.status.inspection) && !r.attempts.some(a => a.status === 'transferred');
+    if (canDecide) h += `<button class="btn ${b.status.refund === 'awaiting_inspection' || b.status.refund === 'disputed' ? 'btn-primary' : 'btn-line'}" data-decide="${esc(b.id)}">${r.decided ? 'Change decision' : 'Inspect & refund'}</button>`;
+    if (['ready', 'failed'].includes(b.status.refund)) h += `<form id="tff" class="stack"><b>Transfer ${rm(r.refund_due_sen)} in your bank app, then confirm</b>
+      <div class="grid2"><label class="f">Bank reference<input name="bank_ref" required autocomplete="off"></label><label class="f">Date<input type="date" name="transferred_date" value="${SH.todayMyt()}"></label></div>
+      <label class="f">Transfer slip (optional)<input type="file" name="proof" accept="image/*,application/pdf"></label>
+      <div class="err hidden" id="tferr" role="alert"></div><div class="grid2"><button class="btn btn-primary" type="submit">Confirm refund transferred</button><button class="btn btn-line" type="button" data-rf="fail">Transfer failed…</button></div></form>`;
+  }
+  return h + '</div>';
+}
+function wireTurn(sh, b) {
+  const el = sh.el, reload = () => { sh.close(); bookingDetail(b.id); refresh(); };
+  el.querySelectorAll('[data-hkt]').forEach(x => x.onclick = () => busy(x, async () => { try { await api('POST', `/api/host/bookings/${b.id}/task/${x.dataset.hkt}`, { status: 'completed' }); reload(); } catch (e) { toast(e.message, true); } }));
+  el.querySelectorAll('[data-hkx]').forEach(x => x.onclick = () => { if (!confirm('Record that YOU inspected the unit and everything is OK?')) return; busy(x, async () => { try { await api('POST', `/api/host/bookings/${b.id}/inspection`, { all_ok: true }); reload(); } catch (e) { toast(e.message, true); } }); });
+  el.querySelectorAll('[data-rf]').forEach(x => x.onclick = () => busy(x, async () => {
+    try {
+      if (x.dataset.rf === 'reveal') { const r = await api('GET', `/api/host/bookings/${b.id}/refund/reveal`);
+        el.querySelector('#reveal').innerHTML = `<div class="mt">${r.account ? `<b class="mono">${esc(r.account)}</b> <button class="btn btn-soft btn-sm" id="cpa">Copy</button>` : ''}${r.qr_file_id ? `<img class="proof-img" src="/api/host/files/${esc(r.qr_file_id)}" alt="Guest DuitNow QR">` : ''}<p class="small muted">Viewing is recorded.</p></div>`;
+        const c = el.querySelector('#cpa'); if (c) c.onclick = async () => { if (await copy(r.account)) toast('Copied'); }; }
+      if (x.dataset.rf === 'verify') { await api('POST', `/api/host/bookings/${b.id}/refund/verify`, {}); toast('Recipient verified'); reload(); }
+      if (x.dataset.rf === 'fail') { const reason = prompt('What happened? (e.g. name mismatch, transfer rejected)'); if (!reason) return; await api('POST', `/api/host/bookings/${b.id}/refund/fail`, { reason, reverify: confirm('Ask the guest to re-check details (needs verification again)?') }); toast('Marked as failed — no receipt issued'); reload(); }
+    } catch (e) { toast(e.message, true); }
+  }));
+  const tf = el.querySelector('#tff');
+  if (tf) tf.onsubmit = (ev) => { ev.preventDefault(); busy(tf.querySelector('[type=submit]'), async () => {
+    try { const body = { bank_ref: tf.bank_ref.value, transferred_date: tf.transferred_date.value };
+      if (tf.proof.files[0]) body.proof = await SH.readFile(tf.proof.files[0]);
+      const r = await api('POST', `/api/host/bookings/${b.id}/refund/confirm`, body, { idem: 'rf-' + b.id + '-' + tf.bank_ref.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 30) });
+      toast('Refund recorded · ' + r.documents.join(', ')); reload(); }
+    catch (e) { const er = el.querySelector('#tferr'); er.textContent = e.message; er.classList.remove('hidden'); } }); };
+}
+async function hkSheet(id) {
+  let r; try { r = await api('POST', `/api/host/bookings/${id}/hk-link`, {}); } catch (e) { return toast(e.message, true); }
+  const sh = sheet('Housekeeping link', `<div class="stack"><p class="small muted">Scoped to this unit and turnover; valid until ${esc(new Date(r.expires_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}. Shows no guest contact, bank details or amounts.</p>
+    <div class="share-box">${esc(r.text)}</div><div class="grid2"><a class="btn btn-wa" href="${esc(r.whatsapp)}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a><button class="btn btn-line" id="hkc">Copy message</button></div>
+    <a class="small" href="${esc(r.link)}" target="_blank" rel="noopener">Open the task page</a></div>`);
+  sh.el.querySelector('#hkc').onclick = async () => { if (await copy(r.text)) toast('Copied'); };
+}
+const SUGGEST = [['Aircond left running', 10, 20], ['Lights / appliances left on', 5, 10], ['Dishes left unwashed', 10, 20], ['Excess rubbish left', 10, 20], ['Extraordinary cleaning', 20, 50], ['Linen stains', 20, 50], ['Towel missing / damaged', 20, 40], ['Smoking inside', 50, 100], ['Lost key / access card', 0, 0]];
+async function decideSheet(id) {
+  let b; try { b = await api('GET', '/api/host/bookings/' + id); } catch (e) { return toast(e.message, true); }
+  const r = b.refund, held = r.received_sen - r.refunded_sen;
+  const fOpts = `<option value="">Evidence: choose inspection photo…</option>${r.findings.filter(f => f.evidence_file_id).map(f => `<option value="${esc(f.id)}">${esc(CATL[f.category] || f.category)} — ${esc(f.description.slice(0, 40))}</option>`).join('')}<option value="upload">Upload another photo</option>`;
+  const row = () => `<div class="ded card stack"><div class="grid2"><label class="f">Reason<input name="reason" list="dsug" required></label><label class="f">Amount (RM)<input name="amount" inputmode="decimal" required></label></div>
+    <select name="ev" aria-label="Evidence">${fOpts}</select><input type="file" name="evf" accept="image/*" class="hidden" aria-label="Evidence photo"><button type="button" class="btn btn-soft btn-sm" data-rm>Remove</button></div>`;
+  const sh = sheet(`Inspect & refund · ${b.guest.name}`, `<div class="stack">
+    <div class="money-line"><span>Deposit held</span><span class="mono">${rm(held)}</span></div>${r.credit_sen ? `<div class="money-line"><span>Overpayment to return</span><span class="mono">${rm(r.credit_sen)}</span></div>` : ''}
+    ${r.findings.length ? `<div class="stack">${r.findings.map(f => `<div class="row">${f.evidence_file_id ? `<img class="thumb" src="/api/host/files/${esc(f.evidence_file_id)}" alt="">` : ''}<span class="small"><b>${esc(CATL[f.category] || f.category)}</b> · ${esc(f.description)}</span></div>`).join('')}</div>` : '<div class="note ok small">Inspection: all OK.</div>'}
+    <form id="dcf" class="stack" novalidate><datalist id="dsug">${SUGGEST.map(x => `<option value="${esc(x[0])}">${x[1] ? `suggested RM${x[1]}–${x[2]}` : 'actual cost'}</option>`).join('')}</datalist>
+      <div id="rows"></div><button type="button" class="btn btn-line btn-sm" id="addr">+ Add deduction</button>
+      <p class="small muted">Suggestions are not approved policy. Only charge what the house rules disclose, with evidence. Normal cleaning/laundry is never charged.</p>
+      <div class="money-line total"><span>Refund to guest</span><span class="mono" id="rtot"></span></div>
+      <div class="err hidden" id="dcerr" role="alert"></div><button class="btn btn-primary" type="submit" id="dcs"></button></form></div>`);
+  const f = sh.el.querySelector('#dcf'), rows = f.querySelector('#rows');
+  const calc = () => { const ded = [...rows.querySelectorAll('[name=amount]')].reduce((s, i) => s + Math.round((parseFloat(i.value) || 0) * 100), 0);
+    const ref = held - ded + (r.credit_sen || 0); f.querySelector('#rtot').textContent = ded > held ? 'More than deposit held!' : rm(ref);
+    f.querySelector('#dcs').textContent = rows.children.length ? `Approve deductions · refund ${rm(Math.max(0, ref))}` : `All good — full refund ${rm(held + (r.credit_sen || 0))}`; };
+  const add = () => { rows.insertAdjacentHTML('beforeend', row()); const el = rows.lastElementChild;
+    el.querySelector('[data-rm]').onclick = () => { el.remove(); calc(); };
+    el.querySelector('[name=ev]').onchange = (e) => el.querySelector('[name=evf]').classList.toggle('hidden', e.target.value !== 'upload'); calc(); };
+  f.querySelector('#addr').onclick = add;
+  f.addEventListener('input', calc); calc();
+  f.onsubmit = (ev) => { ev.preventDefault(); busy(f.querySelector('#dcs'), async () => {
+    try {
+      const deductions = [];
+      for (const el of rows.children) {
+        const d = { reason: el.querySelector('[name=reason]').value, amount: el.querySelector('[name=amount]').value };
+        const evv = el.querySelector('[name=ev]').value;
+        if (evv === 'upload') { const file = el.querySelector('[name=evf]').files[0]; if (file) d.evidence = await SH.readFile(file, 1400); } else if (evv) d.finding_id = evv;
+        deductions.push(d);
+      }
+      const res = await api('POST', `/api/host/bookings/${id}/refund/decide`, { deductions });
+      sh.close(); toast(res.status === 'zero' ? 'No refund due — DS issued' : 'Decision saved · refund ' + rm(res.position.refund_due_sen)); bookingDetail(id); refresh();
+    } catch (e) { const er = sh.el.querySelector('#dcerr'); er.textContent = e.message; er.classList.remove('hidden'); }
+  }); };
 }
 
 // ---------- Block dates ----------

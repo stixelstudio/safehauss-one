@@ -84,6 +84,26 @@ Object.assign(TX.ms, {
   acc_end: 'Akses untuk penginapan ini telah tamat.', why: { arrival: 'Butiran ketibaan + peraturan rumah', payment: 'Bayaran disahkan host' }, acc_keep: 'Rahsiakan kod ini. Jangan kongsi tangkapan skrin.',
   vq_title: 'Visitor QR untuk pondok pengawal', vq_wait: 'Host akan muat naik Visitor QR pengurusan untuk plat anda sebelum ketibaan.', vq_show: 'Tunjukkan QR ini di pondok pengawal.',
 });
+Object.assign(TX.en, {
+  na_refund_details: ['Where should we send your refund?', 'Add your bank account or your own DuitNow QR.', 'Add refund details'],
+  ck: { aircond_off: 'Aircond switched off', lights_off: 'Lights, fans & appliances off', rubbish: 'Rubbish & leftover food thrown away', dishes: 'Dishes washed', belongings: 'All my belongings collected', windows_doors: 'Windows closed, main door locked', key_returned: 'Key/card returned to the mailbox' },
+  ck_title: 'Checkout — confirm before you go', ck_photo: 'Photo of the key/card inside the mailbox', ck_photo_tip: 'Show only the key/card — not the PIN pad.', ck_nophoto: 'I can\'t upload a photo', ck_note: 'What happened? (e.g. mailbox jammed, key left with guard)',
+  ck_submit: 'Submit checkout', ck_done: 'Checked out — thank you! Access codes are now closed.', ck_open: 'The checkout form opens on your check-in day.',
+  rf_title: 'Refund destination', rf_why: 'Your RM deposit is refunded here after the unit is inspected.', rf_bank: 'Bank transfer', rf_qr: 'My DuitNow QR', rf_bankname: 'Bank', rf_holder: 'Account holder name', rf_acct: 'Account number',
+  rf_qrfile: 'Your OWN DuitNow QR (that receives money)', rf_later: 'You can add this later — your checkout still counts.', rf_save: 'Save refund details', rf_saved: 'Refund details saved', rf_change: 'Change details',
+  rs_title: 'Deposit refund', rs: { awaiting_inspection: 'Waiting for unit inspection', awaiting_details: 'We need your refund details', under_review: 'Host is checking your details', ready: 'Refund being transferred', transferred: 'Refunded', failed: 'Transfer did not go through — host will contact you', zero: 'No refund due', disputed: 'Review requested — host will reply' },
+  rs_received: 'Deposit received', rs_ded: 'Deductions', rs_refund: 'Refund', rs_credit: 'Overpayment returned', rs_photo: 'Photo', rs_review: 'Ask the host to review', rs_reviewmsg: 'What should the host check?', rs_send: 'Send', rs_dest: 'Refund to',
+});
+Object.assign(TX.ms, {
+  na_refund_details: ['Ke mana refund anda?', 'Masukkan akaun bank atau QR DuitNow anda sendiri.', 'Isi butiran refund'],
+  ck: { aircond_off: 'Aircond sudah ditutup', lights_off: 'Lampu, kipas & perkakas ditutup', rubbish: 'Sampah & sisa makanan dibuang', dishes: 'Pinggan mangkuk dibasuh', belongings: 'Semua barang saya sudah diambil', windows_doors: 'Tingkap ditutup, pintu utama dikunci', key_returned: 'Kunci/kad dipulangkan ke peti surat' },
+  ck_title: 'Checkout — sahkan sebelum keluar', ck_photo: 'Gambar kunci/kad di dalam peti surat', ck_photo_tip: 'Tunjuk kunci/kad sahaja — bukan papan PIN.', ck_nophoto: 'Saya tidak dapat muat naik gambar', ck_note: 'Apa yang berlaku? (cth. peti surat tersekat, kunci diberi kepada pengawal)',
+  ck_submit: 'Hantar checkout', ck_done: 'Sudah checkout — terima kasih! Kod akses kini ditutup.', ck_open: 'Borang checkout dibuka pada hari check-in anda.',
+  rf_title: 'Destinasi refund', rf_why: 'Deposit anda dipulangkan ke sini selepas unit diperiksa.', rf_bank: 'Pindahan bank', rf_qr: 'QR DuitNow saya', rf_bankname: 'Bank', rf_holder: 'Nama pemegang akaun', rf_acct: 'Nombor akaun',
+  rf_qrfile: 'QR DuitNow ANDA SENDIRI (untuk terima wang)', rf_later: 'Boleh isi kemudian — checkout anda tetap direkod.', rf_save: 'Simpan butiran refund', rf_saved: 'Butiran refund disimpan', rf_change: 'Tukar butiran',
+  rs_title: 'Refund deposit', rs: { awaiting_inspection: 'Menunggu pemeriksaan unit', awaiting_details: 'Kami perlukan butiran refund anda', under_review: 'Host sedang semak butiran anda', ready: 'Refund sedang dipindahkan', transferred: 'Sudah direfund', failed: 'Pindahan tidak berjaya — host akan hubungi anda', zero: 'Tiada refund', disputed: 'Semakan diminta — host akan balas' },
+  rs_received: 'Deposit diterima', rs_ded: 'Potongan', rs_refund: 'Refund', rs_credit: 'Lebihan bayaran dipulangkan', rs_photo: 'Gambar', rs_review: 'Minta host semak semula', rs_reviewmsg: 'Apa yang perlu host semak?', rs_send: 'Hantar', rs_dest: 'Refund ke',
+});
 const T = () => TX[lang];
 const gurl = (p) => `/api/g/${encodeURIComponent(token)}/${p}`;
 const relTime = (iso) => iso ? new Date(iso).toLocaleString(lang === 'ms' ? 'ms-MY' : 'en-GB', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
@@ -107,7 +127,7 @@ function render() {
   const n = SH.nights(b.checkin_date, b.checkout_date);
   const na = t['na_' + V.next_action] || t.na_wait;
   const okNa = ['wait', 'stay', 'done', 'payment_review'].includes(V.next_action);
-  const target = { arrival: 'arrival', pay: 'pay', payment_review: 'pay', wait: 'gallery', checkin: 'in', stay: 'home', checkout: 'out', refund_status: 'out', done: 'pay' }[V.next_action];
+  const target = { arrival: 'arrival', pay: 'pay', payment_review: 'pay', wait: 'gallery', checkin: 'in', stay: 'home', checkout: 'out', refund_status: 'out', refund_details: 'out', done: 'pay' }[V.next_action];
   const wa = V.host_whatsapp ? `https://wa.me/${V.host_whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi, ${b.guest_name} here (${b.ref}).`)}` : null;
   app.innerHTML = `<div class="g">
     <header class="g-top"><img src="/assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32">
@@ -279,8 +299,54 @@ function outHtml() {
   h += `<h3>${esc(t.route)}</h3><ol class="bullets">${(c.checkoutRoute || []).map(x => `<li>${esc(L(x))}</li>`).join('')}</ol>`;
   const vids = c.tutorials.filter(v => v.group === 'checkout');
   if (vids.length) h += `<div class="stack">${vids.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
-  h += `<div class="note info small">${esc(t.outsoon)}</div>`;
+  const co = V.checkout;
+  if (co.done) h = `<div class="note ok">${esc(t.ck_done)}</div>` + refundCard() + h;
+  else if (co.open) h += checkoutForm();
+  else if (V.booking.status.booking === 'confirmed') h += `<div class="note info small">${esc(t.ck_open)}</div>`;
   return `<div class="stack">${h}</div>`;
+}
+function destForm(prefix) {
+  const t = T(), r = V.refund;
+  return `<fieldset class="fs stack" id="${prefix}rf"><legend>${esc(t.rf_title)}</legend><p class="small muted">${esc(t.rf_why)}</p>
+    <div class="seg"><label><input type="radio" name="rkind" value="bank" checked><span>${esc(t.rf_bank)}</span></label><label><input type="radio" name="rkind" value="duitnow_qr"><span>${esc(t.rf_qr)}</span></label></div>
+    <div data-rk="bank" class="stack"><label class="f">${esc(t.rf_bankname)}<select name="bank_name"><option value=""></option>${r.banks.map(b => `<option>${esc(b)}</option>`).join('')}</select></label>
+      <label class="f">${esc(t.rf_acct)}<input name="account" inputmode="numeric" autocomplete="off"></label></div>
+    <div data-rk="duitnow_qr" class="stack hidden"><label class="f">${esc(t.rf_qrfile)}<input type="file" name="rqr" accept="image/*"></label></div>
+    <label class="f">${esc(t.rf_holder)}<input name="holder" autocomplete="name" value="${esc(V.booking.guest_name)}"></label></fieldset>`;
+}
+function readDest(form) {
+  const kind = form.elements.rkind.value;
+  return (async () => kind === 'bank'
+    ? { kind, bank_name: form.elements.bank_name.value, account: form.elements.account.value, holder: form.elements.holder.value }
+    : { kind, holder: form.elements.holder.value, qr: form.elements.rqr.files[0] ? await SH.readFile(form.elements.rqr.files[0], 1400) : null })();
+}
+function checkoutForm() {
+  const t = T(), r = V.refund;
+  const askRefund = r && r.needs_details && !r.destination;
+  return `<form id="cof" class="card stack" novalidate><h3>${esc(t.ck_title)}</h3>
+    <div class="stack">${V.checkout.items.map(k => `<label class="check"><input type="checkbox" name="ck_${k}"> <span>${esc(t.ck[k])}</span></label>`).join('')}</div>
+    <label class="f">${esc(t.ck_photo)}<input type="file" name="key_photo" accept="image/*" capture="environment"></label><p class="small muted">${esc(t.ck_photo_tip)}</p>
+    <label class="check"><input type="checkbox" name="nophoto"> <span>${esc(t.ck_nophoto)}</span></label>
+    <label class="f hidden" id="conote">${esc(t.ck_note)}<textarea name="exception_note" rows="2"></textarea></label>
+    ${askRefund ? destForm('co') + `<p class="small muted">${esc(t.rf_later)}</p>` : ''}
+    <div class="err hidden" id="coerr" role="alert"></div><button class="btn btn-primary btn-block" type="submit">${esc(t.ck_submit)}</button></form>`;
+}
+function refundCard() {
+  const t = T(), r = V.refund;
+  if (!r) return '';
+  const st = r.status || 'awaiting_inspection';
+  let h = `<div class="card stack" id="rcard"><div class="row between"><h3>${esc(t.rs_title)}</h3><span class="pill ${st === 'transferred' ? 'ok' : ['failed', 'disputed', 'awaiting_details'].includes(st) ? 'warn' : 'info'}">${esc(t.rs[st] || st)}</span></div>`;
+  h += `<div class="money-line"><span>${esc(t.rs_received)}</span><span class="mono">${rm(r.received_sen)}</span></div>`;
+  for (const d of r.deductions) h += `<div class="money-line"><span>${esc(d.reason)}${d.evidence ? ` · <a href="${gurl('evidence/' + d.evidence)}" target="_blank" rel="noopener">${esc(t.rs_photo)}</a>` : ''}</span><span class="mono">− ${rm(d.amount_sen)}</span></div>`;
+  if (r.credit_sen) h += `<div class="money-line"><span>${esc(t.rs_credit)}</span><span class="mono">${rm(r.credit_sen)}</span></div>`;
+  if (r.refund_due_sen != null || r.transferred_sen) h += `<div class="money-line total"><span>${esc(t.rs_refund)}</span><span class="mono">${rm(st === 'transferred' ? r.transferred_sen : r.refund_due_sen)}</span></div>`;
+  const dd = r.destination;
+  if (dd) h += `<p class="small">${esc(t.rs_dest)}: <b>${esc(dd.holder)}</b> · ${dd.kind === 'bank' ? esc(dd.bank_name) + ' ' + esc(dd.account_masked) : 'DuitNow QR'}</p>`;
+  const canEdit = st !== 'transferred' && st !== 'zero' && r.needs_details;
+  if (canEdit && (!dd || st === 'failed')) h += `<form id="rdf" class="stack" novalidate>${destForm('rd')}<div class="err hidden" id="rderr" role="alert"></div><button class="btn btn-primary btn-block" type="submit">${esc(t.rf_save)}</button></form>`;
+  else if (canEdit) h += `<details><summary class="small">${esc(t.rf_change)}</summary><form id="rdf" class="stack" novalidate>${destForm('rd')}<div class="err hidden" id="rderr" role="alert"></div><button class="btn btn-line btn-block" type="submit">${esc(t.rf_save)}</button></form></details>`;
+  if (r.deductions.length && !['transferred', 'disputed'].includes(st)) h += `<details><summary class="small">${esc(t.rs_review)}</summary><form id="rvf" class="stack"><label class="f">${esc(t.rs_reviewmsg)}<textarea name="message" rows="2" required></textarea></label><button class="btn btn-line" type="submit">${esc(t.rs_send)}</button></form></details>`;
+  return h + '</div>';
 }
 
 // ---------- Gallery ----------
@@ -382,6 +448,26 @@ function wire() {
       } catch (er) { e.textContent = er.message; e.classList.remove('hidden'); }
     });
   };
+  app.querySelectorAll('[name=rkind]').forEach(rb => rb.onchange = () => { const fs = rb.closest('fieldset'); fs.querySelectorAll('[data-rk]').forEach(x => x.classList.toggle('hidden', x.dataset.rk !== rb.value)); });
+  const cof = document.getElementById('cof');
+  if (cof) {
+    cof.elements.nophoto.onchange = () => document.getElementById('conote').classList.toggle('hidden', !cof.elements.nophoto.checked);
+    cof.onsubmit = (ev) => { ev.preventDefault(); const e = document.getElementById('coerr'); e.classList.add('hidden');
+      busy(cof.querySelector('[type=submit]'), async () => {
+        try {
+          const checklist = Object.fromEntries(V.checkout.items.map(k => [k, cof.elements['ck_' + k].checked]));
+          const body = { checklist, exception_note: cof.elements.nophoto.checked ? cof.elements.exception_note.value : undefined };
+          if (cof.elements.key_photo.files[0]) body.key_photo = await SH.readFile(cof.elements.key_photo.files[0], 1400);
+          if (cof.elements.rkind) { const d = await readDest(cof); if ((d.kind === 'bank' && d.account) || (d.kind === 'duitnow_qr' && d.qr)) body.refund = d; }
+          V = await api('POST', gurl('checkout'), body); open.add('out'); render(); window.scrollTo({ top: 0 }); toast(T().ck_done);
+        } catch (er) { e.textContent = er.message; e.classList.remove('hidden'); }
+      }); };
+  }
+  const rdf = document.getElementById('rdf');
+  if (rdf) rdf.onsubmit = (ev) => { ev.preventDefault(); const e = document.getElementById('rderr'); e.classList.add('hidden');
+    busy(rdf.querySelector('[type=submit]'), async () => { try { V = await api('POST', gurl('refund-destination'), await readDest(rdf)); open.add('out'); rerender('out'); toast(T().rf_saved); } catch (er) { e.textContent = er.message; e.classList.remove('hidden'); } }); };
+  const rvf = document.getElementById('rvf');
+  if (rvf) rvf.onsubmit = (ev) => { ev.preventDefault(); busy(rvf.querySelector('[type=submit]'), async () => { try { V = await api('POST', gurl('refund/review'), { message: rvf.elements.message.value }); rerender('out'); } catch (er) { toast(er.message, true); } }); };
   const af = document.getElementById('af');
   if (af) {
     const sync = () => {

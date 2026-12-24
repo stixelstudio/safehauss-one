@@ -1,0 +1,63 @@
+// Housekeeping task link: inspection (All OK or issues with photo) → cleaning → laundry. Bilingual labels.
+// Shows no guest contact, bank details or money. Cannot deduct or refund.
+'use strict';
+(() => {
+const { esc, api, toast, busy } = SH;
+const app = document.getElementById('app');
+const token = location.pathname.split('/hk/')[1];
+const url = (p = '') => `/api/hk/${encodeURIComponent(token)}${p}`;
+const CAT = { keys: 'Keys / card · Kunci / kad', appliances: 'Aircond & appliances · Aircond & perkakas', damage: 'Damaged / missing items · Rosak / hilang',
+  smoking_stains: 'Smoking / stains · Merokok / kesan kotoran', kitchen_rubbish: 'Kitchen / rubbish · Dapur / sampah', linen_towels: 'Towels / linen · Tuala / cadar', other: 'Other · Lain-lain' };
+const ST = { pending: ['', 'Not started · Belum mula'], in_progress: ['info', 'In progress · Sedang buat'], completed: ['ok', 'Done · Selesai'] };
+let V = null;
+const issues = new Set();
+
+async function load() {
+  try { V = await api('GET', url()); render(); }
+  catch (e) { app.innerHTML = `<div class="g"><div class="g-top"><img src="/assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32"></div><div class="secs"><div class="card"><h1>${esc(e.message)}</h1></div></div></div>`; }
+}
+function render() {
+  const insp = V.tasks.inspection, done = insp.status === 'completed';
+  const when = new Date(V.checkout_date + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  app.innerHTML = `<div class="g hk">
+    <header class="g-top"><img src="/assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32"><span class="pill">${esc(V.ref)}</span></header>
+    <div class="hero-txt"><p class="muted small">Housekeeping · Pengemasan</p><h1>${esc(V.unit)}</h1><p class="muted">${esc(V.property)} · checkout ${esc(when)}</p></div>
+    <div class="secs">
+      <section class="card stack"><div class="row between"><h2>1 · Inspection · Pemeriksaan</h2><span class="pill ${done ? 'ok' : 'warn'}">${done ? (insp.result === 'passed' ? 'All OK' : 'Issues sent') : 'To do'}</span></div>
+        ${done ? `<p class="small muted">Sent · Dihantar. ${V.findings.length ? V.findings.length + ' issue(s) reported.' : ''}</p>${V.findings.map(f => `<div class="money-line"><span><b>${esc(CAT[f.category] || f.category)}</b><br><span class="small">${esc(f.description)}</span></span><span class="small muted">${f.has_photo ? '📷' : ''}</span></div>`).join('')}`
+          : `<p class="small muted">Check BEFORE cleaning. Periksa SEBELUM mengemas.</p>
+        <form id="inf" class="stack" novalidate>${V.categories.map(c => `<div class="hk-cat"><div class="row between"><b>${esc(CAT[c])}</b>
+          <div class="seg seg-sm"><label><input type="radio" name="c_${c}" value="ok" ${issues.has(c) ? '' : 'checked'}><span>OK</span></label><label><input type="radio" name="c_${c}" value="issue" ${issues.has(c) ? 'checked' : ''}><span>Issue · Masalah</span></label></div></div>
+          <div class="stack ${issues.has(c) ? '' : 'hidden'}" data-iss="${c}"><label class="f">What did you find? · Apa yang dijumpai?<textarea name="d_${c}" rows="2"></textarea></label>
+          <label class="f">Photo (required) · Gambar (wajib)<input type="file" name="p_${c}" accept="image/*" capture="environment"></label></div></div>`).join('')}
+          <div class="err hidden" id="inerr" role="alert"></div><button class="btn btn-primary btn-block" type="submit" id="insub">Send inspection · Hantar</button></form>`}
+      </section>
+      ${['cleaning', 'laundry'].map((k, i) => { const t = V.tasks[k]; return `<section class="card stack"><div class="row between"><h2>${i + 2} · ${k === 'cleaning' ? 'Cleaning · Mengemas' : 'Laundry / linen · Dobi / cadar'}</h2><span class="pill ${ST[t.status][0]}">${ST[t.status][1]}</span></div>
+        ${t.status === 'completed' ? '' : `<div class="grid2">${t.status === 'pending' ? `<button class="btn btn-line" data-t="${k}" data-s="in_progress">Start · Mula</button>` : '<span></span>'}<button class="btn btn-primary" data-t="${k}" data-s="completed">Done · Selesai</button></div>`}</section>`; }).join('')}
+      <section class="card"><div class="row between"><b>Unit</b><span class="pill ${V.readiness.state === 'ready' ? 'ok' : 'warn'}">${V.readiness.state === 'ready' ? 'Ready · Sedia' : 'Not ready · Belum sedia'}</span></div></section>
+      <p class="small muted">Do not share this link. It expires ${esc(new Date(V.expires_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}. Jangan kongsi pautan ini.</p>
+    </div></div>`;
+  wire();
+}
+function wire() {
+  const f = document.getElementById('inf');
+  if (f) {
+    f.addEventListener('change', (e) => { const m = /^c_(.+)$/.exec(e.target.name || ''); if (!m) return; e.target.value === 'issue' ? issues.add(m[1]) : issues.delete(m[1]); f.querySelector(`[data-iss="${m[1]}"]`).classList.toggle('hidden', e.target.value !== 'issue'); f.querySelector('#insub').textContent = issues.size ? `Send ${issues.size} issue(s) · Hantar` : 'All OK · Semua OK — send'; });
+    f.onsubmit = (ev) => { ev.preventDefault(); const er = document.getElementById('inerr'); er.classList.add('hidden');
+      busy(f.querySelector('[type=submit]'), async () => {
+        try {
+          const findings = [];
+          for (const c of issues) {
+            const file = f.elements['p_' + c].files[0];
+            if (!file) throw new Error(`Photo required: ${CAT[c]}`);
+            findings.push({ category: c, description: f.elements['d_' + c].value, photo: await SH.readFile(file, 1600) });
+          }
+          V = await api('POST', url('/inspection'), findings.length ? { findings } : { all_ok: true });
+          render(); toast('Inspection sent · Dihantar');
+        } catch (e) { er.textContent = e.message; er.classList.remove('hidden'); }
+      }); };
+  }
+  app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => busy(b, async () => { try { V = await api('POST', url('/task/' + b.dataset.t), { status: b.dataset.s }); render(); } catch (e) { toast(e.message, true); } }));
+}
+load();
+})();

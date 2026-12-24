@@ -8,6 +8,7 @@ const B = require('./bookings');
 const docs = require('./documents');
 const P = require('./payments');
 const A = require('./access');
+const R = require('./refunds');
 
 const CONTENT = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'properties.json'), 'utf8'));
 const GALLERY = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'gallery.json'), 'utf8'));
@@ -64,7 +65,7 @@ function rawContent(propertyId) {
 function nextAction(b, m, arrival, proofPending, todayMyt) {
   if (b.status === 'cancelled') return 'cancelled';
   if (b.status === 'no_show') return 'closed';
-  if (b.guest_status === 'checked_out') return b.refund_status && !['transferred', 'zero'].includes(b.refund_status) ? 'refund_status' : 'done';
+  if (b.guest_status === 'checked_out') return b.refund_status === 'awaiting_details' ? 'refund_details' : b.refund_status && !['transferred', 'zero'].includes(b.refund_status) ? 'refund_status' : 'done';
   if (!arrival || !b.rules_agreed_at) return 'arrival';
   if (m.due_sen > 0) return proofPending ? 'payment_review' : 'pay';
   if (todayMyt < b.checkin_date) return 'wait';
@@ -93,6 +94,8 @@ function view(db, cfg, tok) {
       // Host receiving details only while something is actually owed.
       receiving: m.due_sen > 0 ? (() => { const r = P.getReceiving(db, cfg, b.property_id); return { bank_name: r.bank_name, holder: r.holder, account: r.account, has_qr: !!r.qr_file_id }; })() : null },
     access: A.guestAccess(db, cfg, b),
+    checkout: { items: R.CHECKLIST[b.property_id], done: b.guest_status === 'checked_out', open: b.status === 'confirmed' && todayMyt() >= b.checkin_date && b.guest_status !== 'checked_out' },
+    refund: R.guestRefund(db, bid),
     visitor_qr: b.property_id === 'kajang2' && arrival && arrival.transport === 'car' ? { available: !!A.visitorQr(db, bid) } : null,
     arrival, next_action: nextAction(b, m, arrival, proofPending, todayMyt()),
     documents: docs.listForBooking(db, bid, 'guest').map(d => ({ serial: d.serial, type: d.doc_type, status: d.status, date: d.created_at.slice(0, 10) })),

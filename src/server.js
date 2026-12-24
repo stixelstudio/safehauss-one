@@ -3,7 +3,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { ROOT, loadConfig, openDb, HttpError, now } = require('./core');
+const { ROOT, loadConfig, openDb, HttpError, now, tx } = require('./core');
 const { ensureSetup } = require('./setup');
 const auth = require('./auth');
 const B = require('./bookings');
@@ -13,6 +13,8 @@ const P = require('./payments');
 const A = require('./access');
 const F = require('./files');
 const PDF = require('./pdf');
+const R = require('./refunds');
+const HK = require('./housekeeping');
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
@@ -21,7 +23,7 @@ const SEC_HEADERS = {
   'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Permissions-Policy': 'camera=(), geolocation=(), microphone=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
-const redact = (u) => u.replace(/\/g\/[A-Za-z0-9_-]+/g, '/g/[token]');
+const redact = (u) => u.replace(/\/(g|hk)\/[A-Za-z0-9_-]+/g, '/$1/[token]');
 
 function cookies(req) { const o = {}; (req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
 function send(res, status, body, headers = {}) {
@@ -180,6 +182,36 @@ function createApp(cfgOver = {}) {
       const buf = await PDF.toBuffer(d);
       res.writeHead(200, { ...SEC_HEADERS, 'Content-Type': 'application/pdf', 'Content-Length': buf.length, 'Cache-Control': 'private, no-store', 'Content-Disposition': `inline; filename="${d.serial}.pdf"` }); res.end(buf);
     }],
+    // ---- checkout / refund (guest) ----
+    ['POST', /^\/api\/g\/([A-Za-z0-9_-]+)\/checkout$/, async (req, res, m) => { const bid = G.resolve(db, cfg, m[1]); const b = B.row(db, bid); R.checkout(db, cfg, bid, await readJson(req, 14 << 20), 'guest:' + b.ref); return G.view(db, cfg, m[1]); }],
+    ['POST', /^\/api\/g\/([A-Za-z0-9_-]+)\/refund-destination$/, async (req, res, m) => {
+      const bid = G.resolve(db, cfg, m[1]); const b = B.row(db, bid); const body = await readJson(req, 9 << 20);
+      if (db.prepare("SELECT 1 FROM refund_attempts WHERE booking_id=? AND status='transferred'").get(bid)) throw new HttpError(409, 'Refund already transferred', 'state');
+      tx(db, () => { R.saveDestination(db, cfg, bid, body, 'guest:' + b.ref); R.refreshStatus(db, bid); });
+      return G.view(db, cfg, m[1]);
+    }],
+    ['POST', /^\/api\/g\/([A-Za-z0-9_-]+)\/refund\/review$/, async (req, res, m) => { const bid = G.resolve(db, cfg, m[1]); R.dispute(db, bid, (await readJson(req)).message); return G.view(db, cfg, m[1]); }],
+    ['GET', /^\/api\/g\/([A-Za-z0-9_-]+)\/evidence\/([\w-]+)$/, async (req, res, m) => {
+      const bid = G.resolve(db, cfg, m[1]);
+      // Only photos that support an approved deduction on this booking.
+      const ok = db.prepare('SELECT 1 FROM deposit_deductions WHERE booking_id=? AND evidence_file_id=? AND voided_at IS NULL').get(bid, m[2]);
+      const f = ok && F.get(db, m[2]); if (!f) throw new HttpError(404, 'Not found');
+      F.send(res, cfg, f, SEC_HEADERS);
+    }],
+    // ---- checkout / refund (host) ----
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/checkout$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write'); const body = await readJson(req); return R.checkout(db, cfg, m[1], { exception_note: body.reason }, s.actor); }],
+    ['GET', /^\/api\/host\/bookings\/([\w-]+)\/refund\/reveal$/, async (req, res, m) => { const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'refund.confirm'); return R.revealDestination(db, cfg, s.actor, m[1]) || {}; }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/refund\/decide$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'refund.decide'); const body = await readJson(req, 14 << 20); return idem(req, 'refund.decide', () => R.decide(db, cfg, s.actor, m[1], body)); }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/refund\/verify$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'refund.confirm'); return R.verifyDestination(db, s.actor, m[1]); }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/refund\/confirm$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'refund.confirm'); const body = await readJson(req, 9 << 20); return idem(req, 'refund.confirm', () => R.confirmTransfer(db, cfg, s.actor, m[1], body)); }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/refund\/fail$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'refund.confirm'); return R.markFailed(db, s.actor, m[1], await readJson(req)); }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/hk-link$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'ops.write'); return HK.shareLink(db, cfg, s.actor, B.row(db, m[1]).id, !!(await readJson(req)).renew); }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/inspection$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'ops.write'); return HK.inspect(db, cfg, m[1], await readJson(req, 14 << 20), s.actor); }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/task\/(cleaning|laundry)$/, async (req, res, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'ops.write'); return HK.setTask(db, m[1], m[2], (await readJson(req)).status, s.actor); }],
+    // ---- housekeeping task link (no host login; scoped to one turnover) ----
+    ['GET', /^\/api\/hk\/([A-Za-z0-9_-]+)$/, async (req, res, m) => HK.view(db, cfg, m[1])],
+    ['POST', /^\/api\/hk\/([A-Za-z0-9_-]+)\/inspection$/, async (req, res, m) => { const t = HK.resolve(db, cfg, m[1]); HK.inspect(db, cfg, t.booking_id, await readJson(req, 30 << 20), 'housekeeping:' + t.id); return HK.view(db, cfg, m[1]); }],
+    ['POST', /^\/api\/hk\/([A-Za-z0-9_-]+)\/task\/(cleaning|laundry)$/, async (req, res, m) => { const t = HK.resolve(db, cfg, m[1]); HK.setTask(db, t.booking_id, m[2], (await readJson(req)).status, 'housekeeping:' + t.id); return HK.view(db, cfg, m[1]); }],
     ['GET', /^\/api\/health$/, async () => ({ ok: true, schema: db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v, staging: cfg.staging })],
   ];
 
@@ -201,6 +233,7 @@ function createApp(cfgOver = {}) {
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
       if (p === '/' || p === '/host' || p === '/host/') return serveFile(res, path.join(ROOT, 'public', 'host.html'), { 'Cache-Control': 'no-store' });
       if (/^\/g\/[A-Za-z0-9_-]+$/.test(p)) return serveFile(res, path.join(ROOT, 'public', 'guest.html'), { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+      if (/^\/hk\/[A-Za-z0-9_-]+$/.test(p)) return serveFile(res, path.join(ROOT, 'public', 'hk.html'), { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
       if (p.startsWith('/assets/')) { const f = safeJoin(path.join(ROOT, 'assets'), p.slice(8)); return f ? serveFile(res, f) : send(res, 404, 'Not found'); }
       const f = safeJoin(path.join(ROOT, 'public'), p.slice(1));
       return f ? serveFile(res, f) : send(res, 404, 'Not found');

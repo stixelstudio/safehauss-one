@@ -16,6 +16,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   const newPage = async (w, h = 900) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
     const p = await ctx.newPage();
+    // Any red error toast the app shows is reported as an error (catches UI races, not just JS exceptions).
+    await p.addInitScript(() => { new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('toast') && n.classList.contains('bad')) console.error('ERROR-TOAST: ' + n.textContent); }).observe(document, { childList: true, subtree: true }); });
     p.on('console', m => { if (m.type() === 'error') errors.push(`${w}px: ${m.text()}`); });
     p.on('pageerror', e => errors.push(`${w}px pageerror: ${e.message}`));
     return p;
@@ -231,6 +233,71 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await g3.locator('#s-in').scrollIntoViewIfNeeded();
   await g3.screenshot({ path: `${SHOTS}/guest-access-390.png` });
   for (const w of [320, 1024]) { await g3.setViewportSize({ width: w, height: 800 }); check('UX01-pay-' + w, await noHScroll(g3), `pay/access sections fit at ${w}px`); }
+  // ---- P04: checkout → housekeeping → inspect & refund → transfer ----
+  await g3.setViewportSize({ width: 390, height: 844 });
+  await g3.evaluate(() => { document.getElementById('s-out').open = true; });
+  await g3.locator('#cof').scrollIntoViewIfNeeded();
+  await g3.screenshot({ path: `${SHOTS}/guest-checkout-390.png` });
+  await g3.click('#cof button[type=submit]');
+  await g3.waitForSelector('#coerr:not(.hidden)');
+  check('A03-ui-guard', /confirm every item|photo/i.test(await g3.textContent('#coerr')), 'checkout refuses unticked list / no key photo: ' + (await g3.textContent('#coerr')));
+  for (const cb of await g3.$$('#cof input[name^=ck_]')) await cb.check();
+  const keyPhoto = await mk('DEMO KEY IN MAILBOX', 360, 480);
+  await g3.setInputFiles('#cof input[name=key_photo]', keyPhoto);
+  await g3.selectOption('#cof select[name=bank_name]', 'Maybank');
+  await g3.fill('#cof input[name=account]', '1234 5678 9012');
+  await g3.click('#cof button[type=submit]');
+  await g3.waitForSelector('#rcard');
+  const rc = await g3.textContent('#rcard');
+  check('A03-ui', rc.includes('•••• 9012') && !(await g3.textContent('body')).includes('DEMO-00'), 'checked out: refund to masked account, access codes gone');
+  await hp.goto(BASE + '/host#bookings'); await hp.goto(BASE + '/host#today'); await hp.waitForSelector('.kpis');
+  await hp.click('.action:has-text("Waiting for housekeeping inspection") [data-hk]');
+  await hp.waitForSelector('.share-box');
+  const hkLink = await hp.getAttribute('.sh-body a[href*="/hk/"]', 'href');
+  await hp.keyboard.press('Escape');
+  const hkp = await newPage(390, 844);
+  await hkp.goto(hkLink); await hkp.waitForSelector('#inf');
+  const hkTxt = await hkp.textContent('body');
+  check('H01-ui', !/Demo Aina|9012|Maybank|RM\d/.test(hkTxt), 'housekeeping page shows no guest name, bank or amounts');
+  await hkp.click('label:has(input[name=c_appliances][value=issue]) span');
+  await hkp.fill('textarea[name=d_appliances]', 'Aircond in bedroom left running');
+  await hkp.click('#insub');
+  await hkp.waitForSelector('#inerr:not(.hidden)');
+  check('H04-ui-photo', /Photo required/.test(await hkp.textContent('#inerr')), 'issue without photo is refused');
+  await hkp.setInputFiles('input[name=p_appliances]', await mk('DEMO AIRCOND ON', 360, 480));
+  await hkp.click('#insub');
+  await hkp.waitForSelector('text=Issues sent');
+  await hkp.click('[data-t=cleaning][data-s=completed]'); await hkp.waitForSelector('[data-t=laundry][data-s=completed]');
+  await hkp.screenshot({ path: `${SHOTS}/hk-390.png`, fullPage: true });
+  check('H05-ui', (await hkp.textContent('body')).includes('Not ready'), 'unit not ready while laundry pending');
+  await hkp.close();
+  await hp.goto(BASE + '/host#bookings'); await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-decide]');
+  await hp.click('.action:has-text("Inspect & refund") [data-decide]'); await hp.waitForSelector('#dcf');
+  await hp.click('#addr');
+  await hp.fill('.ded input[name=reason]', 'Aircond left running');
+  await hp.fill('.ded input[name=amount]', '10');
+  await hp.selectOption('.ded select[name=ev]', { index: 1 });
+  check('R02-ui-calc', (await hp.textContent('#rtot')).includes('RM90.00'), 'live refund RM100 − RM10 = RM90');
+  await hp.screenshot({ path: `${SHOTS}/host-decide-1440.png` });
+  await hp.click('#dcs');
+  await hp.waitForSelector('[data-rf=verify]');
+  await hp.click('[data-rf=reveal]'); await hp.waitForSelector('#reveal b');
+  check('R-ui-reveal', (await hp.textContent('#reveal')).includes('123456789012'), 'host can reveal full account (audited)');
+  await hp.click('[data-rf=verify]'); await hp.waitForSelector('#tff');
+  await hp.fill('#tff input[name=bank_ref]', 'DEMO-OUT-0001');
+  await hp.screenshot({ path: `${SHOTS}/host-refund-1440.png` });
+  await hp.click('#tff button[type=submit]');
+  await hp.waitForSelector('.toast:has-text("Refund recorded")');
+  const rt = await hp.textContent('.toast');
+  check('R01-ui', /SH-RF-/.test(rt) && /SH-DS-/.test(rt) && /SH-PV-/.test(rt), rt);
+  await g3.reload(); await g3.waitForSelector('.next');
+  await g3.evaluate(() => { document.getElementById('s-out').open = true; document.getElementById('s-pay').open = true; });
+  const rc2 = await g3.textContent('#rcard');
+  const gdocs = await g3.$$eval('#s-pay a.doc', as => as.map(a => a.textContent));
+  check('R-ui-guest', /Refunded/.test(rc2) && rc2.includes('RM90.00') && gdocs.some(x => /SH-RF-/.test(x)) && gdocs.some(x => /SH-DS-/.test(x)) && !gdocs.some(x => /PV|RV/.test(x)), 'guest sees Refunded RM90 with itemised deduction + RF/DS (no PV/RV)');
+  await g3.locator('#rcard').scrollIntoViewIfNeeded();
+  await g3.screenshot({ path: `${SHOTS}/guest-refund-390.png` });
+  for (const w of [320, 768]) { await g3.setViewportSize({ width: w, height: 800 }); check('UX01-refund-' + w, await noHScroll(g3), `refund view fits at ${w}px`); }
   await g3.close(); await hp.close();
 
   // revoked / bad link page
@@ -241,8 +308,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
 
   const cspErr = errors.filter(e => /Content Security Policy|Refused/i.test(e));
   check('S03-csp', cspErr.length === 0, 'no CSP violations' + (cspErr.length ? ': ' + cspErr.slice(0, 3).join(' | ') : ''));
-  // Expected HTTP failures exercised on purpose (wrong code 401, conflict 409, bad link 404) are logged by the browser; ignore only those.
-  const real = errors.filter(e => !/Failed to load resource: the server responded with a status of (401|404|409)/.test(e));
+  // Expected HTTP failures exercised on purpose (wrong code 401, refused checkout 400, conflict 409, bad link 404) are logged by the browser; ignore only those.
+  const real = errors.filter(e => !/Failed to load resource: the server responded with a status of (400|401|404|409)/.test(e));
   errors.length = 0; errors.push(...real);
   check('JS-errors', errors.length === 0, errors.length ? errors.slice(0, 5).join(' | ') : 'no console/page errors');
   await browser.close();
