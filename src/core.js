@@ -22,7 +22,9 @@ function loadConfig(over = {}) {
     sessionHours: Number(env.SESSION_HOURS || 12),
     hostWhatsApp: env.HOST_WHATSAPP || '',
     filingDir: env.FILING_DIR || path.join(ROOT, 'data', 'filing'),   // private staging filing folder (not Google Drive)
-    legalEntity: env.LEGAL_ENTITY || '',                               // empty = UNCONFIRMED in exports
+    legalEntity: env.LEGAL_ENTITY || '',
+    driveBridgeUrl: env.DRIVE_BRIDGE_URL || '',                        // Apps Script web app URL (integrations/drive-bridge)
+    driveBridgeSecret: env.DRIVE_BRIDGE_SECRET || '',                  // shared HMAC secret (>= 32 chars), never logged                               // empty = UNCONFIRMED in exports
   };
 }
 
@@ -82,6 +84,7 @@ const MIGRATIONS = [
        CREATE TABLE filing_log (id TEXT PRIMARY KEY, document_id TEXT NOT NULL UNIQUE, adapter TEXT NOT NULL, path TEXT NOT NULL, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, created_at TEXT NOT NULL);
        CREATE INDEX IF NOT EXISTS stock_prop ON stock_items(property_id);
        CREATE INDEX IF NOT EXISTS exp_booking ON expenses(booking_id);`],
+  [5, `CREATE TABLE filing_remote (id TEXT PRIMARY KEY, document_id TEXT NOT NULL, adapter TEXT NOT NULL, remote_id TEXT NOT NULL, path TEXT NOT NULL, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, created_at TEXT NOT NULL, UNIQUE(document_id, adapter));`],
 ];
 function migrate(db) {
   const cur = Number(db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v);

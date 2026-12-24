@@ -70,7 +70,7 @@
   - Ops page fits at 390px and 320px with the 6-item bottom menu.
 
 ## Honest limits
-- **Not Google Drive.** A Drive adapter needs your approved folder location and access. Nothing was created in your Drive.
+- **Google Drive:** I created a new folder in your Drive, `SAFEHAUSS_ONE_V9.1`, with the masterlist subfolders and `_STAGING`. The app files into it through a new signed Apps Script bridge (`docs/DRIVE_SETUP.md`). **It is not connected yet:** you need to deploy the script and set two server settings. The bridge is tested against a local mock that checks signatures the same way, but has **not yet run against real Google**. Until it is connected, the app files into its private server folder.
 - **Finance OS export is a draft interface.** Account codes, entity, revenue recognition and owner principal/agent treatment must be confirmed by your accountant.
   - Expenses are exported when paid (cash basis). Unpaid bills are not exported as journals.
   - OTA revenue is recognised when the payout is received.

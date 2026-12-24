@@ -276,8 +276,9 @@ function createApp(cfgOver = {}) {
         ['GET', /^\/api\/host\/ops\/report$/, async (req, res, m, url) => { rd(req, 'finance.read'); return OPS.opsReport(db, per(url)); }],
         ['GET', /^\/api\/host\/ops\/report\/(occupancy|turnovers|deposits|stock|maintenance)\.csv$/, async (req, res, m, url) => { const s = rd(req, 'reports.export'); const r = OPS.opsReport(db, per(url)); audit_(s, 'report.export', { section: m[1], ...r.period });
           const body = '\ufeff' + OPS.opsCsv(r, m[1]); res.writeHead(200, { ...SEC_HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="safehauss-${m[1]}-${r.period.from}-${r.period.to}.csv"` }); res.end(body); }],
-        ['GET', /^\/api\/host\/ops\/filing$/, async (req) => { rd(req, 'finance.read'); return OPS.filingStatus(db); }],
-        ['POST', /^\/api\/host\/ops\/filing\/run$/, async (req) => { const s = wr(req, 'finance.write'); return OPS.fileDocuments(db, cfg, s.actor); }],
+        ['GET', /^\/api\/host\/ops\/filing$/, async (req) => { rd(req, 'finance.read'); return OPS.filingStatus(db, cfg); }],
+        ['POST', /^\/api\/host\/ops\/filing\/run$/, async (req) => { const s = wr(req, 'finance.write'); const b = await readJson(req); return OPS.fileDocuments(db, cfg, s.actor, { adapter: b.adapter }); }],
+        ['POST', /^\/api\/host\/ops\/filing\/ping$/, async (req) => { wr(req, 'finance.write'); const D = require('./drive'); if (!D.configured(cfg)) throw new HttpError(409, 'Google Drive bridge is not set up yet', 'not_configured'); try { return await D.ping(cfg); } catch (e) { throw new HttpError(502, e.message, e.code); } }],
         ['GET', /^\/api\/host\/ops\/finance-os\.(json|csv)$/, async (req, res, m, url) => { const s = rd(req, 'reports.export'); const x = OPS.journals(db, cfg, per(url)); audit_(s, 'financeos.export', { ...x.period, ok: x.validation.ok, count: x.validation.count });
           if (m[1] === 'json') return x;
           const body = '\ufeff' + OPS.journalsCsv(x); res.writeHead(200, { ...SEC_HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="safehauss-journals-${x.period.from}-${x.period.to}.csv"` }); res.end(body); }],

@@ -505,9 +505,10 @@ async function opsFiling() {
   const f = await api('GET', '/api/host/ops/filing');
   const q = `from=${O.from}&to=${O.to}`;
   return `<div class="card stack"><h2>Document filing</h2>
-    <div class="note warn small">Staging adapter: documents are saved to a <b>private folder on the server</b>, not to Google Drive. A Drive adapter needs your approved folder and access — not connected.</div>
+    ${f.live_drive ? `<div class="note ok small">Connected to <b>Google Drive</b> · SAFEHAUSS_ONE_V9.1${f.staging_subfolder ? ` — demo documents go to <b>${esc(f.staging_subfolder)}</b>` : ''}.</div>`
+      : '<div class="note warn small">Google Drive is <b>not connected yet</b>. Documents are saved to a <b>private folder on the server</b> until the Drive bridge is set up (docs/DRIVE_SETUP.md).</div>'}
     <div class="money-line"><span>Filed</span><span class="mono">${f.filed}</span></div><div class="money-line"><span>Waiting to be filed</span><span class="mono">${f.pending}</span></div>
-    ${canWrite() ? '<button class="btn btn-primary" id="filerun">File new documents</button>' : ''}
+    ${canWrite() ? `<div class="row wrap gap"><button class="btn btn-primary" id="filerun">${f.live_drive ? 'File new documents to Drive' : 'File new documents'}</button>${f.live_drive ? '<button class="btn btn-line" id="fileping">Test Drive connection</button>' : ''}</div>` : ''}
     <p class="small muted">Folder plan: 03 Finance Documents/YYYY/{Invoices &amp; Receipts, RV, PV, Refunds &amp; Settlements}. File names: date_serial_property_purpose_amount.pdf — no bank account or guest name.</p>
     <div class="small">${f.recent.map(x => `<div class="mono-sm">${esc(x.path)}</div>`).join('')}</div></div>
     <div class="card stack"><h2>Finance OS export</h2><p class="small muted">Journal lines (debit/credit) for each bank movement, platform revenue and retained deposit, with transaction, voucher and booking IDs. Account names are a <b>proposal</b> — your accountant confirms the mapping, legal entity and revenue treatment. Nothing is sent anywhere.</p>
@@ -552,7 +553,8 @@ function wireOps(v) {
       toast('Rates saved'); reload(); } catch (e) { toast(e.message, true); } }); };
   const per = (fm) => fm && (fm.onchange = () => { const x = val(fm); O.from = x.from; O.to = x.to; reload(); });
   per($('#orf')); per($('#jof'));
-  if ($('#filerun')) $('#filerun').onclick = () => busy($('#filerun'), async () => { try { const r = await api('POST', '/api/host/ops/filing/run'); toast(`Filed ${r.filed.length} document(s) to the staging folder`); reload(); } catch (e) { toast(e.message, true); } });
+  if ($('#fileping')) $('#fileping').onclick = () => busy($('#fileping'), async () => { try { const r = await api('POST', '/api/host/ops/filing/ping'); toast(`Drive OK · ${r.root}`); } catch (e) { toast(e.message, true); } });
+  if ($('#filerun')) $('#filerun').onclick = () => busy($('#filerun'), async () => { try { const r = await api('POST', '/api/host/ops/filing/run'); toast(r.adapter === 'drive' ? `${r.filed.length} filed to Google Drive${r.failed.length ? ` · ${r.failed.length} failed (retry later)` : ''}` : `Filed ${r.filed.length} document(s) to the staging folder`, !!(r.failed && r.failed.length)); reload(); } catch (e) { toast(e.message, true); } });
   if ($('#jchk')) $('#jchk').onclick = () => busy($('#jchk'), async () => {
     try { const x = await api('GET', `/api/host/ops/finance-os.json?from=${O.from}&to=${O.to}`);
       $('#jres').innerHTML = `<div class="note ${x.validation.ok ? 'ok' : 'warn'} small">${x.validation.count} journal(s) · ${x.validation.ok ? 'all balance, keys unique' : esc(x.validation.problems.slice(0, 5).join(' · '))}</div><p class="small muted">${esc(x.status)}</p>`;

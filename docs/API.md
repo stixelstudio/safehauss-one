@@ -143,6 +143,7 @@ Under `/api/host/ops`. Read = `booking.read` (reports: `finance.read`), write = 
 | POST | `/rates` | `{property_id, kind: cleaning\|laundry, amount, payee_id?}`; empty amount clears. Task done → one payable cost per turnover |
 | GET | `/report?from&to&property` | Occupancy, turnover cost, ops cost by month, deposits held + ageing, OTA not in payout, maintenance, shopping list |
 | GET | `/report/(occupancy\|turnovers\|deposits\|stock\|maintenance).csv` | CSV exports |
-| GET | `/filing` · POST `/filing/run` | Staging filing adapter (private server folder, NOT Google Drive) |
+| GET | `/filing` · POST `/filing/run` `{adapter?}` | Files new PDFs: to Google Drive `SAFEHAUSS_ONE_V9.1` when the Drive bridge is configured (staging docs under `_STAGING`), else to the private server folder. Failures stay pending |
+| POST | `/filing/ping` | Test the Drive bridge (409 if not configured, 502 if unreachable/refused) |
 | GET | `/finance-os.json` · `.csv` `?from&to` | Draft journal export with validation (balanced, unique keys). Account mapping is a proposal |
 | POST | `/api/hk/:token/stock` | Housekeeping stock check for that booking's property only |

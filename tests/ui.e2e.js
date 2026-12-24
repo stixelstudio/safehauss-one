@@ -425,7 +425,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('R-ui-occ', /Occupancy/.test(await op.textContent('#ov')) && /%/.test(await op.textContent('#ov')), 'occupancy report per unit');
   await op.screenshot({ path: `${SHOTS}/host-ops-reports-1440.png`, fullPage: true });
   await op.click('[data-ot=filing]'); await op.waitForSelector('#filerun');
-  check('FIL-ui-honest', /not to Google Drive/.test(await op.textContent('#ov')), 'filing labelled as staging folder, not Drive');
+  check('FIL-ui-honest', /Google Drive is not connected yet/.test(await op.textContent('#ov')), 'filing labelled as staging folder, not Drive');
   await op.click('#filerun');
   const ft = await toastLike(op, /Filed \d+ document/);
   check('FIL-ui', /Filed \d+ document/.test(ft), ft);

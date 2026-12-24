@@ -1,7 +1,7 @@
 # Acceptance test register (masterlist §20)
 
 **Run:** `npm test` (real HTTP server + temp SQLite).
-**Last run:** 24 Dec 2026 — API **44/44 pass** (`npm test`: `api` + `payments` + `refunds` + `finance` + `ops`); browser **82/82 checks pass** (`tests/ui.e2e.js`, Chromium; `docs/screenshots/ui-results.json`).
+**Last run:** 24 Dec 2026 — API **45/45 pass** (`npm test`: `api` + `payments` + `refunds` + `finance` + `ops` + `drive`); browser **82/82 checks pass** (`tests/ui.e2e.js`, Chromium; `docs/screenshots/ui-results.json`).
 
 **Status values:**
 - **Pass** = automated test passes now.
@@ -52,6 +52,7 @@
 | OPS-T | **Pass** (API+UI) | Standard cleaning/laundry rate → ONE payable cost per turnover on task done (no PV until paid); never charged to guest; cost per turnover report |
 | OPS-R | **Pass** (API+UI) | Occupancy per unit (shared resources), deposit ageing, OTA not in payout, maintenance, stock; 5 CSV exports audited; accountant read-only |
 | OPS-FIL | **Pass** (API+UI) | Staging filing adapter: masterlist folder plan, `date_serial_property_purpose_amount.pdf`, no PII/account in names, sha256 + 0600, idempotent; labelled NOT Google Drive |
+| OPS-DRV | **Pass** (API, mock bridge) | Drive bridge: refused until configured; wrong secret / HTML sign-in page → clear error, nothing marked filed; signed upload under `_STAGING/03 Finance Documents/YYYY/…`, checksum verified, second run uploads nothing; secret never in audit. **Not yet run against real Google Drive** |
 | OPS-FOS | **Pass** (API+UI) | Finance OS journal export: every journal balances, unique keys, OTA gross/fee/receivable, deposit = liability, entity UNCONFIRMED, CSV debits = credits; nothing written to any Finance OS |
 | F07 | **Pass** (API+UI) | Period report: cash in/out equals ledger; result = gross − fees + adj + retained − expenses − owner − host; CSV export (accountant can export, cannot write or reveal bank) |
 | D01 | **Pass** | Unique `SH-XX-YYYY-0001` serials incl. OS/HC/PC/CN; guest downloads own docs only, never RV/PV; payee docs show masked account; samples in `docs/samples/` |
