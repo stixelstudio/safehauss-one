@@ -19,6 +19,8 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 // Names are minified and differ per build, so the patterns capture them; each must match exactly once.
 function patchSqlJs(src) {
   const one = (re, fn) => { const m = src.match(new RegExp(re.source, 'g')); if (!m || m.length !== 1) throw new Error('sql.js patch: pattern matched ' + (m ? m.length : 0) + ' times (sql.js version changed?): ' + re); src = src.replace(re, fn); };
+  // the asm.js build is the only one Apps Script can run (no WebAssembly there): silence its deprecation notice
+  one(/if \(typeof console !== "undefined" && typeof console\.warn === "function"\) \{\s*console\.warn\(\s*"sql\.js: the asm\.js build is deprecated[^;]*;\s*\}/, () => '');
   const inst = (src.match(/function (\w+)\(a\)\{return\{then:function\(b\)\{b\(\{instance:new/) || [])[1];
   if (!inst) throw new Error('sql.js patch: synchronous instantiate function not found');
   one(/async function (\w+)\(\)\{(\w+)\(\);var a=\w+\.setStatus;a&&\(a\("Running\.\.\."\),await new Promise\(b=>setTimeout\(b,1\)\),setTimeout\(a,1,""\)\);/, (_, f, pre) => `function ${f}(){${pre}();`);
