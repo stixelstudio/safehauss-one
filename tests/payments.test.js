@@ -215,8 +215,9 @@ test('A01 access codes held until arrival + payment + release time; early overri
   const old = await book({ checkin_date: myt(-5), checkout_date: myt(-3), source: 'agoda' });
   g = await call('GET', '/api/g/' + tok(old.share.link));
   assert.equal(g.json.access.status, 'expired'); assert.equal(g.json.access.items.length, 0);
-  // KK Room 1 sees only Room 1 mailbox PIN
-  await host('POST', '/api/host/properties/suterabay/secrets', { items: [{ k: 'mailbox_pin', unit_id: 'kk-room1', value: '1111' }, { k: 'mailbox_pin', unit_id: 'kk-room2', value: '2222' }] });
+  // KK: one mailbox PIN for Room 1, Room 2 and Entire Home (rooms use manual keys)
+  const ks = await host('POST', '/api/host/properties/suterabay/secrets', { items: [{ k: 'mailbox_pin', value: '1111' }] });
+  assert.deepEqual(ks.json.items.map(i => i.k), ['mailbox_pin']);
   const kk = await book({ unit_id: 'kk-room1', checkin_date: myt(-1), checkout_date: myt(2), source: 'agoda' });
   const tk = tok(kk.share.link);
   await call('POST', `/api/g/${tk}/arrival`, { transport: 'ehailing', eta: 'unsure', agree_rules: true });

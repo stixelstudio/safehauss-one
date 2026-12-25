@@ -500,3 +500,11 @@ details.more[open] { padding-bottom: .85rem; }
 .wiz-nav .btn { min-height: 50px; box-shadow: var(--shadow); }
 .wiz-nav .btn:disabled { opacity: .45; }
 .qr-none { display: flex; gap: .75rem; align-items: flex-start; } .qr-none > span { font-size: 1.8rem; } .qr-none p { margin: 0; }
+.codebig { background: var(--mocha-900); color: var(--paper); border-radius: var(--r-md); padding: .8rem .9rem; display: grid; gap: .5rem; }
+.codebig .cb { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "k btn" "v btn"; column-gap: .75rem; align-items: center; }
+.codebig .cb > span { grid-area: k; font-size: .8rem; font-weight: 700; color: var(--sand-300); text-transform: uppercase; letter-spacing: .04em; }
+.codebig .cb > b { grid-area: v; font-size: 2rem; letter-spacing: .12em; line-height: 1.15; color: var(--paper); word-break: break-all; }
+.codebig .cb > .btn { grid-area: btn; }
+.codebig p { margin: 0; color: var(--sand-300); }
+.codelock { display: flex; gap: .6rem; align-items: center; background: var(--sand-50); border: 1.5px dashed var(--sand-500); border-radius: var(--r-md); padding: .7rem .85rem; font-weight: 650; color: var(--mocha-800); }
+.codelock > span:first-child { font-size: 1.3rem; }

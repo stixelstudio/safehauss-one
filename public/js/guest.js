@@ -118,6 +118,7 @@ Object.assign(TX.en, {
   due_left: 'Balance to pay', paid_all: 'Fully paid', pay_ota: 'Your stay is paid through the booking platform. Only the refundable security deposit is paid here.',
   pp_choose: 'Choose how much to pay now', pp_lock: 'Deposit only', pp_lock_d: 'Locks your dates. The balance {bal} must be paid before check-in ({date}).', pp_full: 'Full payment', pp_full_d: 'Everything settled now — nothing more to pay before check-in.',
   pp_balance: 'Balance {bal} must be paid before check-in ({date}). Access codes open only when it is fully paid.',
+  code_lock: 'Your PIN appears right here from {time}, once your stay is ready.', after_note: 'Your stay has ended, so the check-in guide and access codes are closed. Your deposit refund and receipts stay here.',
   wz_back: 'Back', wz_next: 'Next step', wz_finish: 'Done', wz_again: 'Start again', wz_complete: 'All steps done', wz_done: 'All steps done — you are ready. Tap any step again with Back if you need it.',
   qr_none: 'DuitNow QR is not available yet for this booking.', qr_none_bank: 'Please use Bank transfer for now — tap it above.', qr_none_wa: 'Please WhatsApp your host for payment details.',
   pm_choose: 'Choose how to pay', pm_qr: 'DuitNow QR', pm_bank: 'Bank transfer', qr_scan: 'Scan with your banking app and pay', qr_tip: 'Tip: screenshot this QR, then open it from your banking app’s “Scan QR” gallery.',
@@ -142,6 +143,7 @@ Object.assign(TX.ms, {
   due_left: 'Baki perlu dibayar', paid_all: 'Sudah dibayar penuh', pay_ota: 'Penginapan anda dibayar melalui platform tempahan. Hanya deposit keselamatan (dipulangkan) dibayar di sini.',
   pp_choose: 'Pilih jumlah bayaran sekarang', pp_lock: 'Deposit sahaja', pp_lock_d: 'Kunci tarikh anda. Baki {bal} wajib dibayar sebelum check-in ({date}).', pp_full: 'Bayaran penuh', pp_full_d: 'Semua selesai sekarang — tiada bayaran lagi sebelum check-in.',
   pp_balance: 'Baki {bal} wajib dibayar sebelum check-in ({date}). Kod akses hanya dibuka selepas bayaran penuh.',
+  code_lock: 'PIN anda dipaparkan di sini mulai {time}, apabila penginapan sudah sedia.', after_note: 'Penginapan anda sudah tamat, jadi panduan check-in dan kod akses telah ditutup. Refund deposit dan resit anda kekal di sini.',
   wz_back: 'Kembali', wz_next: 'Langkah seterusnya', wz_finish: 'Selesai', wz_again: 'Mula semula', wz_complete: 'Semua langkah selesai', wz_done: 'Semua langkah selesai — anda sudah sedia. Tekan Kembali jika perlu lihat semula.',
   qr_none: 'QR DuitNow belum tersedia untuk tempahan ini.', qr_none_bank: 'Sila guna Pindahan bank buat masa ini — tekan di atas.', qr_none_wa: 'Sila WhatsApp host untuk butiran bayaran.',
   pm_choose: 'Pilih cara bayaran', pm_qr: 'QR DuitNow', pm_bank: 'Pindahan bank', qr_scan: 'Imbas dengan aplikasi bank dan bayar', qr_tip: 'Tip: ambil tangkapan skrin QR ini, kemudian buka dari galeri “Scan QR” dalam aplikasi bank.',
@@ -176,6 +178,7 @@ function render() {
   const n = SH.nights(b.checkin_date, b.checkout_date);
   const na = t['na_' + V.next_action] || t.na_wait;
   const okNa = ['wait', 'stay', 'done', 'payment_review'].includes(V.next_action);
+  const after = b.status.guest === 'checked_out' || ['cancelled', 'closed'].includes(V.next_action); // stay over: guides and codes are gone, refund + receipts stay
   const target = { arrival: 'arrival', pay: 'pay', payment_review: 'pay', wait: 'gallery', checkin: 'in', stay: 'home', checkout: 'out', refund_status: 'out', refund_details: 'out', done: 'pay' }[V.next_action];
   const wa = V.host_whatsapp ? `https://wa.me/${V.host_whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi, ${b.guest_name} here (${b.ref}).`)}` : null;
   app.innerHTML = `<div class="g">
@@ -189,15 +192,16 @@ function render() {
     ${cdHtml() ? `<div class="hero-cd">${cdHtml()}</div>` : ''}
     <section class="next ${okNa ? 'ok' : ''}" aria-live="polite"><h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>
       ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}</section>
+    ${after && b.status.guest === 'checked_out' ? `<div class="secs"><div class="note info small">${esc(t.after_note)}</div></div>` : ''}
     <div class="secs">
       ${sec('booking', 'home', t.sec_booking, bookingHtml())}
       ${b.status.booking === 'confirmed' ? sec('arrival', 'car', t.sec_arrival, arrivalHtml(), V.arrival ? '<span class="pill ok">✓</span>' : '<span class="pill warn">!</span>') : ''}
       ${sec('pay', 'pay', t.sec_pay, payHtml(), V.payment.due_sen ? `<span class="pill warn">${rm(V.payment.due_sen)}</span>` : '')}
-      ${sec('loc', 'pin', t.sec_loc, locHtml())}
+      ${after ? '' : `${sec('loc', 'pin', t.sec_loc, locHtml())}
       ${sec('in', 'key', t.sec_in, checkinHtml())}
       ${sec('rules', 'rules', t.sec_rules, rulesHtml())}
       ${sec('gallery', 'photo', t.sec_gallery, galleryHtml())}
-      ${sec('home', 'info', t.sec_home, homeHtml())}
+      ${sec('home', 'info', t.sec_home, homeHtml())}`}
       ${sec('out', 'out', t.sec_out, outHtml())}
       ${sec('help', 'help', t.sec_help, `<p>${esc(t.help)}</p>${wa ? `<a class="btn btn-wa btn-block" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${icon('wa')} ${esc(t.wa)}</a>` : ''}`)}
     </div>
@@ -374,12 +378,24 @@ function stepCards(steps, fullVid, key = 'g') {
     const title = L(s.t) || `${t.step_n} ${i + 1}`, main = s.img || s.ig, vid = s.video || fullVid;
     return `<li class="gstep ${i === cur ? 'on' : ''}" data-i="${i}" aria-hidden="${i !== cur}"><div class="gs-h"><span class="num">${i + 1}</span><div><small>${esc(t.stepof.replace('{n}', i + 1).replace('{m}', m))}</small><h3>${esc(title)}</h3></div></div>
       ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="${Math.abs(i - cur) <= 1 ? 'eager' : 'lazy'}" width="1280" height="960"></button>` : ''}
+      ${stepCodes(s)}
       <p>${esc(L(s.d) || (s.en || s.ms ? L(s) : ''))}</p>
       ${(s.route || []).length ? `<p class="small muted swipe">${esc(t.swipe)}</p>${strip(s.route)}` : ''}
       ${vid ? `<button type="button" class="btn btn-soft btn-sm vbtn" data-vid="${esc(vid)}" data-vt="${esc(title)}">${icon('play')} ${esc(s.video ? t.vid_step : t.vid_full)}</button>` : ''}</li>`;
   }).join('')}</ol>
     <div class="wiz-done note ok">${esc(t.wz_done)}</div>
     <div class="wiz-nav"><button type="button" class="btn btn-line" data-wprev>‹ ${esc(t.wz_back)}</button><button type="button" class="btn btn-primary" data-wnext></button></div></div>`;
+}
+// The codes a step needs, shown big right inside that step (only while access is released).
+const STEP_CODES = [[/mail ?room|mailbox/i, /^mailbox_/], [/smart door|door pin|smart lock/i, /^door_pin$/], [/find your bay|your bay ·/i, /^parking_bay$/]];
+function stepCodes(s) {
+  const t = T(), a = V.access, txt = (s.t && s.t.en) || '' ;
+  const hit = STEP_CODES.find(([re]) => re.test(txt) || re.test((s.d && s.d.en) || s.en || '') && /PIN/i.test((s.d && s.d.en) || s.en || ''));
+  if (!hit || !a || V.booking.status.guest === 'checked_out') return '';
+  const items = (a.items || []).filter(i => hit[1].test(i.k));
+  if (a.status === 'released' && items.length) return `<div class="codebig">${items.map(i => `<div class="cb"><span>${esc(lang === 'ms' ? i.ms : i.en)}</span><b class="mono">${esc(i.value)}</b><button type="button" class="btn btn-soft btn-sm" data-copy="${esc(i.value)}">${esc(t.copy)}</button></div>`).join('')}<p class="small">${esc(t.acc_keep)}</p></div>`;
+  if (a.status === 'expired' || a.status === 'revoked') return '';
+  return `<div class="codelock"><span aria-hidden="true">🔒</span><span>${esc(t.code_lock.replace('{time}', relTime(a.release_at)))}</span></div>`;
 }
 function wireWiz(root) {
   root.querySelectorAll('[data-wiz]').forEach(w => {

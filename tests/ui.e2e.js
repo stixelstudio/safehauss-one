@@ -282,6 +282,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   const mytHour = new Date(Date.now() + 8 * 3600e3).getUTCHours();
   const inTxt = await g3.textContent('#s-in');
   check('A01-ui', mytHour >= 12 ? inTxt.includes('DEMO-00') && inTxt.includes('demo-password') : /from|mulai/.test(inTxt), mytHour >= 12 ? 'codes released after payment + arrival (after 12:00 MYT)' : 'codes scheduled for 12:00 MYT');
+  { const big = await g3.$$eval('#s-in .codebig .cb b', e => e.map(x => x.textContent)), lock = await g3.$$('#s-in .codelock');
+    check('A01-step-pin', mytHour >= 12 ? big.includes('0000') : lock.length >= 1, mytHour >= 12 ? 'mailbox step shows the PIN big: ' + big.join(',') : 'mailbox step shows a locked PIN placeholder'); }
   const vqOk = await g3.evaluate(async () => { const i = [...document.querySelectorAll('#s-in .payqr')][0]; if (!i) return false; await i.decode().catch(() => {}); return i.naturalWidth > 0; });
   check('A02-ui', vqOk, 'guest sees the uploaded management Visitor QR');
   await g3.locator('#s-in').scrollIntoViewIfNeeded();
@@ -303,6 +305,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await g3.click('#cof button[type=submit]');
   await g3.waitForSelector('#rcard');
   const rc = await g3.textContent('#rcard');
+  check('A03-ui-after', !(await g3.$('#s-in')) && !(await g3.$('#s-loc')) && !!(await g3.$('#s-pay')) && !(await g3.$('.codebig')), 'after checkout: check-in guide, location and codes gone; payment + refund stay');
   check('A03-ui', rc.includes('•••• 9012') && !(await g3.textContent('body')).includes('DEMO-00'), 'checked out: refund to masked account, access codes gone');
   await hp.goto(BASE + '/host#bookings'); await hp.goto(BASE + '/host#today'); await hp.waitForSelector('.kpis');
   await hp.click('.action:has-text("Waiting for housekeeping inspection") [data-hk]');

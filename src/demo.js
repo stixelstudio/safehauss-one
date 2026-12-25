@@ -22,7 +22,7 @@ function seedDemo(db, cfg, log = () => {}) {
   }
   for (const pid of ['kajang2', 'suterabay']) P.setReceiving(db, cfg, 'seed', pid, { bank_name: 'DEMO BANK (staging)', holder: 'SAFEHAUSS DEMO ACCOUNT', account: '0000 0000 0000' });
   A.setSecrets(db, cfg, 'seed', 'kajang2', [{ k: 'mailbox_id', value: 'DEMO-00' }, { k: 'mailbox_pin', value: '0000' }, { k: 'door_pin', value: '000000' }, { k: 'parking_bay', value: 'DEMO-5-00' }, { k: 'wifi_name', value: 'DEMO-WIFI' }, { k: 'wifi_password', value: 'demo-password' }]);
-  A.setSecrets(db, cfg, 'seed', 'suterabay', [{ k: 'mailbox_pin', unit_id: 'kk-room1', value: '1111' }, { k: 'mailbox_pin', unit_id: 'kk-room2', value: '2222' }]);
+  A.setSecrets(db, cfg, 'seed', 'suterabay', [{ k: 'mailbox_pin', value: '1111' }]);
   log('Demo bank details + demo access codes set (staging).');
   return made;
 }

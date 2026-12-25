@@ -16,9 +16,9 @@ const KEYS = {
     { k: 'wifi_name', en: 'Wi-Fi name', ms: 'Nama Wi-Fi' },
     { k: 'wifi_password', en: 'Wi-Fi password', ms: 'Kata laluan Wi-Fi' },
   ],
+  // One mailbox PIN for Room 1, Room 2 and Entire Home; the rooms use manual keys inside the mailbox.
   suterabay: [
-    { k: 'mailbox_pin', en: 'Mailbox PIN', ms: 'PIN peti surat', perUnit: true },
-    { k: 'room_note', en: 'Your key / card', ms: 'Kunci / kad anda', perUnit: true },
+    { k: 'mailbox_pin', en: 'Mailbox PIN', ms: 'PIN peti surat' },
   ],
 };
 const UNIT_SCOPE = { 'kk-room1': ['kk-room1'], 'kk-room2': ['kk-room2'], 'kk-entire': ['kk-room1', 'kk-room2'] };
@@ -26,7 +26,7 @@ const UNIT_SCOPE = { 'kk-room1': ['kk-room1'], 'kk-room2': ['kk-room2'], 'kk-ent
 function listSecrets(db, cfg, propertyId) {
   const defs = KEYS[propertyId] || [];
   const rows = db.prepare("SELECT k, unit_id, enc, updated_at FROM property_secrets WHERE property_id=? AND k<>'receiving'").all(propertyId);
-  const val = (k, u) => { const r = rows.find(x => x.k === k && x.unit_id === (u || '')); return r ? decrypt(cfg.appSecret, r.enc) : ''; };
+  const val = (k, u) => { const r = rows.find(x => x.k === k && x.unit_id === (u || '')) || (!u && rows.find(x => x.k === k)); return r ? decrypt(cfg.appSecret, r.enc) : ''; };
   const out = [];
   for (const d of defs) {
     const units = d.perUnit ? ['kk-room1', 'kk-room2'] : [''];
@@ -45,6 +45,7 @@ function setSecrets(db, cfg, actor, propertyId, items) {
       const u = d.perUnit ? String(it.unit_id || '') : '';
       if (d.perUnit && !['kk-room1', 'kk-room2'].includes(u)) throw bad('Room required for ' + it.k);
       const v = String(it.value ?? '').trim().slice(0, 120);
+      if (!d.perUnit) db.prepare("DELETE FROM property_secrets WHERE property_id=? AND k=? AND unit_id<>''").run(propertyId, it.k); // older per-room copies
       if (!v) db.prepare('DELETE FROM property_secrets WHERE property_id=? AND k=? AND unit_id=?').run(propertyId, it.k, u);
       else db.prepare(`INSERT INTO property_secrets (property_id, unit_id, k, enc, updated_at) VALUES (?,?,?,?,?)
         ON CONFLICT(property_id, k, unit_id) DO UPDATE SET enc=excluded.enc, updated_at=excluded.updated_at`).run(propertyId, u, it.k, encrypt(cfg.appSecret, v), now());
@@ -82,7 +83,7 @@ function guestAccess(db, cfg, b, lang = 'en') {
   const rows = db.prepare("SELECT k, unit_id, enc FROM property_secrets WHERE property_id=? AND k<>'receiving'").all(b.property_id);
   for (const d of KEYS[b.property_id] || []) {
     for (const u of d.perUnit ? units : ['']) {
-      const r = rows.find(x => x.k === d.k && x.unit_id === u);
+      const r = rows.find(x => x.k === d.k && x.unit_id === u) || (!d.perUnit && rows.find(x => x.k === d.k && (x.unit_id === units[0] || !units[0])));
       if (r) out.items.push({ k: d.k, en: d.en + (u && units.length > 1 ? ' · ' + (u === 'kk-room1' ? 'Room 1' : 'Room 2') : ''), ms: d.ms + (u && units.length > 1 ? ' · ' + (u === 'kk-room1' ? 'Room 1' : 'Room 2') : ''), value: decrypt(cfg.appSecret, r.enc) });
     }
   }
