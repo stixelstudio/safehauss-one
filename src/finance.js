@@ -395,12 +395,19 @@ function costs(db, propertyId, from, to) {
 // Expense categories taken from the owner's share by default (owner decision 25 Dec 2026: maintenance fee,
 // Indah Water / electricity, aircond service and other repairs). Turnover cleaning and laundry are not included.
 const OWNER_DEDUCT_DEFAULT = ['building_fees', 'utilities', 'maintenance', 'equipment'];
-function ownerCostLines(db, propertyId, from, to, cats) {
+// Withdrawals can happen any time, so a cost is taken once: every cost of the property dated from the agreement start up to
+// the withdrawal date that no earlier (non-void) settlement of the same agreement has taken yet — a bill added after a
+// withdrawal is taken at the next one even if its date falls inside the earlier period.
+function ownerCostLines(db, propertyId, from, to, cats, agreementId) {
   if (!cats.length) return [];
   const ph = cats.map(() => '?').join(',');
-  const direct = db.prepare(`SELECT description, category, incurred_date, amount_sen FROM expenses WHERE status<>'void' AND property_id=? AND incurred_date BETWEEN ? AND ? AND category IN (${ph}) ORDER BY incurred_date`).all(propertyId, from, to, ...cats);
-  const split = db.prepare(`SELECT e.description, e.category, e.incurred_date, s.amount_sen FROM expense_splits s JOIN expenses e ON e.id=s.expense_id WHERE e.status<>'void' AND s.property_id=? AND e.incurred_date BETWEEN ? AND ? AND e.category IN (${ph}) ORDER BY e.incurred_date`).all(propertyId, from, to, ...cats);
-  return [...direct, ...split].sort((a, b) => a.incurred_date.localeCompare(b.incurred_date)).map(r => ({ description: `${r.description} · ${r.incurred_date}`, category: r.category, amount_sen: r.amount_sen }));
+  const taken = new Set();
+  if (agreementId) for (const r of db.prepare("SELECT calc_json FROM settlements WHERE agreement_id=? AND status<>'void'").all(agreementId))
+    for (const x of (JSON.parse(r.calc_json).owner_deductions || [])) if (x.key) taken.add(x.key);
+  const direct = db.prepare(`SELECT id, description, category, incurred_date, amount_sen FROM expenses WHERE status<>'void' AND property_id=? AND incurred_date BETWEEN ? AND ? AND category IN (${ph}) ORDER BY incurred_date`).all(propertyId, from, to, ...cats).map(r => ({ ...r, key: r.id }));
+  const split = db.prepare(`SELECT e.id, e.description, e.category, e.incurred_date, s.amount_sen FROM expense_splits s JOIN expenses e ON e.id=s.expense_id WHERE e.status<>'void' AND s.property_id=? AND e.incurred_date BETWEEN ? AND ? AND e.category IN (${ph}) ORDER BY e.incurred_date`).all(propertyId, from, to, ...cats).map(r => ({ ...r, key: r.id + ':' + propertyId }));
+  return [...direct, ...split].filter(r => !taken.has(r.key)).sort((a, b) => a.incurred_date.localeCompare(b.incurred_date))
+    .map(r => ({ key: r.key, description: `${r.description} · ${r.incurred_date}`, category: r.category, amount_sen: r.amount_sen }));
 }
 function costLines(db, propertyId, from, to) {
   // Same expenses as costs(), grouped by category — shown as deductions on the host allowance slip.
@@ -451,7 +458,7 @@ function calcSettlement(db, f) {
       const nights = perNight.reduce((x, r) => x + r.nights, 0);
       formula = `${nights} night(s) × ${p.unit_rates ? 'unit rate' : 'RM' + (p.amount_sen / 100).toFixed(2)}${cl ? ` - cleaning RM${(cl / 100).toFixed(2)} × ${perNight.length} booking(s)` : ''}`;
       // Owner pays the property's bills and upkeep: SafeHauss pays them, then takes them from the owner's share.
-      ownerDeduct = ownerCostLines(db, a.property_id, from, to, p.deduct_cats || OWNER_DEDUCT_DEFAULT);
+      ownerDeduct = ownerCostLines(db, a.property_id, a.effective_from, to, p.deduct_cats || OWNER_DEDUCT_DEFAULT, a.id);
       const dsum = ownerDeduct.reduce((x, r) => x + r.amount_sen, 0);
       if (dsum) { formula += ` - bills & upkeep RM${(dsum / 100).toFixed(2)}`; amount -= dsum; }
       break;

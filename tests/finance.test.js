@@ -384,3 +384,21 @@ test('QUICK-SETUP owners + host with agreed terms in one tap; host pay = RM20/ni
   const w = (await host('GET', '/api/host/finance/owner-wallets')).json.wallets;
   assert.ok(w.some(x => x.kind === 'host' && x.payee === 'Demo Host Q'), 'host has a wallet too');
 });
+
+test('WALLET-ANYTIME withdraw whenever needed; a bill added after a withdrawal (dated inside the paid period) is taken at the next one, never twice', async () => {
+  const ow = (await host('POST', '/api/host/finance/payees', { kind: 'owner', name: 'Demo Owner AT' })).json.id;
+  const ag = await host('POST', '/api/host/finance/agreements', { payee_id: ow, property_id: 'kajang2', basis: 'owner_per_night', amount: '100', effective_from: myt(-600) });
+  assert.equal(ag.status, 200, ag.text);
+  const st = async (ci, co) => { n++; const b = await host('POST', '/api/host/bookings', { unit_id: 'kj-entire', checkin_date: myt(ci), checkout_date: myt(co), pax: 2, guest_name: 'Demo AT' + n, guest_phone: '01900000' + String(n).padStart(2, '0'), source: 'airbnb', platform_amount: '400' }); assert.equal(b.status, 200, b.text); };
+  const ex = async (amount, date) => { const r = await host('POST', '/api/host/finance/expenses', { property_id: 'kajang2', category: 'maintenance', description: 'Demo aircond ' + amount, amount, incurred_date: myt(date), confirm_duplicate: true }); assert.equal(r.status, 200, r.text); };
+  const pv = (to) => host('POST', '/api/host/finance/settlements/preview', { agreement_id: ag.json.id, period_from: myt(-600), period_to: myt(to) });
+  await st(-590, -588); await ex('50', -589);
+  const first = await pv(-585);
+  assert.equal(first.json.amount_sen, 2 * 10000 - 5000);
+  const s1 = await host('POST', '/api/host/finance/settlements', { agreement_id: ag.json.id, period_from: myt(-600), period_to: myt(-585) });
+  assert.equal(s1.status, 200, s1.text);
+  await ex('30', -587); // bill keyed in late, dated inside the first period
+  await st(-580, -579);
+  const second = await host('POST', '/api/host/finance/settlements/preview', { agreement_id: ag.json.id, period_from: myt(-584), period_to: myt(-575) });
+  assert.equal(second.json.amount_sen, 10000 - 3000, 'late bill taken now; the first bill not again');
+});
