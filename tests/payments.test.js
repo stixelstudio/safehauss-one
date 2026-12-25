@@ -48,6 +48,7 @@ const pending = async (bid) => (await host('GET', '/api/host/proofs')).json.proo
 before(async () => {
   app = createApp({ APP_SECRET: 'z'.repeat(40), DB_PATH: path.join(tmp, 'p.db'), FILES_DIR: path.join(tmp, 'files'), PUBLIC_BASE_URL: 'http://localhost', STAGING: '1' });
   auth.createHostUser(app.db, { name: 'Pay Host', role: 'host', code: CODE });
+  app.db.prepare("UPDATE source_policies SET allow_offplatform=0 WHERE source IN ('agoda','airbnb')").run(); // these suites test the switch-OFF behaviour
   await new Promise(r => app.server.listen(0, r));
   base = 'http://127.0.0.1:' + app.server.address().port;
   const r = await call('POST', '/api/host/login', { code: CODE });
@@ -280,7 +281,14 @@ test('T01 early check-in / late checkout requests: host approves, fees by rate, 
   // Going back to the standard time voids the fee and restores 11:00
   g = await call('POST', `/api/g/${t}/time-request`, { kind: 'late_checkout', time: 'standard' });
   assert.equal(g.json.booking.checkout_time, '11:00'); assert.ok(!g.json.payment.lines.some(l => /Late checkout/.test(l.description)));
-  // 12:00 is free; OTA fees are collected through the platform, never as a direct charge
+  // With the owner switch ON (the default), an OTA late fee is charged in the web app
+  assert.equal((await host('POST', '/api/host/policies/kajang2/agoda', { allow: true })).status, 200);
+  const a = await book({ source: 'agoda', checkin_date: myt(40), checkout_date: myt(42) });
+  g = await call('POST', `/api/g/${tok(a.share.link)}/time-request`, { kind: 'late_checkout', time: '13:00' });
+  assert.equal(g.json.times.fee_via, 'host');
+  assert.ok(g.json.payment.lines.some(l => l.kind === 'deposit'), 'OTA deposit collected in the web app');
+  // Switch OFF → OTA fees go through the platform, never as a direct charge
+  assert.equal((await host('POST', '/api/host/policies/kajang2/airbnb', { allow: false })).status, 200);
   const o = await book({ source: 'airbnb', checkin_date: myt(30), checkout_date: myt(32) });
   const ot = tok(o.share.link);
   g = await call('POST', `/api/g/${ot}/time-request`, { kind: 'late_checkout', time: '15:00' });
@@ -290,4 +298,6 @@ test('T01 early check-in / late checkout requests: host approves, fees by rate, 
   g = await call('GET', '/api/g/' + ot);
   assert.equal(g.json.booking.checkout_time, '15:00'); assert.equal(g.json.times.checkout.request.collect, 'platform');
   assert.equal(g.json.payment.lines.length, 0);
+  const pol = await host('POST', '/api/host/policies/kajang2/agoda', { allow: false });
+  assert.ok(!pol.json.policies.find(p => p.property_id === 'kajang2' && p.source === 'agoda').allow_offplatform);
 });

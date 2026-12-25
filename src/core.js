@@ -93,6 +93,8 @@ const MIGRATIONS = [
          fee_sen INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','declined','cancelled')),
          charge_id TEXT, collect TEXT, note TEXT, created_at TEXT NOT NULL, decided_at TEXT, decided_by TEXT);
        CREATE INDEX IF NOT EXISTS time_requests_booking ON time_requests(booking_id);`],
+  // Owner decision 25 Dec 2026: Agoda/Airbnb guests pay the deposit and extra charges in the web app; the room price stays on the platform.
+  [8, `UPDATE source_policies SET allow_offplatform=1, deposit_required=1, policy_verified_at='2026-12-25', note='Owner decision: deposit + extra charges collected in the web app' WHERE source IN ('agoda','airbnb');`],
 ];
 function migrate(db) {
   const cur = Number(db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v);

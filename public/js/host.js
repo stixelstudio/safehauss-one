@@ -739,11 +739,11 @@ function opsForm(title, body, label, fn, done) {
 
 // ---------- More ----------
 function moreView() {
-  const pol = S.policies.map(p => `<div class="money-line"><span>${esc(p.property_id === 'kajang2' ? 'Kajang 2' : 'Sutera Bay KK')} · ${esc(SRC[p.source])}</span>
-    <span class="pill ${p.allow_offplatform ? 'ok' : 'warn'}">${p.allow_offplatform ? 'Direct charges allowed' : 'Off-platform OFF'}</span></div>`).join('');
+  const pol = S.policies.filter(p => p.source !== 'direct').map(p => `<label class="money-line swl"><span>${esc(p.property_id === 'kajang2' ? 'Kajang 2' : 'Sutera Bay KK')} · ${esc(SRC[p.source])}</span>
+    <span class="sw"><input type="checkbox" role="switch" data-pol="${esc(p.property_id + '/' + p.source)}" ${p.allow_offplatform ? 'checked' : ''}><i aria-hidden="true"></i><b>${p.allow_offplatform ? 'ON' : 'OFF'}</b></span></label>`).join('');
   shell('more', 'More', `${hint('more', 'Settings: payment details guests see, door codes, and your host code.')}<div class="cols"><div class="card stack"><h2>Signed in</h2><p>${esc(S.user.name)} · <span class="pill">${esc(S.user.role)}</span></p>
     <button class="btn btn-line" id="chg">Change host code</button><button class="btn btn-line" id="lo">Log out</button></div>
-    <div class="card stack"><h2>Charges by source</h2><p class="small muted">Agoda / Airbnb stay OFF until the platform policy is verified (owner decision, 24 Dec 2026).</p>${pol}</div>
+    <div class="card stack"><h2>Charges by source</h2><p class="small muted"><b>ON:</b> Agoda / Airbnb guests pay the refundable deposit and any extra charges (late checkout, extra car…) in their guest link. The room price is still paid on the platform. <b>OFF:</b> nothing is collected here. Direct bookings always pay here.</p>${pol}</div>
     <div class="card stack"><h2>Properties</h2>${S.units.map(u => `<div class="money-line"><span>${esc(u.property)} · ${esc(u.name)}</span><span class="muted small">max ${u.max_guests}</span></div>`).join('')}</div>
     <div class="card stack"><h2>Payment details shown to guests</h2><p class="small muted">Shown only to guests with an amount due. ${S.staging ? '<b>Staging:</b> use DEMO details and a DEMO QR image only.' : ''}</p>
       <button class="btn btn-line" data-recv="kajang2">Kajang 2</button><button class="btn btn-line" data-recv="suterabay">Sutera Bay KK</button></div>
@@ -753,6 +753,11 @@ function moreView() {
   document.querySelectorAll('[data-recv]').forEach(b => b.onclick = () => receivingForm(b.dataset.recv));
   document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => secretsForm(b.dataset.sec));
   document.getElementById('chg').onclick = codeForm;
+  document.querySelectorAll('[data-pol]').forEach(cb => cb.onchange = async () => {
+    try { const r = await api('POST', '/api/host/policies/' + cb.dataset.pol, { allow: cb.checked }); S.policies = r.policies; cb.parentElement.querySelector('b').textContent = cb.checked ? 'ON' : 'OFF';
+      toast(cb.checked ? 'ON — deposit and extra charges are collected in the guest link' : 'OFF — nothing collected in the guest link'); }
+    catch (e) { cb.checked = !cb.checked; toast(e.message, true); }
+  });
   document.getElementById('lo').onclick = async () => { await api('POST', '/api/host/logout').catch(() => {}); S.user = null; SH.csrf = null; loginView(); };
 }
 
@@ -845,8 +850,8 @@ function bookingForm(pre = {}) {
     const total = lines.reduce((s, l) => s + l[1], 0);
     sh.el.querySelector('#sum').innerHTML = `<h3>Guest pays host directly</h3>${lines.map(l => `<div class="money-line"><span>${esc(l[0])}</span><span class="mono">${rm(l[1])}</span></div>`).join('')}
       <div class="money-line total"><span>Total</span><span class="mono">${rm(total)}</span></div>
-      ${src !== 'direct' ? `<p class="small muted">The ${esc(SRC[src])} booking value stays internal. The guest never sees it.</p>` : ''}
-      ${!allowed ? `<div class="note warn small">Off-platform charges for ${esc(SRC[src])} are OFF (policy not verified). Deposit and extras will not be charged; the guest sees RM0.${extras().length ? ' Remove the extra charges to continue.' : ''}</div>` : ''}`;
+      ${src !== 'direct' ? `<p class="small muted">Room price is paid on ${esc(SRC[src])}${allowed ? '; the guest pays the deposit and any extras here' : ''}. The ${esc(SRC[src])} booking value stays internal — the guest never sees it.</p>` : ''}
+      ${!allowed ? `<div class="note warn small">Off-platform charges for ${esc(SRC[src])} are switched OFF in More. Deposit and extras will not be charged; the guest sees RM0.${extras().length ? ' Remove the extra charges to continue.' : ''}</div>` : ''}`;
   }
   f.addEventListener('input', summary); f.addEventListener('change', summary); summary();
   f.onsubmit = (ev) => {

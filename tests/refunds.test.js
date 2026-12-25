@@ -60,6 +60,7 @@ before(async () => {
   app = createApp({ APP_SECRET: 'k'.repeat(40), DB_PATH: path.join(tmp, 'r.db'), FILES_DIR: path.join(tmp, 'files'), PUBLIC_BASE_URL: 'http://localhost', STAGING: '1' });
   auth.createHostUser(app.db, { name: 'Refund Host', role: 'host', code: CODE });
   auth.createHostUser(app.db, { name: 'Books', role: 'accountant', code: CODE + '-acct' });
+  app.db.prepare("UPDATE source_policies SET allow_offplatform=0 WHERE source IN ('agoda','airbnb')").run(); // these suites test the switch-OFF behaviour
   await new Promise(r => app.server.listen(0, r));
   base = 'http://127.0.0.1:' + app.server.address().port;
   const r2 = await fetch(base + '/api/host/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: CODE }) });

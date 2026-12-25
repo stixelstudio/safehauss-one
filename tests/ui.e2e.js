@@ -59,7 +59,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('B01-ui', sum.includes('RM700.00'), 'live summary RM600 + RM100 deposit = RM700');
   await p.screenshot({ path: `${SHOTS}/host-newbooking-1440.png`, fullPage: false });
   await p.click('label:has(input[name=source][value=agoda]) span');
-  check('B03-ui', (await p.textContent('#sum')).includes('RM0.00') && (await p.textContent('#sum')).includes('OFF'), 'Agoda shows RM0 + gate notice');
+  { const s3 = await p.textContent('#sum');
+    check('B03-ui', s3.includes('RM100.00') && !s3.includes('RM600') && /Room price is paid on Agoda/.test(s3), 'Agoda: guest pays only the RM100 deposit here; room price stays on Agoda (internal value hidden)'); }
   await p.click('label:has(input[name=source][value=direct]) span');
   await p.click('#bf button[type=submit]');
   await p.waitForSelector('#stext');

@@ -89,6 +89,14 @@ function createRouter(cfg, dbIn) {
       return { units: db.prepare('SELECT u.id, u.name, u.max_guests, u.property_id, p.name property, p.checkin_time, p.checkout_time, p.deposit_default_sen FROM units u JOIN properties p ON p.id=u.property_id WHERE u.active=1 ORDER BY p.id, u.id').all(),
         policies: db.prepare('SELECT property_id, source, allow_offplatform, policy_verified_at FROM source_policies').all() };
     }],
+    // Owner switch: let Agoda/Airbnb guests pay the deposit and extra charges here (accommodation stays on the platform).
+    ['POST', /^\/api\/host\/policies\/(kajang2|suterabay)\/(agoda|airbnb)$/, (req, m) => {
+      const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'finance.write');
+      const on = req.json().allow === true ? 1 : 0;
+      db.prepare('UPDATE source_policies SET allow_offplatform=?, deposit_required=?, policy_verified_at=? WHERE property_id=? AND source=?').run(on, on, on ? new Date().toISOString() : null, m[1], m[2]);
+      require('./core').audit(db, s.actor, 'policy.offplatform', 'source_policy', m[1] + ':' + m[2], null, { allow: !!on });
+      return { policies: db.prepare('SELECT property_id, source, allow_offplatform, policy_verified_at FROM source_policies').all() };
+    }],
     ['GET', /^\/api\/host\/today$/, (req, m, url) => {
       const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'booking.read');
       return T.today(db, cfg, Object.fromEntries(url.searchParams));

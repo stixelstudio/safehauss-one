@@ -24,7 +24,7 @@ function ensureSetup(db) {
     }
     db.prepare("INSERT OR IGNORE INTO source_policies (property_id, source, allow_offplatform, deposit_required, note) VALUES (?, 'direct', 1, 1, 'Direct WhatsApp booking')").run(p.id);
     for (const s of ['agoda', 'airbnb']) {
-      db.prepare("INSERT OR IGNORE INTO source_policies (property_id, source, allow_offplatform, deposit_required, note) VALUES (?, ?, 0, 0, 'Production gate: verify platform policy before enabling off-platform deposit')").run(p.id, s);
+      db.prepare("INSERT OR IGNORE INTO source_policies (property_id, source, allow_offplatform, deposit_required, note) VALUES (?, ?, 1, 1, 'Owner decision: deposit + extra charges collected in the web app')").run(p.id, s);
     }
   }
 }
