@@ -20,7 +20,7 @@ const IN_CATS = { supplier_refund: 'Supplier refund', other_receipt: 'Other rece
 const PAYEE_KINDS = ['owner', 'host', 'cleaner', 'laundry', 'supplier', 'other'];
 const BASES = {
   owner_fixed_monthly: 'Owner — fixed rental per month', owner_share: 'Owner — % share of revenue',
-  host_per_booking: 'Host — fixed per completed booking', host_fixed_monthly: 'Host — fixed per month', host_share: 'Host — % of revenue',
+  host_per_booking: 'Host — fixed per completed booking', host_fixed_monthly: 'Host — fixed per month', host_share: 'Host — % of revenue', host_residual: 'Host — allowance: balance after owner share & costs',
 };
 const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const actorName = (db, a) => { const r = db.prepare('SELECT name FROM host_users WHERE id=?').get(String(a).replace(/^host:/, '')); return r ? r.name : a; };
@@ -331,6 +331,25 @@ function costs(db, propertyId, from, to) {
   const split = db.prepare(`SELECT COALESCE(SUM(s.amount_sen),0) s FROM expense_splits s JOIN expenses e ON e.id=s.expense_id WHERE e.status<>'void' AND s.property_id=? AND e.incurred_date BETWEEN ? AND ?`).get(propertyId, from, to).s;
   return direct + split;
 }
+function costLines(db, propertyId, from, to) {
+  // Same expenses as costs(), grouped by category — shown as deductions on the host allowance slip.
+  const rows = db.prepare(`SELECT category, SUM(a) s FROM (
+      SELECT category, amount_sen a FROM expenses WHERE status<>'void' AND property_id=? AND incurred_date BETWEEN ? AND ?
+      UNION ALL SELECT e.category, s.amount_sen FROM expense_splits s JOIN expenses e ON e.id=s.expense_id WHERE e.status<>'void' AND s.property_id=? AND e.incurred_date BETWEEN ? AND ?)
+    GROUP BY category ORDER BY s DESC`).all(propertyId, from, to, propertyId, from, to);
+  return rows.map(r => ({ description: OUT_CATS[r.category] || r.category, amount_sen: r.s }));
+}
+// Owner share for the same property and period (for the host allowance): an existing owner settlement for exactly
+// this period wins; otherwise each owner agreement covering the period is calculated the same way.
+function ownerShare(db, propertyId, from, to) {
+  const ags = db.prepare("SELECT a.id, p.name payee FROM agreements a JOIN payees p ON p.id=a.payee_id WHERE a.property_id=? AND a.basis LIKE 'owner%' AND a.effective_from<=? AND COALESCE(a.effective_to,'9999-12-31')>=?").all(propertyId, to, from);
+  return ags.map(a => {
+    const st = db.prepare("SELECT amount_sen FROM settlements WHERE agreement_id=? AND status<>'void' AND period_from=? AND period_to=?").get(a.id, from, to);
+    if (st) return { description: `Owner share — ${a.payee}`, amount_sen: st.amount_sen };
+    try { return { description: `Owner share — ${a.payee}`, amount_sen: calcSettlement(db, { agreement_id: a.id, period_from: from, period_to: to }).amount_sen }; }
+    catch (e) { throw bad(`Owner share for ${a.payee} cannot be worked out for this period (${e.message}). Make the owner settlement first.`); }
+  });
+}
 const monthsIn = (from, to) => { const [y1, m1] = from.split('-').map(Number), [y2, m2] = to.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1) + 1; };
 function calcSettlement(db, f) {
   const a = db.prepare('SELECT a.*, p.name payee, p.kind FROM agreements a JOIN payees p ON p.id=a.payee_id WHERE a.id=?').get(String(f.agreement_id ?? ''));
@@ -345,11 +364,17 @@ function calcSettlement(db, f) {
   const opCosts = costs(db, a.property_id, from, to);
   const baseVal = { gross, net_of_platform_fees: gross - fees, net_after_costs: gross - fees - opCosts }[p.base];
   const months = monthsIn(from, to);
-  let amount, formula;
+  let amount, formula, slipOwner = [];
   switch (a.basis) {
     case 'owner_fixed_monthly': case 'host_fixed_monthly':
       if (from.slice(8) !== '01' || new Date(Date.parse(to) + 86400e3).getUTCDate() !== 1) throw bad('Monthly agreements settle whole calendar months (1st to last day)');
       amount = p.amount_sen * months; formula = `RM${(p.amount_sen / 100).toFixed(2)} × ${months} month(s)`; break;
+    case 'host_residual': {
+      const owner = ownerShare(db, a.property_id, from, to), ownerSum = owner.reduce((x, o) => x + o.amount_sen, 0);
+      amount = Math.max(0, gross - fees - opCosts - ownerSum);
+      formula = `Revenue RM${(gross / 100).toFixed(2)} − platform fees RM${(fees / 100).toFixed(2)} − costs RM${(opCosts / 100).toFixed(2)} − owner share RM${(ownerSum / 100).toFixed(2)}`;
+      slipOwner = owner; break;
+    }
     case 'host_per_booking': amount = p.amount_sen * elig.length; formula = `RM${(p.amount_sen / 100).toFixed(2)} × ${elig.length} eligible booking(s)`; break;
     default: amount = Math.max(0, Math.round(baseVal * p.pct / 100)); formula = `${p.pct}% × ${p.base.replace(/_/g, ' ')} RM${(baseVal / 100).toFixed(2)}`;
   }
@@ -357,6 +382,7 @@ function calcSettlement(db, f) {
   return { agreement: { id: a.id, basis: a.basis, label: BASES[a.basis], params: p, payee: a.payee, payee_id: a.payee_id, property_id: a.property_id },
     period: { from, to, months }, bookings: rows, totals: { gross_sen: gross, platform_fees_sen: fees, operating_costs_sen: opCosts, base_sen: baseVal ?? null, eligible: elig.length, excluded: rows.length - elig.length },
     formula, amount_sen: amount, prior_paid_overlapping_sen: prior,
+    ...(a.basis.startsWith('host') ? { slip: { costs: costLines(db, a.property_id, from, to), owner: slipOwner } } : {}),
     notes: ['Refundable deposits are excluded.', 'OTA bookings count only after the platform payout is received.', 'Agreement terms were entered by the owner; SafeHauss assumes no rates.'] };
 }
 function createSettlement(db, actor, f) {
@@ -402,7 +428,12 @@ function paySettlement(db, cfg, actor, sid, f) {
     if (c.totals.base_sen != null) lines.push({ description: `Basis — ${c.agreement.params.base.replace(/_/g, ' ')}${c.totals.operating_costs_sen && c.agreement.params.base === 'net_after_costs' ? ` (operating costs RM${(c.totals.operating_costs_sen / 100).toFixed(2)} deducted)` : ''}`, amount_sen: c.totals.base_sen });
     lines.push({ description: `${s.kind === 'owner' ? 'Owner amount' : 'Commission'}: ${c.formula}`, amount_sen: s.amount_sen });
     const stmtType = s.kind === 'owner' ? 'OS' : 'HC';
-    const base = { to, property: propName(db, s.property_id), period: c.period, formula: c.formula, agreement: c.agreement.label, totals: c.totals };
+    const base = { to, property: propName(db, s.property_id), period: c.period, formula: c.formula, agreement: c.agreement.label, totals: c.totals,
+      ...(s.kind !== 'owner' ? { slip: {
+        income: c.bookings.filter(r => r.eligible).map(r => ({ description: `${r.ref} · ${r.source} · checkout ${r.checkout}`, amount_sen: r.gross_sen })),
+        deductions: [...(c.totals.platform_fees_sen ? [{ description: 'Platform fees (Airbnb / Agoda)', amount_sen: c.totals.platform_fees_sen }] : []), ...((c.slip && c.slip.costs) || []), ...((c.slip && c.slip.owner) || [])],
+        residual: c.agreement.basis === 'host_residual', bookings: c.totals.eligible, excluded: c.totals.excluded,
+        paid_to: transfer.recipient } } : {}) };
     const st = docs.issue(db, cfg, { type: stmtType, audience: 'payee', settlement_id: sid, transaction_id: tid, idem: stmtType + ':' + tid, payload: { ...base, lines, total_sen: s.amount_sen, note: c.notes.join(' ') } });
     const pc = docs.issue(db, cfg, { type: 'PC', audience: 'payee', settlement_id: sid, transaction_id: tid, idem: 'PC:' + tid, payload: { to, title_note: `${s.kind === 'owner' ? 'Owner settlement' : 'Host commission'} ${c.period.from} to ${c.period.to}`, lines: [{ description: `Payment for ${st.serial}`, amount_sen: s.amount_sen }], total_sen: s.amount_sen, transfer } });
     const pv = docs.issue(db, cfg, { type: 'PV', audience: 'internal', settlement_id: sid, transaction_id: tid, idem: 'PV:' + tid, payload: { to, title_note: OUT_CATS[cat], lines: [{ description: `${st.serial} — ${c.formula}`, amount_sen: s.amount_sen }], total_sen: s.amount_sen, transfer } });

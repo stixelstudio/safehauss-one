@@ -32,7 +32,7 @@ function docRegister(db, q) {
     const amount = p.total_sen ?? (p.payment && p.payment.transaction_amount_sen) ?? lines.reduce((s, l) => s + (l.amount_sen || 0), 0);
     const party = (p.guest && p.guest.name) || (p.to && p.to.name) || '';
     const about = p.title_note || (lines[0] && lines[0].description) || '';
-    const row = { serial: r.serial, doc_type: r.doc_type, title: PDF.TITLES[r.doc_type] || r.doc_type, audience: r.audience, status: r.status, staging: !!r.staging, created_at: r.created_at,
+    const row = { serial: r.serial, doc_type: r.doc_type, title: r.doc_type === 'HC' && p.slip ? 'Host Allowance Slip' : (PDF.TITLES[r.doc_type] || r.doc_type), audience: r.audience, status: r.status, staging: !!r.staging, created_at: r.created_at,
       amount_sen: amount, party, about: String(about).slice(0, 90), booking_ref: r.booking_ref || p.booking_ref || null, filed: filed.has(r.id) };
     if (text && ![row.serial, row.party, row.about, row.booking_ref || '', row.title].some(x => String(x).toLowerCase().includes(text))) continue;
     out.push(row); if (out.length >= 300) break;

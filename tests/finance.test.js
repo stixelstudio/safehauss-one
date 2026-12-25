@@ -165,6 +165,22 @@ test('F03 owner and host paid separately with their own formula → OS / HC + PC
   fs.writeFileSync(path.join(SAMPLES, 'sample-HC-staging.pdf'), (await pdfOk(hc)).buf);
   fs.writeFileSync(path.join(SAMPLES, 'sample-PC-staging.pdf'), (await pdfOk(po.json.documents.find(d => d.doc_type === 'PC').serial)).buf);
   assert.ok(!osPdf.text.includes('8001234567'), 'no full account in payee document');
+  // host allowance: what is left after platform fees, property costs and the owner's share → Host Allowance Slip
+  const alw = (await host('POST', '/api/host/finance/payees', { kind: 'host', name: 'Demo Allowance Host', account: '7001112223' })).json.id;
+  const ar = (await host('POST', '/api/host/finance/agreements', { payee_id: alw, property_id: 'kajang2', basis: 'host_residual', effective_from: '2026-01-01' }));
+  assert.equal(ar.status, 200, ar.text);
+  const pr = (await host('POST', '/api/host/finance/settlements/preview', { agreement_id: ar.json.id, period_from: from, period_to: to })).json;
+  assert.equal(pr.amount_sen, Math.max(0, pr.totals.gross_sen - pr.totals.platform_fees_sen - pr.totals.operating_costs_sen - so.amount_sen), 'allowance = income − fees − costs − owner share');
+  assert.ok(pr.slip.owner.some(o => o.amount_sen === so.amount_sen && /Demo Owner Sdn/.test(o.description)));
+  const sa = (await host('POST', '/api/host/finance/settlements', { agreement_id: ar.json.id, period_from: from, period_to: to })).json;
+  await host('POST', `/api/host/finance/settlements/${sa.id}/approve`, {});
+  const pa = await host('POST', `/api/host/finance/settlements/${sa.id}/pay`, { bank_ref: 'ALW-1', paid_date: myt(-25) });
+  assert.equal(pa.status, 200, pa.text);
+  const slipDoc = pa.json.documents.find(d => d.doc_type === 'HC').serial;
+  const slipP = JSON.parse(app.db.prepare('SELECT payload_json j FROM documents WHERE serial=?').get(slipDoc).j);
+  assert.ok(slipP.slip.residual && slipP.slip.income.length && slipP.slip.deductions.some(d => /Owner share/.test(d.description)));
+  assert.equal((await host('GET', '/api/host/finance/documents?q=' + slipDoc)).json.documents[0].title, 'Host Allowance Slip');
+  fs.writeFileSync(path.join(SAMPLES, 'sample-HC-allowance-staging.pdf'), (await pdfOk(slipDoc)).buf);
   const rv = await host('GET', `/api/host/finance/payees/${owner}/reveal`);
   assert.equal(rv.json.account, '8001234567');
   assert.ok(app.db.prepare("SELECT 1 FROM audit_log WHERE action='payee.reveal'").get(), 'reveal audited');

@@ -597,10 +597,12 @@ async function agreementForm() {
     <label class="f hidden" id="basef">Percentage of<select name="base"><option value="gross">Gross accommodation</option><option value="net_of_platform_fees">Net of platform fees</option><option value="net_after_costs">Net after operating costs</option></select></label>
     <div class="grid2"><label class="f">Effective from<input type="date" name="effective_from" required></label><label class="f">Until (optional)<input type="date" name="effective_to"></label></div>
     <label class="f">Signed agreement (PDF / photo)<input type="file" name="file" accept="image/*,application/pdf"></label>
+    <p class="note info small hidden" id="residh">Host allowance = booking income − platform fees − property costs − owner share for the same period. Add the owner's agreement for this property first. Each payment gives a <b>Host Allowance Slip</b> PDF.</p>
     <p class="small muted">Refundable deposits are never included. OTA bookings count after the payout is received.</p>`, 'Save agreement', async (f) => {
     const x = val(f); return api('POST', '/api/host/finance/agreements', { ...x, file: await fileOf(f, 'file') });
   });
-  const sync = () => { const b = f.querySelector('[name=basis]').value, share = /share/.test(b); f.querySelector('#pctf').classList.toggle('hidden', !share); f.querySelector('#basef').classList.toggle('hidden', !share); f.querySelector('#amtf').classList.toggle('hidden', share); };
+  const sync = () => { const b = f.querySelector('[name=basis]').value, share = /share/.test(b), resid = b === 'host_residual'; f.querySelector('#pctf').classList.toggle('hidden', !share); f.querySelector('#basef').classList.toggle('hidden', !share); f.querySelector('#amtf').classList.toggle('hidden', share || resid);
+    const h = f.querySelector('#residh'); if (h) h.classList.toggle('hidden', !resid); };
   f.querySelector('[name=basis]').onchange = sync; sync();
 }
 async function settlementForm() {
