@@ -10,7 +10,7 @@ const { createEmulator } = require('../gas/emulator');
 const ROOT = path.resolve(__dirname, '..');
 const PORT = Number(process.env.PORT || 8798);
 const emu = createEmulator({ pdfHtmlDir: process.env.PDF_HTML_DIR || null });
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 
 function boot() {
   emu.props.set('PUBLIC_BASE_URL', `http://localhost:${PORT}`); // links point at this local server
