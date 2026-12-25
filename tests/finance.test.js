@@ -300,12 +300,45 @@ test('WALLET owner paid per night (less cleaning) builds up in a wallet; month-e
   let w = (await host('GET', '/api/host/finance/owner-wallets')).json.wallets.find(x => x.agreement_id === ag.json.id);
   assert.equal(w.owed_sen, (2 * 12000 - 2000) + (12000 - 2000), '3 nights × RM120 − RM20 cleaning × 2 stays');
   assert.equal(w.nights, 3); assert.equal(w.stays, 2);
-  const tr = await host('POST', `/api/host/finance/owner-wallets/${ag.json.id}/transfer`, { paid_date: myt(0) }, { 'idempotency-key': 'idem-wallet-1' });
+  assert.equal((await host('POST', `/api/host/finance/owner-wallets/${ag.json.id}/transfer`, { paid_date: myt(0) })).status, 400, 'withdrawal needs the transfer slip');
+  const tr = await host('POST', `/api/host/finance/owner-wallets/${ag.json.id}/transfer`, { paid_date: myt(0), proof: up() }, { 'idempotency-key': 'idem-wallet-1' });
   assert.equal(tr.status, 200, tr.text);
   assert.equal(tr.json.amount_sen, 32000); assert.equal(tr.json.status, 'paid');
   assert.deepEqual(tr.json.documents.map(x => x.doc_type).sort(), ['OS', 'PC', 'PV']);
   w = (await host('GET', '/api/host/finance/owner-wallets')).json.wallets.find(x => x.agreement_id === ag.json.id);
   assert.equal(w.owed_sen, 0, 'wallet empty after the transfer'); assert.equal(w.paid_total_sen, 32000); assert.equal(w.history.length, 1);
-  assert.equal((await host('POST', `/api/host/finance/owner-wallets/${ag.json.id}/transfer`, {})).status, 400, 'nothing left to settle');
+  assert.equal((await host('POST', `/api/host/finance/owner-wallets/${ag.json.id}/transfer`, { proof: up() })).status, 400, 'nothing left to settle');
   fs.writeFileSync(path.join(SAMPLES, 'sample-OS-per-night-staging.pdf'), (await pdfOk(tr.json.documents.find(x => x.doc_type === 'OS').serial)).buf);
+});
+
+test('WALLET-UNIT Sutera Bay owner rate per unit (Room 1 RM100, Room 2 RM200, Entire RM280) and host RM60 per checked-out stay', async () => {
+  const ow = (await host('POST', '/api/host/finance/payees', { kind: 'owner', name: 'Demo KK Owner 2' })).json.id;
+  const hp = (await host('POST', '/api/host/finance/payees', { kind: 'host', name: 'Demo KK Host' })).json.id;
+  const from = myt(-120);
+  const ag = await host('POST', '/api/host/finance/agreements', { payee_id: ow, property_id: 'suterabay', basis: 'owner_per_night', amount: '100', unit_rates: { 'kk-room1': '100', 'kk-room2': '200', 'kk-entire': '280' }, effective_from: from });
+  assert.equal(ag.status, 200, ag.text);
+  const ha = await host('POST', '/api/host/finance/agreements', { payee_id: hp, property_id: 'suterabay', basis: 'host_per_booking', amount: '60', effective_from: from });
+  assert.equal(ha.status, 200, ha.text);
+  const mk = async (ci, co, unit) => { n++; const r = await host('POST', '/api/host/bookings', { unit_id: unit, checkin_date: myt(ci), checkout_date: myt(co), pax: 2, guest_name: 'Demo U' + n, guest_phone: '01600000' + String(n).padStart(2, '0'), source: 'airbnb', platform_amount: '400' }); assert.equal(r.status, 200, r.text); };
+  await mk(-100, -99, 'kk-room1'); await mk(-100, -98, 'kk-room2'); await mk(-90, -89, 'kk-entire');
+  const pv = await host('POST', '/api/host/finance/settlements/preview', { agreement_id: ag.json.id, period_from: myt(-110), period_to: myt(-80) });
+  assert.equal(pv.status, 200, pv.text); assert.equal(pv.json.amount_sen, 10000 + 2 * 20000 + 28000, 'per-unit nightly rates');
+  const hv = await host('POST', '/api/host/finance/settlements/preview', { agreement_id: ha.json.id, period_from: myt(-110), period_to: myt(-80) });
+  assert.equal(hv.status, 200, hv.text); assert.equal(hv.json.amount_sen, 3 * 6000, 'host RM60 × 3 stays, no platform payout needed');
+});
+
+test('BILLS monthly bills: seeded Kajang/Sutera Bay templates show as due; add once per month; varying bill asks for the amount', async () => {
+  let b = (await host('GET', '/api/host/finance/recurring')).json.bills;
+  const kj = b.find(x => x.id === 'rcc_kj_maint'), el = b.find(x => x.id === 'rcc_kk_elec');
+  assert.equal(kj.amount_sen, 16500); assert.ok(kj.due.length >= 1); assert.equal(el.varies, true);
+  const m = kj.due[0];
+  const r = await host('POST', '/api/host/finance/recurring/rcc_kj_maint/post', { month: m });
+  assert.equal(r.status, 200, r.text); assert.equal(r.json.amount_sen, 16500); assert.equal(r.json.status, 'payable');
+  assert.equal((await host('POST', '/api/host/finance/recurring/rcc_kj_maint/post', { month: m })).status, 409, 'once per month');
+  assert.equal((await host('POST', '/api/host/finance/recurring/rcc_kk_elec/post', { month: m })).status, 400, 'electricity needs the amount');
+  assert.equal((await host('POST', '/api/host/finance/recurring/rcc_kk_elec/post', { month: m, amount: '215.40' })).json.amount_sen, 21540);
+  b = (await host('GET', '/api/host/finance/recurring')).json.bills;
+  assert.ok(!b.find(x => x.id === 'rcc_kj_maint').due.includes(m));
+  const add = await host('POST', '/api/host/finance/recurring', { property_id: 'kajang2', category: 'utilities', description: 'Kajang 2 internet', amount: '99' });
+  assert.equal(add.status, 200, add.text);
 });

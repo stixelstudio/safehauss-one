@@ -95,6 +95,15 @@ const MIGRATIONS = [
        CREATE INDEX IF NOT EXISTS time_requests_booking ON time_requests(booking_id);`],
   // Owner decision 25 Dec 2026: Agoda/Airbnb guests pay the deposit and extra charges in the web app; the room price stays on the platform.
   [8, `UPDATE source_policies SET allow_offplatform=1, deposit_required=1, policy_verified_at='2026-12-25', note='Owner decision: deposit + extra charges collected in the web app' WHERE source IN ('agoda','airbnb');`],
+  [9, `CREATE TABLE IF NOT EXISTS recurring_costs (id TEXT PRIMARY KEY, property_id TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, amount_sen INTEGER, start_month TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL);
+       ALTER TABLE expenses ADD COLUMN recurring_key TEXT;
+       CREATE UNIQUE INDEX IF NOT EXISTS exp_recurring ON expenses(recurring_key) WHERE recurring_key IS NOT NULL;
+       -- Monthly bills given by the owner (25 Dec 2026). SafeHauss pays them. Start month can be changed in Finance › Money out.
+       INSERT OR IGNORE INTO recurring_costs (id, property_id, category, description, amount_sen, start_month, active, created_at) VALUES
+         ('rcc_kj_maint', 'kajang2', 'building_fees', 'Kajang 2 maintenance fee', 16500, '2026-12', 1, '2026-12-25 00:00:00'),
+         ('rcc_kj_iwk', 'kajang2', 'building_fees', 'Kajang 2 Indah Water (sewerage)', 1600, '2026-12', 1, '2026-12-25 00:00:00'),
+         ('rcc_kk_jmb', 'suterabay', 'building_fees', 'Sutera Bay maintenance fee (JMB)', 67300, '2026-12', 1, '2026-12-25 00:00:00'),
+         ('rcc_kk_elec', 'suterabay', 'utilities', 'Sutera Bay electricity', NULL, '2026-12', 1, '2026-12-25 00:00:00');`],
 ];
 function migrate(db) {
   const cur = Number(db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v);
