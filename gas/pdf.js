@@ -18,7 +18,7 @@ function html(doc, issuer) {
   table{border-collapse:separate;border-spacing:0;width:100%}td,th{vertical-align:top}
   .hd td{vertical-align:top}.badge{width:46px;height:46px;border-radius:10px;background:${C.cream};border:1px solid ${C.creamLine};text-align:center}
   .badge img{width:40px;height:40px;margin-top:3px}
-  .iss{padding-left:12px}.iss b{font-size:12pt;color:${C.ink}}.iss div{color:${C.ink3};font-size:8.5pt}
+  .iss{padding-left:12px}.iss b{font-size:12pt;color:${C.ink}}.iss div{color:${C.ink3};font-size:8pt}
   .tt{text-align:right}.tt h1{margin:0;font-size:19pt;letter-spacing:.3px;color:${C.ink}}.tt .dt{color:${C.accent};font-weight:bold;font-size:9.5pt}.tt .sr{color:${C.ink3};font-size:9pt}
   .rule{border-top:2px solid ${C.rule};margin:12px 0 14px}
   .banner{border-radius:10px;padding:8px 12px;text-align:center;font-weight:bold;font-size:8.5pt;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:12px}

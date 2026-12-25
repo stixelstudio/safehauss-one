@@ -138,7 +138,7 @@ Object.assign(TX.en, {
   amount_now: 'Amount to pay', upload: 'Upload your receipt', file_tip: 'Tap to choose a screenshot or PDF', file_need: 'Please choose your receipt file first.',
   swipe: 'Swipe the photos → tap one to enlarge', step_n: 'Step', stepof: 'Step {n} of {m}', vid_step: 'Watch this step on video', vid_full: 'Not sure? Watch the full video',
   vid_top: 'Full video first:', vid_top_d: 'watch it once, then follow the photo steps below.', overview: 'Overview',
-  rules_key: 'Most important', rules_all: 'Also please',
+  charges_h: 'Damage & penalty charges', rules_key: 'Most important', rules_all: 'Also please',
   must_title: 'Must do before you leave', must_sub: 'These are checked at every inspection. Missing ones may be deducted from your deposit.',
   refuse_title: 'Where to throw rubbish (Refuse Room)', refuse_vid: 'Watch: way to the Refuse Room', full_list: 'Full checkout list',
 });
@@ -176,7 +176,7 @@ Object.assign(TX.ms, {
   amount_now: 'Jumlah perlu dibayar', upload: 'Muat naik resit anda', file_tip: 'Tekan untuk pilih tangkapan skrin atau PDF', file_need: 'Sila pilih fail resit dahulu.',
   swipe: 'Leret gambar → tekan untuk besarkan', step_n: 'Langkah', stepof: 'Langkah {n} daripada {m}', vid_step: 'Tonton langkah ini dalam video', vid_full: 'Kurang faham? Tonton video penuh',
   vid_top: 'Tonton video penuh dulu:', vid_top_d: 'sekali sahaja, kemudian ikut langkah bergambar di bawah.', overview: 'Ringkasan',
-  rules_key: 'Paling penting', rules_all: 'Juga sila',
+  charges_h: 'Caj kerosakan & penalti', rules_key: 'Paling penting', rules_all: 'Juga sila',
   must_title: 'Wajib buat sebelum keluar', must_sub: 'Semua ini diperiksa setiap kali. Yang tertinggal boleh dipotong daripada deposit.',
   refuse_title: 'Tempat buang sampah (Bilik Sampah)', refuse_vid: 'Tonton: jalan ke Bilik Sampah', full_list: 'Senarai checkout penuh',
 });
@@ -613,7 +613,8 @@ function rulesHtml() {
   const li = (r) => `<li class="${RULE_KEY.has(r.ic) ? 'key' : ''}"><span class="re" aria-hidden="true">${RULE_E[r.ic] || '•'}</span><span>${esc(L(r))}</span></li>`;
   const key = rules.filter(r => RULE_KEY.has(r.ic)), rest = rules.filter(r => !RULE_KEY.has(r.ic));
   return `<div class="stack">${key.length ? `<h3 class="rh">⭐ ${esc(t.rules_key)}</h3><ul class="rules2">${key.map(li).join('')}</ul>` : ''}
-    ${rest.length ? `<h3 class="rh">${esc(t.rules_all)}</h3><ul class="rules2">${rest.map(li).join('')}</ul>` : ''}</div>`;
+    ${rest.length ? `<h3 class="rh">${esc(t.rules_all)}</h3><ul class="rules2">${rest.map(li).join('')}</ul>` : ''}
+    ${(V.content.charges || []).length ? `<h3 class="rh">⚠️ ${esc(t.charges_h)}</h3><div class="chg">${V.content.charges.map(c => `<div><span aria-hidden="true">${c.e}</span><span>${esc(L(c))}</span><b>${esc(L(c.v))}</b></div>`).join('')}</div>${V.content.chargesNote ? `<p class="small muted">${esc(L(V.content.chargesNote))}</p>` : ''}` : ''}</div>`;
 }
 function outHtml() {
   const c = V.content, t = T(), co = V.checkout, b = V.booking;

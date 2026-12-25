@@ -288,3 +288,24 @@ test('DOCS host document register lists RV and PV with amount, party and filters
   assert.equal((await call('GET', '/api/host/finance/documents')).status, 401);
 });
 
+
+test('WALLET owner paid per night (less cleaning) builds up in a wallet; month-end transfer recorded in one step, no owner account needed', async () => {
+  const ow = (await host('POST', '/api/host/finance/payees', { kind: 'owner', name: 'Demo KK Owner' })).json.id;
+  assert.ok(ow, 'owner payee without a bank account');
+  const ag = await host('POST', '/api/host/finance/agreements', { payee_id: ow, property_id: 'suterabay', basis: 'owner_per_night', amount: '120', cleaning: '20', effective_from: myt(-200) });
+  assert.equal(ag.status, 200, ag.text);
+  // two finished stays at Sutera Bay: 2 nights + 1 night; one future stay that must not count yet
+  const mk = async (ci, co, unit) => { n++; const r = await host('POST', '/api/host/bookings', { unit_id: unit, checkin_date: myt(ci), checkout_date: myt(co), pax: 2, guest_name: 'Demo W' + n, guest_phone: '01500000' + String(n).padStart(2, '0'), source: 'agoda', platform_amount: '300' }); assert.equal(r.status, 200, r.text); return r.json; };
+  await mk(-150, -148, 'kk-room1'); await mk(-140, -139, 'kk-room2'); await mk(40, 41, 'kk-room1');
+  let w = (await host('GET', '/api/host/finance/owner-wallets')).json.wallets.find(x => x.agreement_id === ag.json.id);
+  assert.equal(w.owed_sen, (2 * 12000 - 2000) + (12000 - 2000), '3 nights × RM120 − RM20 cleaning × 2 stays');
+  assert.equal(w.nights, 3); assert.equal(w.stays, 2);
+  const tr = await host('POST', `/api/host/finance/owner-wallets/${ag.json.id}/transfer`, { paid_date: myt(0) }, { 'idempotency-key': 'idem-wallet-1' });
+  assert.equal(tr.status, 200, tr.text);
+  assert.equal(tr.json.amount_sen, 32000); assert.equal(tr.json.status, 'paid');
+  assert.deepEqual(tr.json.documents.map(x => x.doc_type).sort(), ['OS', 'PC', 'PV']);
+  w = (await host('GET', '/api/host/finance/owner-wallets')).json.wallets.find(x => x.agreement_id === ag.json.id);
+  assert.equal(w.owed_sen, 0, 'wallet empty after the transfer'); assert.equal(w.paid_total_sen, 32000); assert.equal(w.history.length, 1);
+  assert.equal((await host('POST', `/api/host/finance/owner-wallets/${ag.json.id}/transfer`, {})).status, 400, 'nothing left to settle');
+  fs.writeFileSync(path.join(SAMPLES, 'sample-OS-per-night-staging.pdf'), (await pdfOk(tr.json.documents.find(x => x.doc_type === 'OS').serial)).buf);
+});

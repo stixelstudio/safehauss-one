@@ -412,15 +412,21 @@ async function finExpenses() {
     <div class="money-line total"><span>Total in period (excl. void)</span><span class="mono">${rm(tot)}</span></div>${rows || '<div class="empty">No expenses in this period.</div>'}`;
 }
 async function finSettle() {
-  const [p, s] = await Promise.all([cget('/api/host/finance/payees'), cget('/api/host/finance/settlements')]);
+  const [p, s, wl] = await Promise.all([cget('/api/host/finance/payees'), cget('/api/host/finance/settlements'), cget('/api/host/finance/owner-wallets')]);
   S.payees = p.payees; S.agreements = p.agreements;
-  const ags = p.agreements.map(a => `<div class="money-line"><span><b>${esc(a.payee)}</b> · ${esc(propShort(a.property_id))}<br><span class="small muted">${esc(a.label)} · ${a.params.amount_sen ? rm(a.params.amount_sen) : a.params.pct + '% of ' + esc(a.params.base.replace(/_/g, ' '))} · from ${esc(d(a.effective_from))}${a.effective_to ? ' to ' + esc(d(a.effective_to)) : ''}</span></span>${a.file_id ? `<a class="pill" href="#" data-api-href="/api/host/finance/files/${esc(a.file_id)}" target="_blank" rel="noopener">Agreement</a>` : '<span class="pill warn">No signed copy</span>'}</div>`).join('');
+  const wallets = wl.wallets.map(w => `<div class="wallet"><div class="row between"><div><b>${esc(w.payee)}</b><div class="small muted">${esc(w.property)} · ${esc(w.label)}</div></div>
+      <div class="w-amt"><small>Owed since ${esc(d(w.since))}</small><b class="mono">${rm(w.owed_sen)}</b><span class="small muted">${w.note ? esc(w.note) : `${w.stays} stay(s)${w.nights ? ' · ' + w.nights + ' night(s)' : ''}`}</span></div></div>
+    <div class="row between wrap gap"><span class="small muted">Paid so far ${rm(w.paid_total_sen)}${w.history[0] ? ` · last transfer ${esc(d(w.history[0].paid_date))} (${rm(w.history[0].amount_sen)})` : ''}</span>
+      ${canWrite() && w.owed_sen > 0 ? `<button class="btn btn-primary btn-sm" data-wtr="${esc(w.agreement_id)}" data-amt="${w.owed_sen}" data-who="${esc(w.payee)}" data-since="${esc(w.since)}">Record transfer</button>` : ''}</div>
+    ${w.history.length ? `<details class="small"><summary>Transfer history</summary>${w.history.map(h => `<div class="money-line"><span>${esc(d(h.paid_date))} · ${esc(d(h.period_from))} – ${esc(d(h.period_to))}</span><span class="mono">${rm(h.amount_sen)}</span></div>`).join('')}</details>` : ''}</div>`).join('');
+  const walletCard = `<div class="card stack"><h2>Owner wallets</h2><p class="small muted">Each owner's share builds up here after every stay. At month end tap <b>Record transfer</b> once you have paid them — the date and amount are saved with an Owner Settlement, Payment Confirmation and PV. No owner bank number is needed.</p>${wallets || '<div class="empty">Add an owner agreement to start a wallet.</div>'}</div>`;
+  const ags = p.agreements.map(a => `<div class="money-line"><span><b>${esc(a.payee)}</b> · ${esc(propShort(a.property_id))}<br><span class="small muted">${esc(a.label)} · ${a.basis === 'host_residual' ? 'balance after owner & costs' : a.basis === 'owner_per_night' ? rm(a.params.amount_sen) + '/night' + (a.params.cleaning_sen ? ' − ' + rm(a.params.cleaning_sen) + ' cleaning/booking' : '') : a.params.amount_sen ? rm(a.params.amount_sen) : a.params.pct + '% of ' + esc(String(a.params.base || '').replace(/_/g, ' '))} · from ${esc(d(a.effective_from))}${a.effective_to ? ' to ' + esc(d(a.effective_to)) : ''}</span></span>${a.file_id ? `<a class="pill" href="#" data-api-href="/api/host/finance/files/${esc(a.file_id)}" target="_blank" rel="noopener">Agreement</a>` : '<span class="pill warn">No signed copy</span>'}</div>`).join('');
   const st = s.settlements.map(x => `<div class="card stack"><div class="row between"><b>${esc(x.payee)} · ${esc(x.kind === 'owner' ? 'Owner settlement' : 'Host commission')}</b>${pill(SSTAT[x.status])}</div>
     <div class="small muted">${esc(propShort(x.property_id))} · ${esc(d(x.period_from))} – ${esc(d(x.period_to))} · ${esc(x.calc.formula)} · ${x.calc.totals.eligible} booking(s), ${x.calc.totals.excluded} excluded</div>
     <div class="row between"><span class="mono">${rm(x.amount_sen)}</span><span class="row wrap gap">${x.documents.map(dd => docLink(dd.serial)).join('')}
     ${canWrite() && x.status === 'draft' ? `<button class="btn btn-primary btn-sm" data-sapp="${esc(x.id)}">Approve</button>` : ''}${canWrite() && x.status === 'approved' ? `<button class="btn btn-primary btn-sm" data-spay="${esc(x.id)}" data-amt="${x.amount_sen}" data-who="${esc(x.payee)}">Confirm transfer</button>` : ''}
     ${canWrite() && ['draft', 'approved'].includes(x.status) ? `<button class="btn btn-line btn-sm" data-svoid="${esc(x.id)}">Void</button>` : ''}</span></div></div>`).join('');
-  return `<div class="card stack"><div class="row between"><h2>Payees &amp; agreements</h2>${canWrite() ? '<span class="row gap"><button class="btn btn-line btn-sm" data-fa="payee">+ Payee</button><button class="btn btn-line btn-sm" data-fa="agreement">+ Agreement</button></span>' : ''}</div>
+  return walletCard + `<div class="card stack"><div class="row between"><h2>Payees &amp; agreements</h2>${canWrite() ? '<span class="row gap"><button class="btn btn-line btn-sm" data-fa="payee">+ Payee</button><button class="btn btn-line btn-sm" data-fa="agreement">+ Agreement</button></span>' : ''}</div>
     <p class="small muted">Owner and host are separate payees with separate agreements. SafeHauss assumes no rates — enter the signed terms.</p>${ags || '<div class="empty">No agreements yet.</div>'}</div>
     ${canWrite() ? '<button class="btn btn-primary" data-fa="settle">+ New settlement</button>' : ''}${st || '<div class="empty">No settlements yet.</div>'}`;
 }
@@ -486,6 +492,7 @@ function wireFin(v) {
   on('[data-evoid]', b => reasonForm('Void expense', 'Only for a wrong entry that was never paid.', 'Void', (reason) => api('POST', `/api/host/finance/expenses/${b.dataset.evoid}/void`, { reason })));
   on('[data-sapp]', b => busy(b, async () => { try { await api('POST', `/api/host/finance/settlements/${b.dataset.sapp}/approve`); toast('Approved'); financeView(); } catch (e) { toast(e.message, true); } }));
   on('[data-spay]', b => settlePayForm(b.dataset.spay, +b.dataset.amt, b.dataset.who));
+  on('[data-wtr]', b => ownerTransferForm(b.dataset.wtr, +b.dataset.amt, b.dataset.who, b.dataset.since));
   on('[data-svoid]', b => reasonForm('Void settlement', 'The calculation stays in history.', 'Void', (reason) => api('POST', `/api/host/finance/settlements/${b.dataset.svoid}/void`, { reason })));
   on('[data-rev]', b => reasonForm('Reverse bank record', 'Adds an opposite entry, voids its documents and gives the guest/payee a credit note. Use only for a record that is wrong.', 'Reverse record', (reason) => api('POST', `/api/host/finance/transactions/${b.dataset.rev}/reverse`, { reason }, { idem: uid() })));
   const rec = v.querySelector('#rec'); if (rec) rec.onclick = () => busy(rec, async () => {
@@ -593,7 +600,7 @@ async function agreementForm() {
   if (!ps.length) return toast('Add the owner or host as a payee first', true);
   const { f } = formSheet('New agreement', `<label class="f">Payee<select name="payee_id">${ps.map(p => `<option value="${esc(p.id)}" data-k="${p.kind}">${esc(p.name)} (${p.kind})</option>`).join('')}</select></label>${propSelect()}
     <label class="f">Basis<select name="basis">${Object.entries(F.meta.bases).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
-    <div class="grid2"><label class="f" id="amtf">Amount (RM)<input name="amount" inputmode="decimal"></label><label class="f hidden" id="pctf">Percentage<input name="pct" inputmode="decimal"></label></div>
+    <div class="grid2"><label class="f" id="amtf">Amount (RM)<input name="amount" inputmode="decimal"></label><label class="f hidden" id="pctf">Percentage<input name="pct" inputmode="decimal"></label><label class="f hidden" id="clnf">Cleaning taken from owner per booking (RM)<input name="cleaning" inputmode="decimal" placeholder="0"></label></div>
     <label class="f hidden" id="basef">Percentage of<select name="base"><option value="gross">Gross accommodation</option><option value="net_of_platform_fees">Net of platform fees</option><option value="net_after_costs">Net after operating costs</option></select></label>
     <div class="grid2"><label class="f">Effective from<input type="date" name="effective_from" required></label><label class="f">Until (optional)<input type="date" name="effective_to"></label></div>
     <label class="f">Signed agreement (PDF / photo)<input type="file" name="file" accept="image/*,application/pdf"></label>
@@ -602,7 +609,8 @@ async function agreementForm() {
     const x = val(f); return api('POST', '/api/host/finance/agreements', { ...x, file: await fileOf(f, 'file') });
   });
   const sync = () => { const b = f.querySelector('[name=basis]').value, share = /share/.test(b), resid = b === 'host_residual'; f.querySelector('#pctf').classList.toggle('hidden', !share); f.querySelector('#basef').classList.toggle('hidden', !share); f.querySelector('#amtf').classList.toggle('hidden', share || resid);
-    const h = f.querySelector('#residh'); if (h) h.classList.toggle('hidden', !resid); };
+    const h = f.querySelector('#residh'); if (h) h.classList.toggle('hidden', !resid); f.querySelector('#clnf').classList.toggle('hidden', b !== 'owner_per_night');
+    f.querySelector('#amtf').firstChild.textContent = b === 'owner_per_night' ? 'Owner gets per night (RM)' : 'Amount (RM)'; };
   f.querySelector('[name=basis]').onchange = sync; sync();
 }
 async function settlementForm() {
@@ -626,6 +634,16 @@ function settlePayForm(id, amt, who) {
     <p class="small muted">Do the transfer in your bank app first. This creates the statement, payment confirmation and one payment voucher.</p>`, 'Confirm transferred',
     async (f) => { const x = val(f); return api('POST', `/api/host/finance/settlements/${id}/pay`, { ...x, proof: await fileOf(f, 'proof') }, { idem: uid() }); },
     (r) => toast('Paid · ' + r.documents.map(x => x.serial).join(', ')));
+}
+function ownerTransferForm(aid, amt, who, since) {
+  formSheet('Record transfer to owner', `<div class="money-line total"><span>${esc(who)}</span><span class="mono">${rm(amt)}</span></div>
+    <p class="small muted">Owed since ${esc(d(since))}. Pick the last day this transfer covers (usually the last day of the month) — the amount is worked out for that date.</p>
+    <label class="f">Covers stays up to<input type="date" name="period_to" value="${SH.todayMyt()}"></label>
+    <label class="f">Transferred on<input type="date" name="paid_date" value="${SH.todayMyt()}"></label>
+    <label class="f">Bank reference (optional)<input name="bank_ref" placeholder="From your bank app"></label>
+    <label class="f">Transfer slip (optional)<input type="file" name="proof" accept="image/*,application/pdf"></label>`, 'Save transfer',
+    async (f) => { const x = val(f); return api('POST', `/api/host/finance/owner-wallets/${aid}/transfer`, { ...x, proof: await fileOf(f, 'proof') }, { idem: uid() }); },
+    (r) => toast(`Saved ${rm(r.amount_sen)} · ` + r.documents.map(x => x.serial).join(', ')));
 }
 
 // ---------- Operations (P06) ----------
@@ -990,7 +1008,7 @@ async function bookingDetail(id) {
   sh.el.querySelectorAll('[data-acc]').forEach(x => x.onclick = () => {
     const rel = x.dataset.acc === 'release';
     let reason = 'Released by host';
-    if (rel) { if (!confirm('Release the access codes?\n\nThe guest sees the mailbox PIN and codes from 5:00 AM on check-in day — even if the arrival form is not filled. (Anything still owed must be paid first.)')) return; }
+    if (rel) { if (!confirm((b.property_id === 'kajang2' ? 'Release the access codes?\n\nThe guest sees the codes from 5:00 AM on check-in day, once the RM100 deposit is paid and the arrival form (car plate) is filled.' : 'Release the access codes?\n\nThe guest sees the mailbox PIN and codes from 5:00 AM on check-in day, once the RM100 deposit is paid — the arrival form is not needed.'))) return; }
     else { reason = prompt('Hide access codes from the guest — reason:'); if (!reason) return; }
     busy(x, async () => { try { await api('POST', `/api/host/bookings/${b.id}/access/${x.dataset.acc}`, { reason }); toast(rel ? 'Codes released' : 'Codes hidden'); sh.close(); bookingDetail(b.id); } catch (e) { toast(e.message, true); } });
   });
@@ -1051,7 +1069,7 @@ function arrivalSection(b) {
   const active = b.status.booking === 'confirmed';
   const accHtml = `<div class="money-line"><span>Access codes</span><span class="pill ${acc.status === 'released' ? 'ok' : acc.status === 'pending' ? 'warn' : ''}">${ACC[acc.status]}</span></div>
     ${acc.reasons.length && acc.status !== 'revoked' && acc.status !== 'expired' ? `<p class="small muted">Waiting for: ${acc.reasons.map(r => WHY[r] || r).join(', ')}${acc.release_at ? ' · releases ' + esc(new Date(acc.release_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}</p>` : ''}
-    ${active && acc.status !== 'released' && acc.status !== 'expired' ? (acc.host_released ? '<p class="small"><span class="pill ok">Released by you</span> Codes show from 5:00 AM on check-in day.</p>' : '<button class="btn btn-primary btn-sm" data-acc="release">Release codes for check-in day</button><p class="small muted">Shows the codes from 5:00 AM on check-in day, without waiting for the arrival form.</p>') : ''}
+    ${active && acc.status !== 'released' && acc.status !== 'expired' ? (acc.host_released ? '<p class="small"><span class="pill ok">Released by you</span> Codes show from 5:00 AM on check-in day.</p>' : '<button class="btn btn-primary btn-sm" data-acc="release">Release codes for check-in day</button><p class="small muted">Shows the codes from 5:00 AM on check-in day. Deposit must be paid' + (b.property_id === 'kajang2' ? ' and the car plate given' : '') + '.</p>') : ''}
     ${active && acc.status === 'released' ? '<button class="btn btn-line btn-sm" data-acc="revoke">Hide codes…</button>' : ''}`;
   return `<div class="card stack"><h3>Arrival &amp; access</h3>${arr}${vq}${accHtml}</div>`;
 }

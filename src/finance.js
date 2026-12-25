@@ -19,7 +19,7 @@ const EXPENSE_CATS = Object.keys(OUT_CATS).filter(k => !['owner_payment', 'host_
 const IN_CATS = { supplier_refund: 'Supplier refund', other_receipt: 'Other receipt' };
 const PAYEE_KINDS = ['owner', 'host', 'cleaner', 'laundry', 'supplier', 'other'];
 const BASES = {
-  owner_fixed_monthly: 'Owner — fixed rental per month', owner_share: 'Owner — % share of revenue',
+  owner_per_night: 'Owner — RM per night stayed (less cleaning per booking)', owner_fixed_monthly: 'Owner — fixed rental per month', owner_share: 'Owner — % share of revenue',
   host_per_booking: 'Host — fixed per completed booking', host_fixed_monthly: 'Host — fixed per month', host_share: 'Host — % of revenue', host_residual: 'Host — allowance: balance after owner share & costs',
 };
 const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
@@ -82,7 +82,8 @@ function saveAgreement(db, cfg, actor, f) {
   if (f.basis.startsWith('owner') && payee.kind !== 'owner') throw bad('Owner agreements are for owner payees');
   if (f.basis.startsWith('host') && payee.kind !== 'host') throw bad('Host agreements are for host payees');
   const params = {};
-  if (/fixed|per_booking/.test(f.basis)) { params.amount_sen = toSen(f.amount); if (params.amount_sen <= 0) throw bad('Amount is required'); }
+  if (/fixed|per_booking|per_night/.test(f.basis)) { params.amount_sen = toSen(f.amount); if (params.amount_sen <= 0) throw bad('Amount is required'); }
+  if (f.basis === 'owner_per_night') { params.cleaning_sen = f.cleaning ? toSen(f.cleaning) : 0; if (params.cleaning_sen < 0 || params.cleaning_sen >= params.amount_sen) throw bad('Cleaning must be less than the nightly amount'); }
   if (/share/.test(f.basis)) {
     params.pct = Number(f.pct); if (!(params.pct > 0 && params.pct <= 100)) throw bad('Percentage must be between 0 and 100');
     params.base = ['gross', 'net_of_platform_fees', 'net_after_costs'].includes(f.base) ? f.base : null; if (!params.base) throw bad('Choose what the percentage is applied to');
@@ -186,7 +187,7 @@ function resolvePayout(db, actor, pid, f) {
     if (!['partial', 'unmatched'].includes(p.status)) throw new HttpError(409, 'Nothing to resolve', 'state');
     if (!p.received_sen) throw new HttpError(409, 'No bank credit recorded yet', 'state');
     const diff = p.received_sen - p.expected_net_sen;
-    // Record the adjustment on an unlinked line so gross − fee + adj = what the bank actually paid.
+    // Record the adjustment on an unlinked line so gross - fee + adj = what the bank actually paid.
     db.prepare('INSERT INTO ota_payout_lines (id, payout_id, booking_id, gross_sen, fee_sen, adjust_sen, net_sen) VALUES (?,?,?,?,?,?,?)').run(id('pln'), p.id, null, 0, 0, diff, diff);
     db.prepare("UPDATE ota_payouts SET expected_net_sen=?, status='reconciled', resolved_note=?, hold_reason=NULL WHERE id=?").run(p.received_sen, note, p.id);
     audit(db, actor, 'payout.resolve', 'ota_payout', p.id, { expected: p.expected_net_sen }, { received: p.received_sen, diff }, note);
@@ -364,15 +365,27 @@ function calcSettlement(db, f) {
   const opCosts = costs(db, a.property_id, from, to);
   const baseVal = { gross, net_of_platform_fees: gross - fees, net_after_costs: gross - fees - opCosts }[p.base];
   const months = monthsIn(from, to);
-  let amount, formula, slipOwner = [];
+  let amount, formula, slipOwner = [], perNight = null;
   switch (a.basis) {
     case 'owner_fixed_monthly': case 'host_fixed_monthly':
       if (from.slice(8) !== '01' || new Date(Date.parse(to) + 86400e3).getUTCDate() !== 1) throw bad('Monthly agreements settle whole calendar months (1st to last day)');
       amount = p.amount_sen * months; formula = `RM${(p.amount_sen / 100).toFixed(2)} × ${months} month(s)`; break;
+    case 'owner_per_night': {
+      // Every stay that has checked out in the period counts — platform payout not needed (the owner rate is fixed per night).
+      const stays = db.prepare(`SELECT ref, source, checkin_date, checkout_date FROM bookings WHERE property_id=? AND checkout_date BETWEEN ? AND ? AND checkout_date<=? AND status IN ('confirmed','completed') ORDER BY checkout_date`).all(a.property_id, from, to, today());
+      const cl = p.cleaning_sen || 0;
+      perNight = stays.map(b => { const n = Math.round((Date.parse(b.checkout_date) - Date.parse(b.checkin_date)) / 864e5); const amt = Math.max(0, n * p.amount_sen - cl);
+        return { ref: b.ref, source: b.source, checkout: b.checkout_date, nights: n, eligible: true, amount_sen: amt,
+          desc: `${b.ref} · ${b.source} · ${n} night${n > 1 ? 's' : ''} × RM${(p.amount_sen / 100).toFixed(2)}${cl ? ` - cleaning RM${(cl / 100).toFixed(2)}` : ''} · out ${b.checkout_date}` }; });
+      amount = perNight.reduce((x, r) => x + r.amount_sen, 0);
+      const nights = perNight.reduce((x, r) => x + r.nights, 0);
+      formula = `${nights} night(s) × RM${(p.amount_sen / 100).toFixed(2)}${cl ? ` - cleaning RM${(cl / 100).toFixed(2)} × ${perNight.length} booking(s)` : ''}`;
+      break;
+    }
     case 'host_residual': {
       const owner = ownerShare(db, a.property_id, from, to), ownerSum = owner.reduce((x, o) => x + o.amount_sen, 0);
       amount = Math.max(0, gross - fees - opCosts - ownerSum);
-      formula = `Revenue RM${(gross / 100).toFixed(2)} − platform fees RM${(fees / 100).toFixed(2)} − costs RM${(opCosts / 100).toFixed(2)} − owner share RM${(ownerSum / 100).toFixed(2)}`;
+      formula = `Revenue RM${(gross / 100).toFixed(2)} - platform fees RM${(fees / 100).toFixed(2)} - costs RM${(opCosts / 100).toFixed(2)} - owner share RM${(ownerSum / 100).toFixed(2)}`;
       slipOwner = owner; break;
     }
     case 'host_per_booking': amount = p.amount_sen * elig.length; formula = `RM${(p.amount_sen / 100).toFixed(2)} × ${elig.length} eligible booking(s)`; break;
@@ -380,10 +393,44 @@ function calcSettlement(db, f) {
   }
   const prior = db.prepare("SELECT COALESCE(SUM(amount_sen),0) s FROM settlements WHERE agreement_id=? AND status='paid' AND period_from<=? AND period_to>=?").get(a.id, to, from).s;
   return { agreement: { id: a.id, basis: a.basis, label: BASES[a.basis], params: p, payee: a.payee, payee_id: a.payee_id, property_id: a.property_id },
-    period: { from, to, months }, bookings: rows, totals: { gross_sen: gross, platform_fees_sen: fees, operating_costs_sen: opCosts, base_sen: baseVal ?? null, eligible: elig.length, excluded: rows.length - elig.length },
+    period: { from, to, months }, bookings: perNight || rows, totals: { gross_sen: gross, platform_fees_sen: fees, operating_costs_sen: opCosts, base_sen: baseVal ?? null, eligible: perNight ? perNight.length : elig.length, excluded: perNight ? 0 : rows.length - elig.length },
     formula, amount_sen: amount, prior_paid_overlapping_sen: prior,
     ...(a.basis.startsWith('host') ? { slip: { costs: costLines(db, a.property_id, from, to), owner: slipOwner } } : {}),
-    notes: ['Refundable deposits are excluded.', 'OTA bookings count only after the platform payout is received.', 'Agreement terms were entered by the owner; SafeHauss assumes no rates.'] };
+    notes: a.basis === 'owner_per_night' ? ['Counts every stay that has checked out in the period, at the agreed rate per night, less the agreed cleaning amount per booking.', 'Agreement terms were entered by the owner; SafeHauss assumes no rates.']
+      : ['Refundable deposits are excluded.', 'OTA bookings count only after the platform payout is received.', 'Agreement terms were entered by the owner; SafeHauss assumes no rates.'] };
+}
+// ---------------- owner wallets ----------------
+// What each owner has earned since the last recorded transfer (live), plus the transfer history.
+const addDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+function ownerWallets(db) {
+  const ags = db.prepare("SELECT a.*, p.name payee, pr.name property FROM agreements a JOIN payees p ON p.id=a.payee_id JOIN properties pr ON pr.id=a.property_id WHERE a.basis LIKE 'owner%' AND (a.effective_to IS NULL OR a.effective_to>=?) ORDER BY pr.name").all(today());
+  return ags.map(a => {
+    const last = db.prepare("SELECT MAX(period_to) t FROM settlements WHERE agreement_id=? AND status<>'void'").get(a.id).t;
+    const from = last ? addDay(last, 1) : a.effective_from, to = today();
+    let owed = 0, nights = 0, stays = 0, note = null;
+    if (from <= to) {
+      if (a.basis === 'owner_fixed_monthly') {
+        const end = new Date(Date.parse(to.slice(0, 7) + '-01T00:00:00Z') - 864e5).toISOString().slice(0, 10); // last full month
+        if (end >= from && from.slice(8) === '01') { const c = calcSettlement(db, { agreement_id: a.id, period_from: from, period_to: end }); owed = c.amount_sen; note = `Up to ${end} (whole months)`; }
+        else note = 'Fixed rent is counted per whole month';
+      } else { const c = calcSettlement(db, { agreement_id: a.id, period_from: from, period_to: to }); owed = c.amount_sen; stays = c.totals.eligible; nights = (c.bookings || []).reduce((x, r) => x + (r.nights || 0), 0); }
+    }
+    const history = db.prepare("SELECT s.period_from, s.period_to, s.amount_sen, t.txn_date paid_date, t.bank_ref FROM settlements s LEFT JOIN transactions t ON t.id=s.transaction_id WHERE s.agreement_id=? AND s.status='paid' ORDER BY s.period_to DESC LIMIT 24").all(a.id);
+    return { agreement_id: a.id, basis: a.basis, label: BASES[a.basis], payee: a.payee, payee_id: a.payee_id, property_id: a.property_id, property: a.property,
+      since: from, until: to, owed_sen: owed, stays, nights, note, paid_total_sen: history.reduce((x, h) => x + h.amount_sen, 0), history };
+  });
+}
+// One step at month end: settle everything up to `period_to`, approve and record the bank transfer (OS + PC + PV).
+function ownerTransfer(db, cfg, actor, aid, f) {
+  const w = ownerWallets(db).find(x => x.agreement_id === aid); if (!w) throw new HttpError(404, 'Owner agreement not found');
+  const to = needDate(f.period_to || today(), 'Up to date');
+  if (to < w.since) throw bad('Nothing to settle before ' + w.since);
+  return tx(db, () => { // all or nothing
+    const st = createSettlement(db, actor, { agreement_id: aid, period_from: w.since, period_to: to });
+    approveSettlement(db, actor, st.id);
+    const ref = String(f.bank_ref || '').trim() || `OWNER-${(f.paid_date || today()).replace(/-/g, '')}-${st.id.slice(-4).toUpperCase()}`;
+    return paySettlement(db, cfg, actor, st.id, { bank_ref: ref, paid_date: f.paid_date || today(), proof: f.proof });
+  });
 }
 function createSettlement(db, actor, f) {
   return tx(db, () => {
@@ -424,9 +471,9 @@ function paySettlement(db, cfg, actor, sid, f) {
     db.prepare("UPDATE settlements SET status='paid', transaction_id=? WHERE id=?").run(tid, sid);
     const to = { name: payee.name };
     const transfer = { method: 'bank', bank_ref: ref, transferred_date: date, recipient: { holder: payee.name, account_masked: payee.bank_last4 ? '•••• ' + payee.bank_last4 : null }, confirmed_by: actorName(db, actor) };
-    const lines = [...c.bookings.map(r => ({ description: `${r.ref} · ${r.source} · out ${r.checkout}${r.eligible ? ` · gross RM${(r.gross_sen / 100).toFixed(2)}${r.fee_sen ? ', platform fee RM' + (r.fee_sen / 100).toFixed(2) : ''}` : ' · excluded: ' + r.note}`, amount_sen: r.eligible ? r.gross_sen - r.fee_sen : 0, info: true }))];
+    const lines = c.agreement.basis === 'owner_per_night' ? c.bookings.map(r => ({ description: r.desc, amount_sen: r.amount_sen })) : [...c.bookings.map(r => ({ description: `${r.ref} · ${r.source} · out ${r.checkout}${r.eligible ? ` · gross RM${(r.gross_sen / 100).toFixed(2)}${r.fee_sen ? ', platform fee RM' + (r.fee_sen / 100).toFixed(2) : ''}` : ' · excluded: ' + r.note}`, amount_sen: r.eligible ? r.gross_sen - r.fee_sen : 0, info: true }))];
     if (c.totals.base_sen != null) lines.push({ description: `Basis — ${c.agreement.params.base.replace(/_/g, ' ')}${c.totals.operating_costs_sen && c.agreement.params.base === 'net_after_costs' ? ` (operating costs RM${(c.totals.operating_costs_sen / 100).toFixed(2)} deducted)` : ''}`, amount_sen: c.totals.base_sen });
-    lines.push({ description: `${s.kind === 'owner' ? 'Owner amount' : 'Commission'}: ${c.formula}`, amount_sen: s.amount_sen });
+    if (c.agreement.basis !== 'owner_per_night') lines.push({ description: `${s.kind === 'owner' ? 'Owner amount' : 'Commission'}: ${c.formula}`, amount_sen: s.amount_sen });
     const stmtType = s.kind === 'owner' ? 'OS' : 'HC';
     const base = { to, property: propName(db, s.property_id), period: c.period, formula: c.formula, agreement: c.agreement.label, totals: c.totals,
       ...(s.kind !== 'owner' ? { slip: {
@@ -526,7 +573,7 @@ function summary(db, { from, to, property } = {}) {
   const cashOut = T.filter(t => t.direction === 'out').reduce((s, t) => s + t.amount_sen, 0);
   const pf = property ? ' AND b.property_id=?' : '';
   const pa = property ? [property] : [];
-  // Deposit liability held right now (all time): received − refunded − retained.
+  // Deposit liability held right now (all time): received - refunded - retained.
   const liab = db.prepare(`SELECT b.id FROM bookings b WHERE 1=1${pf}`).all(...pa).reduce((s, r) => s + require('./refunds').position(db, r.id).liability_sen, 0);
   const outstanding = db.prepare(`SELECT b.id FROM bookings b WHERE b.status='confirmed'${pf}`).all(...pa).reduce((s, r) => s + require('./bookings').money(db, r.id).due_sen, 0);
   const payouts = db.prepare("SELECT COALESCE(SUM(expected_net_sen),0) e, COALESCE(SUM(received_sen),0) r FROM ota_payouts WHERE status IN ('expected','partial','unmatched')").get();
@@ -574,6 +621,6 @@ function reportCsv(r) {
   return L.map(row => row.map(c => typeof c === 'number' ? c.toFixed(2) : '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n') + '\r\n';
 }
 
-module.exports = { OUT_CATS, EXPENSE_CATS, IN_CATS, BASES, PAYEE_KINDS, listPayees, savePayee, revealPayee, listAgreements, saveAgreement, endAgreement,
+module.exports = { ownerWallets, ownerTransfer, OUT_CATS, EXPENSE_CATS, IN_CATS, BASES, PAYEE_KINDS, listPayees, savePayee, revealPayee, listAgreements, saveAgreement, endAgreement,
   createPayout, receivePayout, resolvePayout, payout, listPayouts, otaExpected, createExpense, payExpense, voidExpense, expense, listExpenses, receiveOther,
   bookingRevenue, calcSettlement, createSettlement, approveSettlement, paySettlement, voidSettlement, settlement, listSettlements, reverse, ledger, reconcile, duplicates, summary, report, reportCsv };

@@ -220,6 +220,10 @@ test('A01 access codes held until arrival + payment + release time; early overri
   const mytHour = new Date(Date.now() + 8 * 3600e3).getUTCHours();
   assert.equal(g.json.access.status, mytHour >= 5 ? 'released' : 'authorized', 'host release skips the arrival form');
   assert.ok(app.db.prepare("SELECT 1 FROM audit_log WHERE action='access.early_release' AND entity_id=? AND reason='Released by host'").get(td.id));
+  // Kajang 2: host release still waits for the arrival form (car plate for the guardhouse)
+  const tkj = await book({ unit_id: 'kj-entire', source: 'agoda', checkin_date: myt(70), checkout_date: myt(71) });
+  await host('POST', `/api/host/bookings/${tkj.id}/access/release`, {});
+  assert.deepEqual((await call('GET', '/api/g/' + tok(tkj.share.link))).json.access.reasons, ['arrival'], 'Kajang release still needs the arrival form');
   // audit never stores secret values
   assert.ok(!app.db.prepare('SELECT group_concat(after_json) j FROM audit_log').get().j.includes('482913'));
   // past stay → expired

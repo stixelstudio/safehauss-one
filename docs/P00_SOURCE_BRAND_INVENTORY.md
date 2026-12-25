@@ -60,17 +60,17 @@ Rules applied in the new Gallery: Room 1 booking sees Room 1 + shared photos and
 
 | # | Item | Status | Next action |
 |---|---|---|---|
-| M1 | `kj-visitor-l1-in.jpg` (gallery + guide reference) | Broken reference in legacy content, file absent | Removed from new gallery; owner to supply photo or drop |
+| M1 | `kj-visitor-l1-in.jpg` (gallery + guide reference) | ✅ Resolved 25 Dec 2026 | Made from Master Image `SHKJ2_TG_P039_Visitor_L1_Temporary_Parking.jpg` (no readable plate, no faces) |
 | M2 | Resident card reader close-up (Kajang) | Checklist P1 "needs photo" | Owner photo; guide step shows text only until then |
 | M3 | Parking bay assignment (P082 shows a bay) | Verify | Bay number stored as private secret, never hard-coded |
 | M4 | Grab drop-off route photo; pedestrian exit after card return; visitor gate on car checkout | Need photo/test | Steps marked "pending verification" in staging |
-| M5 | Smart-door keypad icon (card icon vs bell icon discrepancy) | Verify against lock | Text kept neutral until owner confirms |
+| M5 | Smart-door keypad icon | ✅ Owner confirmed 25 Dec 2026 | Press the CARD icon first to wake the screen, then enter the PIN (guide already says so) |
 | M6 | Bathroom 1 vs 2 labels (Kajang) | Verify | Captions say "Bathroom" only |
-| M7 | Pool/gym/rooftop current guest access | Verify with JMB | Facilities photos labelled "subject to building rules" |
+| M7 | Pool/gym/rooftop current guest access | ✅ Owner confirmed open 25 Dec 2026 | Gym (L6, 6 AM–11 PM) and Sky Garden (L S/27, anytime with card) added from the V6 guide; gym photos added |
 | M8 | Kajang room tour video | Does not exist | Category hidden |
 | M9 | KK original full-resolution photos | Only web derivatives | Fine for Gallery; originals optional |
 | M10 | Host DuitNow QR + bank details for staging | Not provided (and must not be the real one in demo) | Staging uses a labelled **DEMO** QR placeholder |
-| M11 | Legal issuer (registered name/no./address) for PDFs | Not provided | Staging documents labelled "STAGING — mock issuer" |
+| M11 | Legal issuer for PDFs | ✅ Provided 25 Dec 2026 | Superteam World Sdn. Bhd. (1496875-D), TIN C 202301002956 — used once STAGING is switched off (owner approval) |
 | M12 | Owner/host agreements, commission basis, cleaning/laundry rates | Not provided | Configurable, empty by default (no assumed rates) |
 | M13 | OTA off-platform deposit policy (Airbnb/Agoda) | Not verified | Per-source switch, default **OFF** with production-gate warning |
-| M14 | Refund SLA KK | Unconfirmed (Kajang historic 3 days) | Per-property setting |
+| M14 | Refund SLA KK | ✅ Owner confirmed: max 3 days (same as Kajang) | Per-property setting = 3 |

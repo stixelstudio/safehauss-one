@@ -269,6 +269,8 @@ function createRouter(cfg, dbIn) {
         ['POST', /^\/api\/host\/finance\/expenses\/([\w-]+)\/void$/, (req, m) => { const s = wr(req); return FN.voidExpense(db, s.actor, m[1], req.json().reason); }],
         ['GET', /^\/api\/host\/finance\/files\/([\w-]+)$/, (req, m) => { R_(req); const f = F.get(db, m[1]); if (!f || f.visibility !== 'internal') throw new HttpError(404, 'Not found'); return fileOut(f); }],
         ['POST', /^\/api\/host\/finance\/receipts$/, (req) => { const s = wr(req); const b = req.json(14 << 20); return idem(req, 'receipt.other', () => FN.receiveOther(db, cfg, s.actor, b)); }],
+        ['GET', /^\/api\/host\/finance\/owner-wallets$/, (req) => { R_(req); return { wallets: FN.ownerWallets(db) }; }],
+        ['POST', /^\/api\/host\/finance\/owner-wallets\/([\w-]+)\/transfer$/, (req, m) => { const s = wr(req); const b = req.json(9 << 20); return idem(req, 'owner.transfer', () => FN.ownerTransfer(db, cfg, s.actor, m[1], b)); }],
         ['GET', /^\/api\/host\/finance\/settlements$/, (req) => { R_(req); return { settlements: FN.listSettlements(db) }; }],
         ['POST', /^\/api\/host\/finance\/settlements\/preview$/, (req) => { R_(req); return FN.calcSettlement(db, req.json()); }],
         ['POST', /^\/api\/host\/finance\/settlements$/, (req) => { const s = wr(req); return FN.createSettlement(db, s.actor, req.json()); }],

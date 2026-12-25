@@ -22,14 +22,15 @@ function render(doc, issuer) {
   // header: badge + issuer | title, date, serial
   pdf.roundedRect(X, y, 46, 46, 10).fillAndStroke(C.cream, C.creamLine);
   pdf.image(path.join(ROOT, 'assets/brand/icon-192.png'), X + 3, y + 3, { width: 40 });
-  pdf.fillColor(C.ink).font('Helvetica-Bold').fontSize(12).text(m.issuer.name, X + 58, y + 2, { width: W / 2 });
+  pdf.fillColor(C.ink).font('Helvetica-Bold').fontSize(12).text(m.issuer.name, X + 58, y + 2, { width: W * 0.58 - 58 });
   pdf.fillColor(C.ink3).font('Helvetica').fontSize(8.5);
-  for (const l of m.issuer.lines) pdf.text(l, { width: W / 2 - 20 });
-  const TX = X + W * 0.5, TW = W * 0.5, ts = m.title.length > 18 ? 14 : 19;
+  pdf.fontSize(8); for (const l of m.issuer.lines) pdf.text(l, X + 58, pdf.y, { width: W * 0.58 - 58 });
+  const issBottom = pdf.y;
+  const TX = X + W * 0.6, TW = W * 0.4, ts = m.title.length > 18 ? 14 : 19;
   pdf.fillColor(C.ink).font('Helvetica-Bold').fontSize(ts).text(m.title.toUpperCase(), TX, y + (19 - ts) / 2, { width: TW, align: 'right' });
   pdf.fillColor(C.accent).fontSize(9.5).text(m.date, TX, pdf.y + 1, { width: TW, align: 'right' });
   pdf.fillColor(C.ink3).font('Helvetica').fontSize(9).text(m.serial, TX, pdf.y, { width: TW, align: 'right' });
-  y = Math.max(pdf.y, y + 50) + 10;
+  y = Math.max(pdf.y, issBottom, y + 50) + 10;
   pdf.moveTo(X, y).lineTo(X + W, y).lineWidth(2).strokeColor(C.rule).stroke();
   y += 14;
 

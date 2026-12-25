@@ -154,8 +154,8 @@
    },
    {
     "ic": "pool",
-    "en": "Pool · playground",
-    "ms": "Kolam · taman permainan"
+    "en": "Pool · gym · playground · Sky Garden",
+    "ms": "Kolam · gim · taman permainan · Sky Garden"
    },
    {
     "ic": "tv",
@@ -184,6 +184,19 @@
     "notes": {
      "en": "Proper swimwear · shower first · children supervised at all times · no running or unsafe diving.",
      "ms": "Pakaian renang sesuai · mandi dahulu · kanak-kanak diawasi setiap masa · jangan berlari atau terjun."
+    }
+   },
+   {
+    "ic": "users",
+    "t": {
+     "en": "Gym",
+     "ms": "Gim"
+    },
+    "where": "Level 6",
+    "hours": "6:00 AM – 11:00 PM",
+    "notes": {
+     "en": "Daily. Follow the gym rules posted at the door. Bring your access card.",
+     "ms": "Setiap hari. Patuhi peraturan gim di pintu. Bawa kad akses."
     }
    },
    {
@@ -221,14 +234,14 @@
      "en": "Sky Garden",
      "ms": "Sky Garden"
     },
-    "where": "Level 27",
+    "where": "Level S (27)",
     "hours": {
-     "en": "Subject to building access",
-     "ms": "Tertakluk akses bangunan"
+     "en": "Anytime with your access card",
+     "ms": "Bila-bila masa dengan kad akses"
     },
     "notes": {
-     "en": "Access subject to management policy.",
-     "ms": "Akses tertakluk polisi pengurusan."
+     "en": "Tap the card in the lift and press S. Follow the guard if it is closed for maintenance.",
+     "ms": "Tap kad dalam lif dan tekan S. Ikut arahan guard jika ditutup untuk penyelenggaraan."
     }
    }
   ],
@@ -2873,6 +2886,69 @@
     "en": "Keep ALL cards & keys until you finish using the lift, then return them to the mailbox.",
     "ms": "Simpan SEMUA kad & kunci sehingga selesai guna lif, kemudian pulangkan ke peti surat."
    }
-  ]
+  ],
+  "charges": [
+   {
+    "e": "🚭",
+    "en": "Smoking or vaping inside the unit",
+    "ms": "Merokok / vape di dalam unit",
+    "v": "RM200"
+   },
+   {
+    "e": "🔑",
+    "en": "Lost access card",
+    "ms": "Kad akses hilang",
+    "v": {
+     "en": "RM100 / card",
+     "ms": "RM100 / kad"
+    }
+   },
+   {
+    "e": "🗝️",
+    "en": "Lost unit key",
+    "ms": "Kunci unit hilang",
+    "v": "RM100"
+   },
+   {
+    "e": "🕚",
+    "en": "Late checkout without approval",
+    "ms": "Lewat daftar keluar tanpa kelulusan",
+    "v": {
+     "en": "RM100 / hour",
+     "ms": "RM100 / jam"
+    }
+   },
+   {
+    "e": "⏰",
+    "en": "Checkout after 1:00 PM without approval",
+    "ms": "Daftar keluar selepas 1:00 petang tanpa kelulusan",
+    "v": {
+     "en": "1-night rate",
+     "ms": "Kadar 1 malam"
+    }
+   },
+   {
+    "e": "🛏️",
+    "en": "Damaged or missing items, furniture or appliances",
+    "ms": "Barang, perabot atau peralatan rosak / hilang",
+    "v": {
+     "en": "Repair / replacement cost",
+     "ms": "Kos baiki / ganti"
+    }
+   },
+   {
+    "e": "🧹",
+    "en": "Excessive cleaning needed",
+    "ms": "Pembersihan berlebihan diperlukan",
+    "v": {
+     "en": "Extra fee may apply",
+     "ms": "Caj tambahan mungkin dikenakan"
+    }
+   }
+  ],
+  "chargesNote": {
+   "en": "Charges are only made when extra cleaning, replacement or repair is needed, and are taken from the deposit with a reason. If the cost is more than the deposit, the balance may be charged. Approved late checkout uses the fee shown when you ask.",
+   "ms": "Caj hanya dikenakan jika pembersihan tambahan, penggantian atau pembaikan diperlukan, dan ditolak daripada deposit bersama sebab. Jika kos melebihi deposit, baki boleh dikenakan. Lewat checkout yang diluluskan ikut caj yang dipaparkan semasa memohon."
+  }
  }
 }

@@ -54,7 +54,7 @@ function rawContent(propertyId) {
     name: c.name, area: c.area, hero: img(c.hero), highlights: pick('highlights'), checkIn: c.checkIn, checkOut: c.checkOut, address: pick('address'), maps: c.maps, waze: c.waze,
     checkinSummary: pick('checkinSummary'), quickSteps: pick('quickSteps'), checkinSteps: pick('checkinSteps'),
     ehailing: pick('ehailing'), ehailingSteps: pick('ehailingSteps'), parking: pick('parking'), visitorPassInfo: pick('visitorPassInfo'),
-    homeGuide: pick('homeGuide'), homeTips: pick('homeTips'), aircond: pick('aircond'), facilities: pick('facilities'), facilityNote: pick('facilityNote'),
+    homeGuide: pick('homeGuide'), homeTips: pick('homeTips'), aircond: pick('aircond'), facilities: pick('facilities'), facilityNote: pick('facilityNote'), charges: pick('charges'), chargesNote: pick('chargesNote'),
     checkoutBefore: pick('checkoutBefore'), checkoutRoute: pick('checkoutRoute'), checkoutMust: pick('checkoutMust'), refuse: pick('refuse'), rules: pick('rules'), care: pick('care'), lockTip: pick('lockTip'),
     tutorials: (VIDEOS[propertyId] || []).filter(v => v.kind === 'tutorial').map(v => ({ id: v.id, group: v.group, mode: v.mode, en: v.en, ms: v.ms, poster: v.poster || null })),
   };

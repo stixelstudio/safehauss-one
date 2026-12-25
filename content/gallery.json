@@ -582,6 +582,28 @@
    "thumb": "assets/photos/kj-near-laundry-640.webp",
    "w": 768,
    "h": 1024
+  },
+  {
+   "id": "PH-kj-gym",
+   "unit": "kj-entire",
+   "cat": "facilities",
+   "en": "Gym · Level 6",
+   "ms": "Gim · Tingkat 6",
+   "src": "assets/photos/kj-gym-1280.webp",
+   "thumb": "assets/photos/kj-gym-640.webp",
+   "w": 1280,
+   "h": 960
+  },
+  {
+   "id": "PH-kj-gym-treadmill",
+   "unit": "kj-entire",
+   "cat": "facilities",
+   "en": "Gym treadmills facing the pool",
+   "ms": "Treadmill gim menghadap kolam",
+   "src": "assets/photos/kj-gym-treadmill-1280.webp",
+   "thumb": "assets/photos/kj-gym-treadmill-640.webp",
+   "w": 1280,
+   "h": 960
   }
  ],
  "suterabay": [

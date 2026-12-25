@@ -68,10 +68,12 @@ function state(db, b, nowMs = Date.now()) {
   if (b.guest_status === 'checked_out' || b.access_status === 'revoked') return { status: 'revoked', reasons: ['checked_out'] };
   if (nowMs >= endAt) return { status: 'expired', reasons: ['after_checkout'] };
   const reasons = [];
-  // Host released: from 05:00 on check-in day the codes show, whether or not the arrival form is done.
+  // Host released: from 05:00 on check-in day the codes show. The RM100 deposit (any amount owed) is always needed.
+  // Kajang 2 still needs the arrival form (car plate for the guardhouse); Sutera Bay skips it (owner decision 25 Dec 2026).
   const released = !!b.access_override_at;
   const arrival = db.prepare('SELECT 1 FROM arrivals WHERE booking_id=?').get(b.id);
-  if (!released && (!arrival || !b.rules_agreed_at)) reasons.push('arrival');
+  const needArrival = !released || b.property_id === 'kajang2';
+  if (needArrival && (!arrival || !b.rules_agreed_at)) reasons.push('arrival');
   if (B.money(db, b.id).due_sen - require('./times').feeHold(db, b.id) > 0) reasons.push('payment');
   const openAt = released ? myt(b.checkin_date, EARLY_OPEN) : releaseAt;
   if (reasons.length) return { status: 'pending', reasons, release_at: new Date(openAt).toISOString(), host_released: released };
