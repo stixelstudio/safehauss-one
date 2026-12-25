@@ -180,8 +180,9 @@ function timeCard(r) {
     <div class="small muted">Approve or decline here, then reply to the guest on WhatsApp.</div></div>
     <div class="action-btns"><button class="btn btn-primary btn-sm" data-treq="${esc(r.id)}">Answer</button><button class="btn btn-line btn-sm" data-bk="${esc(b.id)}">Open</button></div></div></div>`;
 }
-function timeSheet(rid) {
-  const r = (S.treq || {})[rid]; if (!r) return refresh();
+async function timeSheet(rid) {
+  if (!(S.treq || {})[rid]) { try { const p = await api('GET', '/api/host/time-requests'); S.treq = Object.fromEntries(p.requests.map(x => [x.id, x])); } catch (e) { return toast(e.message, true); } }
+  const r = S.treq[rid]; if (!r) { toast('Already answered'); return refresh(); }
   const b = r.booking, late = r.kind === 'late_checkout', day = late ? b.checkout_date : b.checkin_date;
   const std = late ? r.standard.checkout : r.standard.checkin;
   const sh = sheet(`${TR_KIND[r.kind]} · ${b.guest}`, `<form id="trf" class="stack">
@@ -206,7 +207,7 @@ function timeSheet(rid) {
         ${ph ? `<a class="btn btn-wa btn-block" href="https://wa.me/${esc(ph)}?text=${esc(encodeURIComponent(msg))}" target="_blank" rel="noopener noreferrer">${icon('wa')} Reply to guest on WhatsApp</a>` : ''}
         <p class="small muted">WhatsApp opens with the message ready; you press send yourself.</p><button class="btn btn-line btn-block" type="button" data-close>Done</button></div>`;
       body.querySelector('[data-close]').onclick = () => sh.close();
-      refresh();
+      delete S.treq[rid]; refresh();
     } catch (e) { const el = f.querySelector('#trerr'); if (el) { el.textContent = e.message; el.classList.remove('hidden'); } else toast(e.message, true); }
   }));
 }
@@ -917,8 +918,14 @@ async function bookingDetail(id) {
   const lines = b.money.charges.map(c => `<div class="money-line"><span>${esc(c.description)}${c.kind === 'deposit' ? ' <span class="pill info">refundable</span>' : ''}</span><span class="mono">${rm(c.amount_sen)}</span></div>`).join('')
     || '<p class="small muted">No charges payable to host.</p>';
   const active = st.booking === 'confirmed';
+  const trs = b.time_requests || [], trPend = trs.filter(r => r.status === 'pending');
+  const trHtml = trs.length ? `<div class="card stack ${trPend.length ? 'tr-pend' : ''}"><h3>⏰ Check-in / checkout time requests</h3>
+      ${trs.map(r => `<div class="money-line"><span>${esc(TR_KIND[r.kind])} <b>${esc(t(r.time))}</b>${r.fee_sen ? ' · ' + rm(r.fee_sen) : ''}${r.collect === 'platform' ? ' (via platform)' : ''}</span>
+        ${r.status === 'pending' ? `<button class="btn btn-primary btn-sm" data-treq="${esc(r.id)}">Approve / decline</button>` : `<span class="pill ${r.status === 'approved' ? 'ok' : ''}">${esc(r.status)}</span>`}</div>`).join('')}
+      ${trPend.length ? '<p class="small muted">Waiting for your answer. The guest sees it straight away; then reply on WhatsApp.</p>' : ''}</div>` : '';
   sh.setTitle(`${b.guest.name} · ${b.ref}`); sh.el.innerHTML = `<div class="stack">
     <div class="row">${pills}</div>
+    ${trHtml}
     <div class="card stack"><div class="grid2"><div><div class="small muted">Room</div><b>${esc(b.unit)}</b></div><div><div class="small muted">Source</div><b class="src">${esc(SRC[b.source])}</b>${b.platform_ref ? ' · ' + esc(b.platform_ref) : ''}</div>
       <div><div class="small muted">Check-in</div><b>${esc(d(b.checkin_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkin_time))}</div>
       <div><div class="small muted">Check-out</div><b>${esc(d(b.checkout_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkout_time))}</div>
@@ -929,7 +936,6 @@ async function bookingDetail(id) {
     ${turnSection(b)}
     ${paySection(b)}
     ${arrivalSection(b)}
-    ${(b.time_requests || []).length ? `<section class="stack"><h3>Time requests</h3>${b.time_requests.map(r => `<div class="money-line"><span>${esc(TR_KIND[r.kind])} ${esc(t(r.time))}${r.fee_sen ? ' · ' + rm(r.fee_sen) : ''}${r.collect === 'platform' ? ' (via platform)' : ''}</span><b class="pill ${r.status === 'approved' ? 'ok' : r.status === 'pending' ? 'warn' : ''}">${esc(r.status)}</b></div>`).join('')}</section>` : ''}
     ${active ? `<div class="card stack">${shareHtml(b.share)}</div>` : ''}
     ${active ? `<details class="card acc"><summary>${icon('edit')}<b class="grow">Edit dates, room or guests</b>${icon('chev')}</summary><form id="ef" class="stack" novalidate>
       <div class="seg">${S.units.filter(u => u.property_id === b.property_id).map(u => `<label><input type="radio" name="unit_id" value="${esc(u.id)}" ${u.id === b.unit_id ? 'checked' : ''}><span>${esc(unitShort[u.id])}</span></label>`).join('')}</div>
@@ -946,6 +952,7 @@ async function bookingDetail(id) {
   wireShare(sh.el, b.share);
   wireTurn(sh, b);
   sh.el.querySelectorAll('[data-proof]').forEach(x => x.onclick = () => { sh.close(); reviewProof(x.dataset.proof); });
+  sh.el.querySelectorAll('[data-treq]').forEach(x => x.onclick = () => { sh.close(); timeSheet(x.dataset.treq); });
   sh.el.querySelectorAll('[data-acc]').forEach(x => x.onclick = () => {
     const rel = x.dataset.acc === 'release';
     const reason = prompt(rel ? 'Release access codes early — reason (recorded):' : 'Hide access codes from the guest — reason:');
@@ -998,7 +1005,7 @@ function paySection(b) {
 }
 function arrivalSection(b) {
   const a = b.arrival, acc = b.access;
-  const arr = a ? `<div class="grid2"><div><div class="small muted">Arriving by</div><b>${a.transport === 'car' ? 'Car' : a.transport === 'ehailing' ? 'E-hailing / drop-off' : 'Other'}</b></div>
+  const arr = a ? `<div class="grid2"><div><div class="small muted">Arriving by</div><b>${a.transport === 'car' ? 'Car' : a.transport === 'ehailing' ? 'E-hailing / drop-off' : a.transport === 'other' ? 'Other' : 'Not asked (Sutera Bay)'}</b></div>
       <div><div class="small muted">ETA</div><b>${a.eta === 'unsure' ? 'Not sure yet' : esc(a.eta ? t(a.eta) : '—')}</b></div>
       </div>${a.transport === 'car' && (a.vehicles || []).length ? `<div class="stack">${a.vehicles.map((v, i) => `<div class="money-line"><span><b>Car ${i + 1}</b> · ${esc(v.driver || '')}<br><span class="small muted">${esc([v.model, v.colour].filter(Boolean).join(' · '))}</span></span><b class="mono">${esc(v.plate)}</b></div>`).join('')}</div>` : ''}`
     : '<p class="small muted">Guest has not filled the arrival form yet.</p>';

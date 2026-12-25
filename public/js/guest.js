@@ -118,6 +118,10 @@ Object.assign(TX.en, {
   due_left: 'Balance to pay', paid_all: 'Fully paid', pay_ota: 'Your stay is paid through the booking platform. Only the refundable security deposit is paid here.',
   pp_choose: 'Choose how much to pay now', pp_lock: 'Deposit only', pp_lock_d: 'Locks your dates. The balance {bal} must be paid before check-in ({date}).', pp_full: 'Full payment', pp_full_d: 'Everything settled now — nothing more to pay before check-in.',
   pp_balance: 'Balance {bal} must be paid before check-in ({date}). Access codes open only when it is fully paid.',
+  tm_sum: '{n} change(s) to send', tm_fee: 'late fee', tm_nochange: 'Tap a time to change it, then send.',
+  kk_way: 'Getting there', kk_park_h: 'Parking in the building (paid)', kk_pub_h: 'Free public parking downstairs',
+  kk_pub: 'You can also park at the public bays below the building. Weekends and public holidays are usually fine. On weekdays during office hours (about 8 AM–5 PM) DBKK officers may issue fines — use the building parking or move your car before office hours.',
+  eta_pick: 'Choose a time', eta_need: 'Please choose your arrival time.', eta_early: 'Arriving before {std}? Ask for early check-in under "Check-in & checkout time" — your host confirms it first.',
   sec_time: 'Check-in & checkout time', tm_wait_pill: 'Waiting', tm_in_h: 'Check-in time', tm_out_h: 'Checkout time',
   tm_in_d: 'Standard check-in is from {std}. Need to come earlier (from 10:00 AM)? Ask here — your host confirms first, because the previous guest and cleaning come first.',
   tm_out_d: 'Standard checkout is by {std}. {free} is free if you tell your host first. From 1:00 PM there is a late fee of {hr} an hour.',
@@ -152,6 +156,10 @@ Object.assign(TX.ms, {
   due_left: 'Baki perlu dibayar', paid_all: 'Sudah dibayar penuh', pay_ota: 'Penginapan anda dibayar melalui platform tempahan. Hanya deposit keselamatan (dipulangkan) dibayar di sini.',
   pp_choose: 'Pilih jumlah bayaran sekarang', pp_lock: 'Deposit sahaja', pp_lock_d: 'Kunci tarikh anda. Baki {bal} wajib dibayar sebelum check-in ({date}).', pp_full: 'Bayaran penuh', pp_full_d: 'Semua selesai sekarang — tiada bayaran lagi sebelum check-in.',
   pp_balance: 'Baki {bal} wajib dibayar sebelum check-in ({date}). Kod akses hanya dibuka selepas bayaran penuh.',
+  tm_sum: '{n} perubahan untuk dihantar', tm_fee: 'caj lewat', tm_nochange: 'Tekan masa untuk ubah, kemudian hantar.',
+  kk_way: 'Cara ke sana', kk_park_h: 'Parking dalam bangunan (berbayar)', kk_pub_h: 'Parking awam percuma di bawah',
+  kk_pub: 'Anda juga boleh parking di petak awam di bawah bangunan. Hujung minggu dan cuti umum biasanya OK. Hari bekerja waktu pejabat (lebih kurang 8 pagi–5 petang) pegawai DBKK mungkin mengeluarkan saman — guna parking bangunan atau alihkan kereta sebelum waktu pejabat.',
+  eta_pick: 'Pilih masa', eta_need: 'Sila pilih masa tiba anda.', eta_early: 'Tiba sebelum {std}? Mohon early check-in di bahagian "Masa check-in & checkout" — host sahkan dulu.',
   sec_time: 'Masa check-in & checkout', tm_wait_pill: 'Menunggu', tm_in_h: 'Masa check-in', tm_out_h: 'Masa checkout',
   tm_in_d: 'Check-in biasa mulai {std}. Nak datang lebih awal (seawal 10:00 pagi)? Mohon di sini — host perlu sahkan dulu kerana tetamu sebelum dan pembersihan didahulukan.',
   tm_out_d: 'Checkout biasa sebelum {std}. {free} percuma jika beritahu host dulu. Mulai 1:00 petang ada caj lewat {hr} sejam.',
@@ -260,19 +268,18 @@ function timesHtml() {
   const chip = (name, val, top, sub, checked, tone) => `<label class="tchip ${tone || ''}"><input type="radio" name="${name}" value="${esc(val)}" ${checked ? 'checked' : ''}><span><b>${esc(top)}</b><small>${esc(sub)}</small></span></label>`;
   const ciReq = x.checkin.request && x.checkin.request.status !== 'declined' ? x.checkin.request.time : null;
   const coReq = x.checkout.request && x.checkout.request.status !== 'declined' ? x.checkout.request.time : null;
-  const ci = ciOpen && x.checkin.options.length ? `<form class="tm" data-tm="early_checkin">
-      <h3 class="ar-h">🔑 ${esc(t.tm_in_h)}</h3><p class="small muted">${esc(t.tm_in_d.replace('{std}', SH.t(x.checkin.standard)))}</p>
-      <div class="tgrid">${x.checkin.options.map(o => chip('t', o, SH.t(o), t.tm_ask, ciReq === o, 'ask')).join('')}${chip('t', 'standard', SH.t(x.checkin.standard), t.tm_std, !ciReq, 'std')}</div>
-      ${st(x.checkin.request, 'in')}
-      <button class="btn btn-primary btn-block" type="submit">${esc(t.tm_send)}</button></form>` : '';
+  const ci = ciOpen && x.checkin.options.length ? `<fieldset class="tm" data-tm="early_checkin" data-cur="${esc(ciReq || 'standard')}">
+      <legend class="ar-h">🔑 ${esc(t.tm_in_h)}</legend><p class="small muted">${esc(t.tm_in_d.replace('{std}', SH.t(x.checkin.standard)))}</p>
+      <div class="tgrid">${x.checkin.options.map(o => chip('ci', o, SH.t(o), t.tm_ask, ciReq === o, 'ask')).join('')}${chip('ci', 'standard', SH.t(x.checkin.standard), t.tm_std, !ciReq, 'std')}</div>
+      ${st(x.checkin.request, 'in')}</fieldset>` : '';
   const fee = (o) => o.fee_sen ? '+' + rm(o.fee_sen) : t.tm_free;
-  const co = coOpen && x.checkout.options.length ? `<form class="tm" data-tm="late_checkout">
-      <h3 class="ar-h">🧳 ${esc(t.tm_out_h)}</h3><p class="small muted">${esc(t.tm_out_d.replace('{std}', SH.t(x.checkout.standard)).replace('{free}', SH.t(x.checkout.free_until)).replace('{hr}', rm(x.checkout.hourly_sen)))}</p>
-      <div class="tgrid">${chip('t', 'standard', SH.t(x.checkout.standard), t.tm_std, !coReq, 'std')}${x.checkout.options.map(o => chip('t', o.time, SH.t(o.time), fee(o), coReq === o.time, o.fee_sen ? 'fee' : 'free')).join('')}</div>
+  const co = coOpen && x.checkout.options.length ? `<fieldset class="tm" data-tm="late_checkout" data-cur="${esc(coReq || 'standard')}">
+      <legend class="ar-h">🧳 ${esc(t.tm_out_h)}</legend><p class="small muted">${esc(t.tm_out_d.replace('{std}', SH.t(x.checkout.standard)).replace('{free}', SH.t(x.checkout.free_until)).replace('{hr}', rm(x.checkout.hourly_sen)))}</p>
+      <div class="tgrid">${chip('co', 'standard', SH.t(x.checkout.standard), t.tm_std, !coReq, 'std')}${x.checkout.options.map(o => chip('co', o.time, SH.t(o.time), fee(o), coReq === o.time, o.fee_sen ? 'fee' : 'free')).join('')}</div>
       ${x.fee_via === 'platform' ? `<p class="small muted">${esc(t.tm_via_platform)}</p>` : ''}
-      ${st(x.checkout.request, 'out')}
-      <button class="btn btn-primary btn-block" type="submit">${esc(t.tm_send)}</button></form>` : '';
-  return (ci + co) || `<p class="muted">${esc(t.tm_closed)}</p>`;
+      ${st(x.checkout.request, 'out')}</fieldset>` : '';
+  if (!ci && !co) return `<p class="muted">${esc(t.tm_closed)}</p>`;
+  return `<form id="tmf" class="stack">${ci}${co}<p class="small muted" id="tmsum"></p><button class="btn btn-primary btn-block" type="submit">${esc(t.tm_send)}</button></form>`;
 }
 function waReq(q, kind) {
   if (!V.host_whatsapp) return '';
@@ -311,26 +318,39 @@ setInterval(tick, 1000);
 
 // ---------- arrival: choose how first, then every car in full ----------
 let arrMode = null, carDraft = null;
-function arrModeNow() { const a = V.arrival; return arrMode || (a ? (a.transport === 'car' ? ((a.vehicles || []).length > 1 ? 'multi' : 'one') : a.transport) : ''); }
+function arrModeNow() { if (V.booking.property_id !== 'kajang2') return 'kk'; const a = V.arrival; return arrMode || (a ? (a.transport === 'car' ? ((a.vehicles || []).length > 1 ? 'multi' : 'one') : a.transport) : ''); }
+// Arrival times to choose from: 10:00 AM at the earliest, every 30 minutes until 11:30 PM.
+const ETAS = Array.from({ length: 28 }, (_, i) => `${String(10 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+function etaHtml(a) {
+  const t = T(), cur = a.eta && a.eta !== 'unsure' ? a.eta : '';
+  const opts = ETAS.map(v => `<option value="${v}" ${cur === v ? 'selected' : ''}>${esc(SH.t(v))}</option>`).join('');
+  return `<section class="ar-step" data-after><h3 class="ar-h">${esc(t.eta)}</h3>
+    <select name="eta" class="eta-sel" aria-label="${esc(t.eta)}"><option value="" ${!a.eta ? 'selected' : ''} disabled>${esc(t.eta_pick)}</option>${opts}<option value="unsure" ${a.eta === 'unsure' ? 'selected' : ''}>${esc(t.unsure)}</option></select>
+    <p class="small muted" data-eta-tip>${esc(t.eta_tip)}</p></section>`;
+}
+function kkWayHtml() {
+  const t = T(), c = V.content, pk = c.parking || {};
+  return `<section class="ar-step"><h3 class="ar-h">${esc(t.kk_way)}</h3>
+    <div class="grid2">${c.maps ? `<a class="btn btn-primary" href="${esc(c.maps)}" target="_blank" rel="noopener noreferrer">${icon('pin')} Google Maps</a>` : ''}${c.waze ? `<a class="btn btn-line" href="${esc(c.waze)}" target="_blank" rel="noopener noreferrer">Waze</a>` : ''}</div>
+    <div class="paybox stack"><b>🅿️ ${esc(t.kk_park_h)}</b><span class="small">${esc(L(pk.summary || {}))}</span>
+      ${(pk.rates || []).length ? `<div class="rates">${pk.rates.map(r => `<div class="money-line"><span>${esc(L(r))}</span><b>${esc(typeof r.v === 'string' ? r.v : L(r.v))}</b></div>`).join('')}</div>` : ''}</div>
+    <div class="note warn small"><b>🚗 ${esc(t.kk_pub_h)}</b><br>${esc(t.kk_pub)}</div></section>`;
+}
 function arrivalHtml() {
   const t = T(), a = V.arrival || {}, kj = V.booking.property_id === 'kajang2', mode = arrModeNow();
-  const opts = kj
-    ? [['one', '🚗', t.ar_one, t.ar_one_d], ['multi', '🚗🚙', t.ar_multi, t.ar_multi_d], ['ehailing', '🚕', t.grab, t.ar_grab_d], ['other', '🚶', t.ar_other, t.ar_other_d]]
-    : [['one', '🚗', t.car, t.ar_kk_d], ['ehailing', '🚕', t.grab, t.ar_grab_d], ['other', '🚶', t.ar_other, t.ar_other_d]];
-  const etaUnsure = a.eta === 'unsure';
-  return `<form id="af" class="ar" novalidate>
-    <section class="ar-step"><h3 class="ar-h">${esc(t.how)}</h3>
-      <div class="opt-grid ${opts.length === 3 ? 'three' : ''}" role="radiogroup" aria-label="${esc(t.how)}">${opts.map(([v, e, l, d]) => `<label class="opt"><input type="radio" name="mode" value="${v}" ${mode === v ? 'checked' : ''}>
-        <span><i aria-hidden="true">${e}</i><b>${esc(l)}</b><small>${esc(d)}</small></span></label>`).join('')}</div></section>
-    <div id="cars">${carsHtml(mode)}</div>
-    <section class="ar-step ${mode ? '' : 'hidden'}" data-after><h3 class="ar-h">${esc(t.eta)}</h3>
-      <div class="eta-row"><input type="time" name="eta" aria-label="${esc(t.eta)}" value="${etaUnsure ? '' : esc(a.eta || '')}" step="900" ${etaUnsure ? 'disabled' : ''}>
-      <label class="chipck"><input type="checkbox" name="unsure" ${etaUnsure ? 'checked' : ''}><span>${esc(t.unsure)}</span></label></div>
-      <p class="small muted">${esc(t.eta_tip)}</p></section>
-    <section class="ar-step ${mode ? '' : 'hidden'}" data-after><h3 class="ar-h">${esc(t.sec_rules)}</h3>
+  const agree = `<section class="ar-step ${mode ? '' : 'hidden'}" data-after><h3 class="ar-h">${esc(t.sec_rules)}</h3>
       <label class="check agree"><input type="checkbox" name="agree_rules" ${V.booking.rules_agreed ? 'checked' : ''}> <span>${esc(t.agree)} · <a href="#s-rules" data-go="rules">${esc(t.readRules)}</a></span></label></section>
     <div class="err hidden" id="aerr" role="alert"></div>
-    <button class="btn btn-primary btn-block ${mode ? '' : 'hidden'}" type="submit" data-after>${esc(t.save)}</button></form>`;
+    <button class="btn btn-primary btn-block ${mode ? '' : 'hidden'}" type="submit" data-after>${esc(t.save)}</button>`;
+  if (!kj) return `<form id="af" class="ar" novalidate>${kkWayHtml()}${etaHtml(a)}${agree}</form>`;
+  const opts = [['one', '🚗', t.ar_one, t.ar_one_d], ['multi', '🚗🚙', t.ar_multi, t.ar_multi_d], ['ehailing', '🚕', t.grab, t.ar_grab_d], ['other', '🚶', t.ar_other, t.ar_other_d]];
+  return `<form id="af" class="ar" novalidate>
+    <section class="ar-step"><h3 class="ar-h">${esc(t.how)}</h3>
+      <div class="opt-grid" role="radiogroup" aria-label="${esc(t.how)}">${opts.map(([v, e, l, d]) => `<label class="opt"><input type="radio" name="mode" value="${v}" ${mode === v ? 'checked' : ''}>
+        <span><i aria-hidden="true">${e}</i><b>${esc(l)}</b><small>${esc(d)}</small></span></label>`).join('')}</div></section>
+    <div id="cars">${carsHtml(mode)}</div>
+    ${etaHtml(a).replace('class="ar-step"', `class="ar-step ${mode ? '' : 'hidden'}"`)}
+    ${agree}</form>`;
 }
 function carsHtml(mode) {
   const t = T(), kj = V.booking.property_id === 'kajang2';
@@ -779,10 +799,20 @@ function wire() {
   if (rdf) rdf.onsubmit = (ev) => { ev.preventDefault(); const e = document.getElementById('rderr'); e.classList.add('hidden');
     busy(rdf.querySelector('[type=submit]'), async () => { try { V = await api('POST', gurl('refund-destination'), await readDest(rdf)); open.add('out'); rerender('out'); toast(T().rf_saved); } catch (er) { e.textContent = er.message; e.classList.remove('hidden'); } }); };
   const rvf = document.getElementById('rvf');
-  document.querySelectorAll('form[data-tm]').forEach(f => f.onsubmit = (ev) => { ev.preventDefault();
-    const v = (f.querySelector('input[name=t]:checked') || {}).value;
-    if (!v) return toast(T().tm_pick, true);
-    busy(f.querySelector('[type=submit]'), async () => { try { V = await api('POST', gurl('time-request'), { kind: f.dataset.tm, time: v }); open.add('time'); rerender('time'); toast(v === 'standard' ? T().tm_std_saved : T().tm_sent); } catch (er) { toast(er.message, true); } }); });
+  const tmf = document.getElementById('tmf');
+  if (tmf) {
+    const picks = () => [...tmf.querySelectorAll('fieldset[data-tm]')].map(fs => ({ kind: fs.dataset.tm, cur: fs.dataset.cur, time: (fs.querySelector('input:checked') || {}).value || fs.dataset.cur }));
+    const sum = () => { const ch = picks().filter(p => p.time !== p.cur); const fees = ch.filter(p => p.kind === 'late_checkout' && p.time !== 'standard').map(p => (V.times.checkout.options.find(o => o.time === p.time) || {}).fee_sen || 0).reduce((a, b) => a + b, 0);
+      tmf.querySelector('#tmsum').textContent = ch.length ? T().tm_sum.replace('{n}', ch.length) + (fees ? ' · ' + T().tm_fee + ' ' + rm(fees) : '') : T().tm_nochange; };
+    tmf.addEventListener('change', sum); sum();
+    tmf.onsubmit = (ev) => { ev.preventDefault();
+      const ch = picks().filter(p => p.time !== p.cur);
+      if (!ch.length) return toast(T().tm_nochange);
+      busy(tmf.querySelector('[type=submit]'), async () => { try {
+        for (const p of ch) V = await api('POST', gurl('time-request'), { kind: p.kind, time: p.time });
+        open.add('time'); rerender('time'); toast(ch.every(p => p.time === 'standard') ? T().tm_std_saved : T().tm_sent);
+      } catch (er) { toast(er.message, true); } }); };
+  }
   if (rvf) rvf.onsubmit = (ev) => { ev.preventDefault(); busy(rvf.querySelector('[type=submit]'), async () => { try { V = await api('POST', gurl('refund/review'), { message: rvf.elements.message.value }); rerender('out'); } catch (er) { toast(er.message, true); } }); };
   const af = document.getElementById('af');
   if (af) {
@@ -794,7 +824,9 @@ function wire() {
     });
     wireCars();
     af.querySelectorAll('[name=mode]').forEach(r => r.onchange = () => { arrMode = r.value; drawCars(); });
-    af.elements.unsure.onchange = () => { af.elements.eta.disabled = af.elements.unsure.checked; if (af.elements.unsure.checked) af.elements.eta.value = ''; };
+    const etaTip = () => { const v = af.elements.eta.value, std = (V.times && V.times.checkin.standard) || V.booking.checkin_time, tip = af.querySelector('[data-eta-tip]');
+      const early = /^\d/.test(v) && v < std; tip.textContent = early ? T().eta_early.replace('{std}', SH.t(std)) : T().eta_tip; tip.classList.toggle('eta-warn', early); };
+    af.elements.eta.onchange = etaTip; etaTip();
     af.addEventListener('input', (e) => { if (e.target.getAttribute('aria-invalid')) e.target.removeAttribute('aria-invalid'); });
     af.onsubmit = (ev) => {
       ev.preventDefault();
@@ -807,8 +839,9 @@ function wire() {
       empty.forEach(i => i.setAttribute('aria-invalid', 'true'));
       if (empty.length) return fail(t.car_missing, empty[0]);
       if (!af.elements.agree_rules.checked) return fail(t.agree_need, af.elements.agree_rules);
-      const body = { transport: mode === 'one' || mode === 'multi' ? 'car' : mode, vehicles: cars.length ? cars : undefined,
-        eta: af.elements.unsure.checked ? 'unsure' : af.elements.eta.value || 'unsure', agree_rules: true };
+      if (!af.elements.eta.value) return fail(t.eta_need, af.elements.eta);
+      const body = { transport: mode === 'kk' ? undefined : mode === 'one' || mode === 'multi' ? 'car' : mode, vehicles: cars.length ? cars : undefined,
+        eta: af.elements.eta.value, agree_rules: true };
       busy(af.querySelector('[type=submit]'), async () => {
         try { V = await api('POST', `/api/g/${encodeURIComponent(token)}/arrival`, body); arrMode = null; carDraft = null; open.delete('arrival'); render(); toast(t.saved); window.scrollTo({ top: 0 }); }
         catch (er) { fail(er.message); }

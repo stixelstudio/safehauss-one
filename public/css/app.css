@@ -532,3 +532,13 @@ details.more[open] { padding-bottom: .85rem; }
 .sw input:checked + i::after { transform: translateX(18px); }
 .sw input:focus-visible + i { outline: 3px solid var(--focus, #2563eb); outline-offset: 2px; }
 .sw b { min-width: 2.2em; font-size: .85rem; }
+fieldset.tm { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.tm legend { padding: 0; margin-bottom: .2rem; }
+#tmf { gap: .8rem; }
+#tmsum { margin: 0; text-align: center; font-weight: 650; }
+.eta-sel { width: 100%; min-height: 50px; font-size: 1rem; }
+.eta-warn { color: var(--warn-fg) !important; font-weight: 650; }
+.tr-pend { border: 2px solid var(--warn-line); background: var(--warn-bg); }
+fieldset.tm { display: grid; gap: .6rem; }
+fieldset.tm > legend { float: left; width: 100%; font-size: 1.05rem; font-weight: 750; color: var(--mocha-900); margin: 0; }
+fieldset.tm > legend + * { clear: both; }

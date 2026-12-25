@@ -135,9 +135,12 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
       check('B02-page', !raw.includes('600.00') || raw.includes('RM600.00'), 'direct guest sees accommodation (direct is allowed)');
       // arrival (KK: no car questions)
       await g.click('.next .btn');
-      await g.click('label:has(input[name=mode][value=one]) span');
-      check('B04-kk', await g.isVisible('text=No car details needed'), 'KK car → no vehicle questions');
-      await g.check('input[name=unsure]');
+      check('B04-kk', !(await g.$('#af input[name=mode]')) && await g.isVisible('#af a[href*="maps"]') && /DBKK/.test(await g.textContent('#af')), 'KK: no transport question — Google Maps, parking rates and the DBKK public-parking note');
+      const etas = await g.$$eval('#af select[name=eta] option', o => o.map(x => x.value).filter(v => /^\d/.test(v)));
+      check('B04-eta', etas[0] === '10:00' && etas.length >= 20, 'arrival time is picked from a list starting 10:00 AM: ' + etas[0] + '…' + etas[etas.length - 1]);
+      await g.selectOption('#af select[name=eta]', '11:00');
+      check('B04-eta-early', /early check-in/i.test(await g.textContent('[data-eta-tip]')), 'arriving before 3 PM points to the early check-in request');
+      await g.selectOption('#af select[name=eta]', 'unsure');
       await g.check('input[name=agree_rules]');
       const ta = Date.now();
       await g.click('#af button[type=submit]');
@@ -233,7 +236,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await g3.evaluate(() => { document.getElementById('s-arrival').open = true; });
   await g3.click('label:has(input[name=mode][value=one]) span');
   await g3.fill('#af input[name=plate]', 'wxy 1234');
-  await g3.check('#af input[name=unsure]');
+  await g3.selectOption('#af select[name=eta]', 'unsure');
   await g3.check('#af input[name=agree_rules]');
   await g3.click('#af button[type=submit]'); await g3.waitForSelector('#aerr:not(.hidden)');
   check('B04-kj-required', /model|colour|warna/i.test(await g3.textContent('#aerr')) && (await g3.$$('#af [aria-invalid=true]')).length === 2, 'missing car model/colour is refused on the page');
@@ -251,9 +254,10 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await g3.screenshot({ path: `${SHOTS}/guest-pay-390.png`, fullPage: false });
   // Late checkout request → host answers in Today → guest sees the answer
   await g3.evaluate(() => { document.getElementById('s-time').open = true; });
-  const chips = await g3.$$eval('form[data-tm=late_checkout] .tchip', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-  await g3.click('form[data-tm=late_checkout] label.tchip:has(input[value="13:00"]) span');
-  await g3.click('form[data-tm=late_checkout] button[type=submit]'); await g3.waitForSelector('#s-time .tm-st');
+  const chips = await g3.$$eval('fieldset[data-tm=late_checkout] .tchip', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+  check('T-ui-one', (await g3.$$('#tmf button[type=submit]')).length === 1, 'one Send button for check-in and checkout together');
+  await g3.click('fieldset[data-tm=late_checkout] label.tchip:has(input[value="13:00"]) span');
+  await g3.click('#tmf button[type=submit]'); await g3.waitForSelector('#s-time .tm-st');
   check('T-ui-guest', chips.some(c => /12:00.*(Free|Percuma)/i.test(c)) && chips.some(c => /1:00.*\+RM/.test(c)) && /waiting|menunggu/i.test(await g3.textContent('#s-time .tm-st')) && (await g3.$$('#s-time a.btn-wa')).length === ((await g3.$$('.g-wa')).length ? 1 : 0),
     'checkout choices (12:00 free, 1 PM +fee) → request pending + WhatsApp host button: ' + chips.slice(0, 3).join(' | '));
   await g3.locator('#s-time').screenshot({ path: `${SHOTS}/guest-times-390.png` });

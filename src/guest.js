@@ -124,8 +124,9 @@ function saveArrival(db, cfg, tok, f) {
   const bid = resolve(db, cfg, tok);
   const b = B.row(db, bid);
   if (b.status !== 'confirmed') throw bad('This booking is not active');
-  const transport = f.transport;
-  if (!['car', 'ehailing', 'other'].includes(transport)) throw bad('Choose how you are arriving');
+  // Sutera Bay: no transport question (directions + parking info only).
+  const transport = b.property_id === 'suterabay' && !f.transport ? null : f.transport;
+  if (transport !== null && !['car', 'ehailing', 'other'].includes(transport)) throw bad('Choose how you are arriving');
   // Kajang: every car is registered with management (guardhouse + overnight parking), so each needs all four details.
   // Sutera Bay: paid public parking, no car details asked.
   const car = transport === 'car' && b.property_id === 'kajang2';
@@ -142,8 +143,9 @@ function saveArrival(db, cfg, tok, f) {
     const plates = vehicles.map(v => v.plate.replace(/\s/g, ''));
     if (new Set(plates).size !== plates.length) throw bad('The same plate number is entered twice');
   }
-  const eta = f.eta === 'unsure' || !f.eta ? 'unsure' : (/^([01]\d|2[0-3]):[0-5]\d$/.test(f.eta) ? f.eta : null);
-  if (eta === null) throw bad('Arrival time looks invalid');
+  // Arrival time from the list: 10:00 AM at the earliest.
+  const eta = f.eta === 'unsure' || !f.eta ? 'unsure' : (/^([01]\d|2[0-3]):[0-5]\d$/.test(f.eta) && f.eta >= '10:00' ? f.eta : null);
+  if (eta === null) throw bad('Choose an arrival time from 10:00 AM');
   if (!f.agree_rules) throw bad('Please agree to the house rules');
   const v0 = vehicles[0];
   return tx(db, () => {

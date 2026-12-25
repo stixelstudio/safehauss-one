@@ -318,3 +318,16 @@ test('T02 Agoda/Airbnb booked while deposits were OFF → host adds the RM100 de
   assert.ok(!u.ota_missing_deposit.some(b => b.id === o.id), 'not added twice');
   await host('POST', '/api/host/policies/suterabay/airbnb', { allow: false });
 });
+
+test('T03 Sutera Bay arrival asks no transport; arrival time 10:00 AM at the earliest; host lists pending time requests', async () => {
+  const k = await book({ unit_id: 'kk-room2', source: 'direct', checkin_date: myt(80), checkout_date: myt(82), internal_value: '200' });
+  const t = tok(k.share.link);
+  assert.equal((await call('POST', `/api/g/${t}/arrival`, { eta: '09:30', agree_rules: true })).status, 400);
+  const ok = await call('POST', `/api/g/${t}/arrival`, { eta: '10:00', agree_rules: true });
+  assert.equal(ok.status, 200, ok.text); assert.equal(ok.json.arrival.transport, null); assert.equal(ok.json.arrival.eta, '10:00');
+  const kj = await book({ checkin_date: myt(84), checkout_date: myt(85) });
+  assert.equal((await call('POST', `/api/g/${tok(kj.share.link)}/arrival`, { eta: '12:00', agree_rules: true })).status, 400, 'Kajang still asks how you arrive');
+  await call('POST', `/api/g/${t}/time-request`, { kind: 'early_checkin', time: '12:00' });
+  const p = await host('GET', '/api/host/time-requests');
+  assert.ok(p.json.requests.some(r => r.booking.id === k.id && r.kind === 'early_checkin' && r.time === '12:00'));
+});
