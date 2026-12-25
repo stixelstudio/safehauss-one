@@ -59,6 +59,7 @@ function today(db, cfg, { date } = {}) {
       amount_sen: step === 'ready' || step === 'failed' ? p.refund_due_sen : step === 'decide' ? p.received_sen - p.refunded_sen : null,
       booking: { ...slim(v), checkin_date: v.checkout_date } });
   }
+  for (const r of require('./times').pending(db)) actions.unshift({ priority: 0, kind: 'time_req', req: r, booking: { ...r.booking, checkin_date: r.booking.checkin_date } });
   const proofs = P.pendingProofs(db);
   for (const pr of proofs) actions.unshift({ priority: 0, kind: 'proof', proof: pr, booking: { id: pr.booking_id, ref: pr.ref, guest: pr.guest, unit: pr.unit, unit_id: pr.unit_id, checkin_date: pr.checkin_date } });
   actions.sort((a, b) => a.priority - b.priority || a.booking.checkin_date.localeCompare(b.booking.checkin_date));

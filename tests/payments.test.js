@@ -253,3 +253,41 @@ test('Uploads: type sniffed from bytes, EXIF stripped, size limit, private stora
   assert.equal((await call('GET', '/files/anything')).status, 404);
   assert.equal((await call('GET', '/api/host/files/' + app.db.prepare('SELECT id FROM files LIMIT 1').get().id)).status, 401);
 });
+
+test('T01 early check-in / late checkout requests: host approves, fees by rate, OTA via platform, access follows times', async () => {
+  const b = await book({ checkin_date: myt(60), checkout_date: myt(62), internal_value: '350' }); // RM175 a night → RM20/hr
+  const t = tok(b.share.link);
+  let g = await call('GET', '/api/g/' + t);
+  assert.deepEqual(g.json.times.checkin.options, ['10:00', '11:00', '12:00', '13:00', '14:00']);
+  assert.deepEqual(g.json.times.checkout.options.map(o => [o.time, o.fee_sen]), [['12:00', 0], ['13:00', 2000], ['14:00', 4000], ['15:00', 6000], ['16:00', 8000]]);
+  assert.equal(g.json.times.fee_via, 'host');
+  assert.equal((await call('POST', `/api/g/${t}/time-request`, { kind: 'late_checkout', time: '18:00' })).status, 400);
+  g = await call('POST', `/api/g/${t}/time-request`, { kind: 'late_checkout', time: '14:00' });
+  assert.equal(g.json.times.checkout.request.status, 'pending'); assert.equal(g.json.booking.checkout_time, '11:00');
+  g = await call('POST', `/api/g/${t}/time-request`, { kind: 'early_checkin', time: '10:00' });
+  const today = (await host('GET', '/api/host/today')).json;
+  const reqs = today.actions.filter(a => a.kind === 'time_req' && a.booking.id === b.id);
+  assert.equal(reqs.length, 2);
+  const late = reqs.find(a => a.req.kind === 'late_checkout').req, early = reqs.find(a => a.req.kind === 'early_checkin').req;
+  assert.equal(late.fee_sen, 4000); assert.ok(late.phone);
+  assert.equal((await host('POST', '/api/host/time-requests/' + early.id, { decision: 'decline', note: 'Cleaning until 2pm' })).status, 200);
+  assert.equal((await host('POST', '/api/host/time-requests/' + late.id, { decision: 'approve', fee: '30' })).status, 200);
+  assert.equal((await host('POST', '/api/host/time-requests/' + late.id, { decision: 'approve' })).status, 400, 'answered once');
+  g = await call('GET', '/api/g/' + t);
+  assert.equal(g.json.booking.checkout_time, '14:00'); assert.equal(g.json.booking.checkin_time, '15:00');
+  assert.equal(g.json.times.checkin.request.status, 'declined'); assert.equal(g.json.times.checkin.request.note, 'Cleaning until 2pm');
+  assert.ok(g.json.payment.lines.some(l => l.description === 'Late checkout (until 14:00)' && l.amount_sen === 3000));
+  // Going back to the standard time voids the fee and restores 11:00
+  g = await call('POST', `/api/g/${t}/time-request`, { kind: 'late_checkout', time: 'standard' });
+  assert.equal(g.json.booking.checkout_time, '11:00'); assert.ok(!g.json.payment.lines.some(l => /Late checkout/.test(l.description)));
+  // 12:00 is free; OTA fees are collected through the platform, never as a direct charge
+  const o = await book({ source: 'airbnb', checkin_date: myt(30), checkout_date: myt(32) });
+  const ot = tok(o.share.link);
+  g = await call('POST', `/api/g/${ot}/time-request`, { kind: 'late_checkout', time: '15:00' });
+  assert.equal(g.json.times.fee_via, 'platform');
+  const or = (await host('GET', '/api/host/today')).json.actions.find(a => a.kind === 'time_req' && a.booking.id === o.id).req;
+  await host('POST', '/api/host/time-requests/' + or.id, { decision: 'approve' });
+  g = await call('GET', '/api/g/' + ot);
+  assert.equal(g.json.booking.checkout_time, '15:00'); assert.equal(g.json.times.checkout.request.collect, 'platform');
+  assert.equal(g.json.payment.lines.length, 0);
+});

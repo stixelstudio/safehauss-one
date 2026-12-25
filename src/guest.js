@@ -112,6 +112,7 @@ function view(db, cfg, tok) {
     checkout: { items: R.CHECKLIST[b.property_id], done: b.guest_status === 'checked_out', open: b.status === 'confirmed' && todayMyt() >= b.checkin_date && b.guest_status !== 'checked_out' },
     refund: R.guestRefund(db, bid),
     visitor_qr: b.property_id === 'kajang2' && arrival && arrival.transport === 'car' ? { available: !!A.visitorQr(db, bid) } : null,
+    times: require('./times').guestTimes(db, b),
     arrival, next_action: nextAction(b, m, arrival, proofPending, todayMyt()),
     documents: docs.listForBooking(db, bid, 'guest').map(d => ({ serial: d.serial, type: d.doc_type, status: d.status, date: d.created_at.slice(0, 10) })),
     content: contentFor(b.property_id), gallery: galleryFor(b.property_id, b.unit_id),

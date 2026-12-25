@@ -508,3 +508,18 @@ details.more[open] { padding-bottom: .85rem; }
 .codebig p { margin: 0; color: var(--sand-300); }
 .codelock { display: flex; gap: .6rem; align-items: center; background: var(--sand-50); border: 1.5px dashed var(--sand-500); border-radius: var(--r-md); padding: .7rem .85rem; font-weight: 650; color: var(--mocha-800); }
 .codelock > span:first-child { font-size: 1.3rem; }
+.tm { display: grid; gap: .6rem; }
+.tm + .tm { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: .4rem; }
+.tm .ar-h, .tm p { margin: 0; }
+.tgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.tchip { position: relative; display: block; }
+.tchip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tchip > span { display: grid; justify-items: center; gap: .05rem; padding: .55rem .3rem; min-height: 54px; border: 1.5px solid var(--line); border-radius: var(--r-md); background: var(--paper); cursor: pointer; text-align: center; }
+.tchip b { font-size: .95rem; color: var(--mocha-900); white-space: nowrap; }
+.tchip small { font-size: .72rem; font-weight: 700; color: var(--ink-3); }
+.tchip.std small, .tchip.free small { color: var(--sage-700); }
+.tchip.fee small { color: var(--warn-fg); }
+.tchip input:checked + span { border-color: var(--mocha-900); background: var(--mocha-900); }
+.tchip input:checked + span b, .tchip input:checked + span small { color: var(--paper); }
+.tchip input:focus-visible + span { outline: 3px solid var(--focus, #2563eb); outline-offset: 2px; }
+.tm-st { margin: 0; }

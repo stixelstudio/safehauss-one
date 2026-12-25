@@ -142,7 +142,8 @@ async function todayView() {
   shell('today', 'Today', LOADING);
   let T; const g = S.gen;
   try { T = await cget('/api/host/today'); if (g !== S.gen) return; } catch (e) { if (!handle401(e)) document.getElementById('view').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
-  const act = T.actions.map(a => a.kind === 'proof' ? proofCard(a.proof) : a.kind === 'turnover' ? turnCard(a) : `<div class="card action ${a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · in ${esc(d(a.booking.checkin_date))}</span>
+  S.treq = {}; T.actions.forEach(a => { if (a.kind === 'time_req') S.treq[a.req.id] = a.req; });
+  const act = T.actions.map(a => a.kind === 'proof' ? proofCard(a.proof) : a.kind === 'time_req' ? timeCard(a.req) : a.kind === 'turnover' ? turnCard(a) : `<div class="card action ${a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · in ${esc(d(a.booking.checkin_date))}</span>
       <div class="needs">${a.needs.map(n => `<span class="pill ${n.kind === 'payment_due' ? 'warn' : 'info'}">${esc(n.kind === 'payment_due' ? 'Payment due ' + rm(n.amount_sen) : n.label)}</span>`).join('')}</div>
       <div class="small muted">${esc(a.hint)}</div></div>
       <div class="action-btns"><button class="btn btn-soft btn-sm" data-share="${esc(a.booking.id)}">${icon('wa')} Send link</button><button class="btn btn-line btn-sm" data-bk="${esc(a.booking.id)}">Open</button></div></div></div>`).join('')
@@ -169,6 +170,46 @@ function proofCard(p) {
     <div class="small muted">Check your bank app for the credit, then approve.</div></div>
     <div class="action-btns"><button class="btn btn-primary btn-sm" data-proof="${esc(p.id)}">Review</button><button class="btn btn-line btn-sm" data-bk="${esc(p.booking_id)}">Open</button></div></div></div>`;
 }
+// ---------- early check-in / late checkout requests ----------
+const TR_KIND = { early_checkin: 'Early check-in', late_checkout: 'Late checkout' };
+function timeCard(r) {
+  const b = r.booking, day = r.kind === 'early_checkin' ? b.checkin_date : b.checkout_date;
+  const clash = r.clash ? (r.kind === 'early_checkin' ? `Previous guest ${r.clash.ref} checks out ${t(r.clash.time)} that day` : `Next guest ${r.clash.ref} checks in ${t(r.clash.time)} that day`) : 'No other guest that day';
+  return `<div class="card action p0"><div class="action-body"><div class="grow"><b>${esc(b.guest)}</b> <span class="muted small">· ${esc(unitShort[b.unit_id] || b.unit)} · ${esc(d(day))}</span>
+    <div class="needs"><span class="pill warn">${esc(TR_KIND[r.kind])} ${esc(t(r.time))}${r.fee_sen ? ' · ' + rm(r.fee_sen) : r.kind === 'late_checkout' ? ' · free' : ''}</span><span class="pill ${r.clash ? 'bad' : 'ok'}">${esc(clash)}</span></div>
+    <div class="small muted">Approve or decline here, then reply to the guest on WhatsApp.</div></div>
+    <div class="action-btns"><button class="btn btn-primary btn-sm" data-treq="${esc(r.id)}">Answer</button><button class="btn btn-line btn-sm" data-bk="${esc(b.id)}">Open</button></div></div></div>`;
+}
+function timeSheet(rid) {
+  const r = (S.treq || {})[rid]; if (!r) return refresh();
+  const b = r.booking, late = r.kind === 'late_checkout', day = late ? b.checkout_date : b.checkin_date;
+  const std = late ? r.standard.checkout : r.standard.checkin;
+  const sh = sheet(`${TR_KIND[r.kind]} · ${b.guest}`, `<form id="trf" class="stack">
+    <div class="money-line"><span>Asked for</span><b>${esc(t(r.time))} · ${esc(d(day, { weekday: 'short', day: 'numeric', month: 'short' }))}</b></div>
+    <div class="money-line"><span>Standard</span><b>${esc(t(std))}</b></div>
+    ${r.clash ? `<div class="note warn small">${esc(late ? `Next guest ${r.clash.ref} checks in ${t(r.clash.time)} the same day — check cleaning time first.` : `Previous guest ${r.clash.ref} checks out ${t(r.clash.time)} the same day — approve only if cleaning will be done.`)}</div>` : '<div class="note ok small">No other guest that day.</div>'}
+    ${late ? `<label class="f">Late fee (RM)<input name="fee" inputmode="decimal" value="${(r.fee_sen / 100).toFixed(0)}"><span class="small muted">Suggested from the nightly rate. 12:00 is free. ${r.fee_via === 'platform' ? '<b>OTA booking:</b> collect it through the platform (no direct charge is added).' : 'Added to the guest\'s payment once you approve.'}</span></label>` : ''}
+    <label class="f">Note to guest <span class="opt">(optional)</span><input name="note" maxlength="200" placeholder="${late ? 'e.g. Please leave by 2pm, cleaner arrives' : 'e.g. Cleaning finishes at 1pm'}"></label>
+    <div class="err hidden" id="trerr" role="alert"></div>
+    <div class="grid2"><button class="btn btn-line" type="button" data-dec="decline">Decline</button><button class="btn btn-primary" type="button" data-dec="approve">Approve</button></div></form>`);
+  const f = sh.el.querySelector('#trf');
+  f.querySelectorAll('[data-dec]').forEach(btn => btn.onclick = () => busy(btn, async () => {
+    const dec = btn.dataset.dec;
+    try {
+      await api('POST', '/api/host/time-requests/' + rid, { decision: dec, fee: late ? f.fee.value : undefined, note: f.note.value });
+      const fee = late && dec === 'approve' ? Number(f.fee.value || 0) : 0;
+      const msg = dec === 'approve'
+        ? `Hi ${b.guest}, your ${late ? 'late checkout' : 'early check-in'} at ${t(r.time)} on ${d(day)} is approved.${fee ? ` Late fee RM${fee}${r.fee_via === 'platform' ? ' — I will send it through the booking platform.' : ' — it is added in your guest link under Payment.'}` : ''}${f.note.value ? ' ' + f.note.value : ''} Thank you!`
+        : `Hi ${b.guest}, sorry — ${late ? 'late checkout' : 'early check-in'} at ${t(r.time)} on ${d(day)} is not available this time.${f.note.value ? ' ' + f.note.value : ''} ${late ? 'Checkout' : 'Check-in'} stays at ${t(std)}. Thank you!`;
+      const ph = String(r.phone || '').replace(/\D/g, '');
+      const body = f.parentElement; body.innerHTML = `<div class="stack"><div class="note ok">${dec === 'approve' ? 'Approved — the guest link shows it now.' : 'Declined — the guest link shows it now.'}</div>
+        ${ph ? `<a class="btn btn-wa btn-block" href="https://wa.me/${esc(ph)}?text=${esc(encodeURIComponent(msg))}" target="_blank" rel="noopener noreferrer">${icon('wa')} Reply to guest on WhatsApp</a>` : ''}
+        <p class="small muted">WhatsApp opens with the message ready; you press send yourself.</p><button class="btn btn-line btn-block" type="button" data-close>Done</button></div>`;
+      body.querySelector('[data-close]').onclick = () => sh.close();
+      refresh();
+    } catch (e) { const el = f.querySelector('#trerr'); if (el) { el.textContent = e.message; el.classList.remove('hidden'); } else toast(e.message, true); }
+  }));
+}
 function turnCard(a) {
   const btn = { hk: ['Housekeeping link', 'hk'], decide: ['Inspect & refund', 'decide'], transfer: ['Transfer', 'bk'], verify: ['Verify', 'bk'], resend: ['Send link', 'share'] }[a.primary];
   return `<div class="card action ${a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · out ${esc(d(a.booking.checkout_date))}</span>
@@ -179,6 +220,7 @@ function wireRows(root = document) {
   root.querySelectorAll('[data-hk]').forEach(b => b.onclick = () => hkSheet(b.dataset.hk));
   root.querySelectorAll('[data-decide]').forEach(b => b.onclick = () => decideSheet(b.dataset.decide));
   root.querySelectorAll('[data-proof]').forEach(b => b.onclick = () => reviewProof(b.dataset.proof));
+  root.querySelectorAll('[data-treq]').forEach(b => b.onclick = () => timeSheet(b.dataset.treq));
   root.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => bookingDetail(b.dataset.bk));
   root.querySelectorAll('[data-share]').forEach(b => b.onclick = () => shareSheet(b.dataset.share));
 }
@@ -876,6 +918,7 @@ async function bookingDetail(id) {
     ${turnSection(b)}
     ${paySection(b)}
     ${arrivalSection(b)}
+    ${(b.time_requests || []).length ? `<section class="stack"><h3>Time requests</h3>${b.time_requests.map(r => `<div class="money-line"><span>${esc(TR_KIND[r.kind])} ${esc(t(r.time))}${r.fee_sen ? ' · ' + rm(r.fee_sen) : ''}${r.collect === 'platform' ? ' (via platform)' : ''}</span><b class="pill ${r.status === 'approved' ? 'ok' : r.status === 'pending' ? 'warn' : ''}">${esc(r.status)}</b></div>`).join('')}</section>` : ''}
     ${active ? `<div class="card stack">${shareHtml(b.share)}</div>` : ''}
     ${active ? `<details class="card acc"><summary>${icon('edit')}<b class="grow">Edit dates, room or guests</b>${icon('chev')}</summary><form id="ef" class="stack" novalidate>
       <div class="seg">${S.units.filter(u => u.property_id === b.property_id).map(u => `<label><input type="radio" name="unit_id" value="${esc(u.id)}" ${u.id === b.unit_id ? 'checked' : ''}><span>${esc(unitShort[u.id])}</span></label>`).join('')}</div>

@@ -132,6 +132,8 @@ function createRouter(cfg, dbIn) {
     }],
     // ---- guest (token scoped) ----
     ['GET', /^\/api\/g\/([A-Za-z0-9_-]+)$/, (req, m) => G.view(db, cfg, m[1])],
+    ['POST', /^\/api\/g\/([A-Za-z0-9_-]+)\/time-request$/, (req, m) => { const bid = G.resolve(db, cfg, m[1]); const b = B.row(db, bid); const f = req.json(); require('./times').request(db, bid, f.kind, String(f.time || ''), 'guest:' + b.ref); return G.view(db, cfg, m[1]); }],
+    ['POST', /^\/api\/host\/time-requests\/([\w-]+)$/, (req, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'ops.write'); return require('./times').decide(db, s.actor, m[1], req.json()); }],
     ['POST', /^\/api\/g\/([A-Za-z0-9_-]+)\/arrival$/, (req, m) => G.saveArrival(db, cfg, m[1], req.json(16384))],
     // ---- payments (host) ----
     ['GET', /^\/api\/host\/proofs$/, (req) => { const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'payment.review'); return { proofs: P.pendingProofs(db) }; }],

@@ -248,6 +248,25 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   const fullAmt = await g3.inputValue('#pf input[name=amount]');
   check('P-ui-plan', lockAmt === '100.00' && fullAmt === '450.00', `direct guest chooses deposit only (${lockAmt}) or full (${fullAmt})`);
   await g3.screenshot({ path: `${SHOTS}/guest-pay-390.png`, fullPage: false });
+  // Late checkout request → host answers in Today → guest sees the answer
+  await g3.evaluate(() => { document.getElementById('s-time').open = true; });
+  const chips = await g3.$$eval('form[data-tm=late_checkout] .tchip', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+  await g3.click('form[data-tm=late_checkout] label.tchip:has(input[value="13:00"]) span');
+  await g3.click('form[data-tm=late_checkout] button[type=submit]'); await g3.waitForSelector('#s-time .tm-st');
+  check('T-ui-guest', chips.some(c => /12:00.*(Free|Percuma)/i.test(c)) && chips.some(c => /1:00.*\+RM/.test(c)) && /waiting|menunggu/i.test(await g3.textContent('#s-time .tm-st')) && (await g3.$$('#s-time a.btn-wa')).length === ((await g3.$$('.g-wa')).length ? 1 : 0),
+    'checkout choices (12:00 free, 1 PM +fee) → request pending + WhatsApp host button: ' + chips.slice(0, 3).join(' | '));
+  await g3.locator('#s-time').screenshot({ path: `${SHOTS}/guest-times-390.png` });
+  await hp.goto(BASE + '/host#bookings'); await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-treq]');
+  await hp.click('[data-treq]'); await hp.waitForSelector('#trf');
+  const feeSug = await hp.inputValue('#trf input[name=fee]');
+  await hp.screenshot({ path: `${SHOTS}/host-time-request-1440.png` });
+  await hp.click('#trf [data-dec=decline]'); await hp.waitForSelector('.sheet a.btn-wa');
+  const waHref = await hp.getAttribute('.sheet a.btn-wa', 'href');
+  await hp.click('.sheet [data-close]'); await hp.goto(BASE + '/host#more');
+  await g3.reload(); await g3.waitForSelector('.next'); await g3.evaluate(() => { document.getElementById('s-time').open = true; });
+  check('T-ui-host', Number(feeSug) > 0 && /^https:\/\/wa\.me\/\d+\?text=/.test(waHref) && /not available|tidak dapat/i.test(await g3.textContent('#s-time')), `host sees suggested fee RM${feeSug}, declines, gets a WhatsApp reply link; guest link shows the answer`);
+  await g3.evaluate(() => { document.getElementById('s-pay').open = true; });
+  await g3.click('label:has(input[name=pm][value=bank]) span'); await g3.click('label:has(input[name=plan][value=full]) span');
   await g3.locator('#s-pay').scrollIntoViewIfNeeded();
   await g3.setInputFiles('#pf input[name=file]', demoReceipt);
   await g3.click('#pf button[type=submit]');

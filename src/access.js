@@ -60,7 +60,8 @@ const myt = (date, time) => Date.parse(`${date}T${time}:00+08:00`);
 
 function state(db, b, nowMs = Date.now()) {
   const prop = db.prepare('SELECT release_time FROM properties WHERE id=?').get(b.property_id);
-  const releaseAt = myt(b.checkin_date, prop.release_time || '12:00');
+  // An approved early check-in opens the codes at that time.
+  const releaseAt = Math.min(myt(b.checkin_date, prop.release_time || '12:00'), myt(b.checkin_date, b.checkin_time || '15:00'));
   const endAt = myt(b.checkout_date, b.checkout_time);
   if (b.status !== 'confirmed') return { status: 'revoked', reasons: ['booking_' + b.status] };
   if (b.guest_status === 'checked_out' || b.access_status === 'revoked') return { status: 'revoked', reasons: ['checked_out'] };
@@ -68,7 +69,7 @@ function state(db, b, nowMs = Date.now()) {
   const reasons = [];
   const arrival = db.prepare('SELECT 1 FROM arrivals WHERE booking_id=?').get(b.id);
   if (!arrival || !b.rules_agreed_at) reasons.push('arrival');
-  if (B.money(db, b.id).due_sen > 0) reasons.push('payment');
+  if (B.money(db, b.id).due_sen - require('./times').feeHold(db, b.id) > 0) reasons.push('payment');
   if (reasons.length) return { status: 'pending', reasons, release_at: new Date(releaseAt).toISOString() };
   if (nowMs >= releaseAt || b.access_override_at) return { status: 'released', reasons: [], release_at: new Date(releaseAt).toISOString(), early: !!b.access_override_at && nowMs < releaseAt };
   return { status: 'authorized', reasons: ['time'], release_at: new Date(releaseAt).toISOString() };

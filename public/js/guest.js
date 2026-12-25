@@ -118,6 +118,15 @@ Object.assign(TX.en, {
   due_left: 'Balance to pay', paid_all: 'Fully paid', pay_ota: 'Your stay is paid through the booking platform. Only the refundable security deposit is paid here.',
   pp_choose: 'Choose how much to pay now', pp_lock: 'Deposit only', pp_lock_d: 'Locks your dates. The balance {bal} must be paid before check-in ({date}).', pp_full: 'Full payment', pp_full_d: 'Everything settled now — nothing more to pay before check-in.',
   pp_balance: 'Balance {bal} must be paid before check-in ({date}). Access codes open only when it is fully paid.',
+  sec_time: 'Check-in & checkout time', tm_wait_pill: 'Waiting', tm_in_h: 'Check-in time', tm_out_h: 'Checkout time',
+  tm_in_d: 'Standard check-in is from {std}. Need to come earlier (from 10:00 AM)? Ask here — your host confirms first, because the previous guest and cleaning come first.',
+  tm_out_d: 'Standard checkout is by {std}. {free} is free if you tell your host first. From 1:00 PM there is a late fee of {hr} an hour.',
+  tm_ask: 'Ask host', tm_std: 'Standard', tm_free: 'Free', tm_send: 'Send to host', tm_pick: 'Choose a time first',
+  tm_pending: 'Request for {time} sent — waiting for your host.', tm_pending_in: 'Until your host approves, check-in stays from {std}.', tm_pending_out: 'Until your host approves, checkout stays by {std}.',
+  tm_ok_in: 'Approved: check-in from {time}', tm_ok_out: 'Approved: checkout by {time}', tm_no: '{time} is not available this time.',
+  tm_fee_host: 'Late fee {fee} — added to Payment below.', tm_fee_platform: 'Late fee {fee} — your host will send it through the booking platform.',
+  tm_via_platform: 'Any late fee is paid through your booking platform; your host sends the request there.',
+  tm_wa: 'Also tell your host on WhatsApp', tm_sent: 'Request sent to your host', tm_std_saved: 'Back to the standard time', tm_closed: 'Times can no longer be changed for this stay.',
   code_lock: 'Your PIN appears right here from {time}, once your stay is ready.', after_note: 'Your stay has ended, so the check-in guide and access codes are closed. Your deposit refund and receipts stay here.',
   wz_back: 'Back', wz_next: 'Next step', wz_finish: 'Done', wz_again: 'Start again', wz_complete: 'All steps done', wz_done: 'All steps done — you are ready. Tap any step again with Back if you need it.',
   qr_none: 'DuitNow QR is not available yet for this booking.', qr_none_bank: 'Please use Bank transfer for now — tap it above.', qr_none_wa: 'Please WhatsApp your host for payment details.',
@@ -143,6 +152,15 @@ Object.assign(TX.ms, {
   due_left: 'Baki perlu dibayar', paid_all: 'Sudah dibayar penuh', pay_ota: 'Penginapan anda dibayar melalui platform tempahan. Hanya deposit keselamatan (dipulangkan) dibayar di sini.',
   pp_choose: 'Pilih jumlah bayaran sekarang', pp_lock: 'Deposit sahaja', pp_lock_d: 'Kunci tarikh anda. Baki {bal} wajib dibayar sebelum check-in ({date}).', pp_full: 'Bayaran penuh', pp_full_d: 'Semua selesai sekarang — tiada bayaran lagi sebelum check-in.',
   pp_balance: 'Baki {bal} wajib dibayar sebelum check-in ({date}). Kod akses hanya dibuka selepas bayaran penuh.',
+  sec_time: 'Masa check-in & checkout', tm_wait_pill: 'Menunggu', tm_in_h: 'Masa check-in', tm_out_h: 'Masa checkout',
+  tm_in_d: 'Check-in biasa mulai {std}. Nak datang lebih awal (seawal 10:00 pagi)? Mohon di sini — host perlu sahkan dulu kerana tetamu sebelum dan pembersihan didahulukan.',
+  tm_out_d: 'Checkout biasa sebelum {std}. {free} percuma jika beritahu host dulu. Mulai 1:00 petang ada caj lewat {hr} sejam.',
+  tm_ask: 'Mohon host', tm_std: 'Biasa', tm_free: 'Percuma', tm_send: 'Hantar kepada host', tm_pick: 'Pilih masa dahulu',
+  tm_pending: 'Permohonan {time} dihantar — menunggu host.', tm_pending_in: 'Sehingga host luluskan, check-in kekal mulai {std}.', tm_pending_out: 'Sehingga host luluskan, checkout kekal sebelum {std}.',
+  tm_ok_in: 'Diluluskan: check-in mulai {time}', tm_ok_out: 'Diluluskan: checkout sebelum {time}', tm_no: '{time} tidak dapat diberi kali ini.',
+  tm_fee_host: 'Caj lewat {fee} — ditambah di bahagian Bayaran.', tm_fee_platform: 'Caj lewat {fee} — host akan hantar melalui platform tempahan.',
+  tm_via_platform: 'Caj lewat dibayar melalui platform tempahan anda; host akan hantar permintaan di sana.',
+  tm_wa: 'Beritahu host di WhatsApp juga', tm_sent: 'Permohonan dihantar kepada host', tm_std_saved: 'Kembali ke masa biasa', tm_closed: 'Masa tidak boleh diubah lagi untuk penginapan ini.',
   code_lock: 'PIN anda dipaparkan di sini mulai {time}, apabila penginapan sudah sedia.', after_note: 'Penginapan anda sudah tamat, jadi panduan check-in dan kod akses telah ditutup. Refund deposit dan resit anda kekal di sini.',
   wz_back: 'Kembali', wz_next: 'Langkah seterusnya', wz_finish: 'Selesai', wz_again: 'Mula semula', wz_complete: 'Semua langkah selesai', wz_done: 'Semua langkah selesai — anda sudah sedia. Tekan Kembali jika perlu lihat semula.',
   qr_none: 'QR DuitNow belum tersedia untuk tempahan ini.', qr_none_bank: 'Sila guna Pindahan bank buat masa ini — tekan di atas.', qr_none_wa: 'Sila WhatsApp host untuk butiran bayaran.',
@@ -196,6 +214,7 @@ function render() {
     <div class="secs">
       ${sec('booking', 'home', t.sec_booking, bookingHtml())}
       ${b.status.booking === 'confirmed' ? sec('arrival', 'car', t.sec_arrival, arrivalHtml(), V.arrival ? '<span class="pill ok">✓</span>' : '<span class="pill warn">!</span>') : ''}
+      ${V.times && V.times.open && !after ? sec('time', 'clock', t.sec_time, timesHtml(), timesPill()) : ''}
       ${sec('pay', 'pay', t.sec_pay, payHtml(), V.payment.due_sen ? `<span class="pill warn">${rm(V.payment.due_sen)}</span>` : '')}
       ${after ? '' : `${sec('loc', 'pin', t.sec_loc, locHtml())}
       ${sec('in', 'key', t.sec_in, checkinHtml())}
@@ -217,6 +236,49 @@ function bookingHtml() {
     <div class="money-line"><span>${esc(t.checkin)}</span><b>${esc(dfmt(b.checkin_date, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(SH.t(b.checkin_time))}</b></div>
     <div class="money-line"><span>${esc(t.checkout)}</span><b>${esc(dfmt(b.checkout_date, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(SH.t(b.checkout_time))}</b></div>
     <div class="money-line"><span>${esc(t.guests)}</span><b>${b.pax}</b></div>`;
+}
+
+// ---------- check-in / checkout time: standard, or ask the host ----------
+function timesPill() {
+  const x = V.times, r = [x.checkin.request, x.checkout.request].filter(Boolean);
+  if (r.some(q => q.status === 'pending')) return `<span class="pill warn">${esc(T().tm_wait_pill)}</span>`;
+  if (r.some(q => q.status === 'approved')) return '<span class="pill ok">✓</span>';
+  return '';
+}
+function timesHtml() {
+  const t = T(), x = V.times, b = V.booking, now = Date.now();
+  const ciOpen = b.status.guest !== 'checked_in' && now < atMyt(b.checkin_date, x.checkin.standard);
+  const coOpen = now < atMyt(b.checkout_date, b.checkout_time);
+  const st = (q, kind) => {
+    if (!q) return '';
+    const tm = SH.t(q.time);
+    if (q.status === 'pending') return `<div class="note warn small tm-st"><b>⏳ ${esc(t.tm_pending.replace('{time}', tm))}</b><br>${esc(kind === 'in' ? t.tm_pending_in.replace('{std}', SH.t(x.checkin.standard)) : t.tm_pending_out.replace('{std}', SH.t(x.checkout.standard)))}</div>${waReq(q, kind)}`;
+    if (q.status === 'approved') return `<div class="note ok small tm-st"><b>✅ ${esc((kind === 'in' ? t.tm_ok_in : t.tm_ok_out).replace('{time}', tm))}</b>${q.fee_sen ? `<br>${esc(q.collect === 'platform' ? t.tm_fee_platform.replace('{fee}', rm(q.fee_sen)) : t.tm_fee_host.replace('{fee}', rm(q.fee_sen)))}` : ''}</div>`;
+    if (q.status === 'declined') return `<div class="note small tm-st"><b>${esc(t.tm_no.replace('{time}', tm))}</b>${q.note ? `<br>${esc(q.note)}` : ''}</div>`;
+    return '';
+  };
+  const chip = (name, val, top, sub, checked, tone) => `<label class="tchip ${tone || ''}"><input type="radio" name="${name}" value="${esc(val)}" ${checked ? 'checked' : ''}><span><b>${esc(top)}</b><small>${esc(sub)}</small></span></label>`;
+  const ciReq = x.checkin.request && x.checkin.request.status !== 'declined' ? x.checkin.request.time : null;
+  const coReq = x.checkout.request && x.checkout.request.status !== 'declined' ? x.checkout.request.time : null;
+  const ci = ciOpen && x.checkin.options.length ? `<form class="tm" data-tm="early_checkin">
+      <h3 class="ar-h">🔑 ${esc(t.tm_in_h)}</h3><p class="small muted">${esc(t.tm_in_d.replace('{std}', SH.t(x.checkin.standard)))}</p>
+      <div class="tgrid">${x.checkin.options.map(o => chip('t', o, SH.t(o), t.tm_ask, ciReq === o, 'ask')).join('')}${chip('t', 'standard', SH.t(x.checkin.standard), t.tm_std, !ciReq, 'std')}</div>
+      ${st(x.checkin.request, 'in')}
+      <button class="btn btn-primary btn-block" type="submit">${esc(t.tm_send)}</button></form>` : '';
+  const fee = (o) => o.fee_sen ? '+' + rm(o.fee_sen) : t.tm_free;
+  const co = coOpen && x.checkout.options.length ? `<form class="tm" data-tm="late_checkout">
+      <h3 class="ar-h">🧳 ${esc(t.tm_out_h)}</h3><p class="small muted">${esc(t.tm_out_d.replace('{std}', SH.t(x.checkout.standard)).replace('{free}', SH.t(x.checkout.free_until)).replace('{hr}', rm(x.checkout.hourly_sen)))}</p>
+      <div class="tgrid">${chip('t', 'standard', SH.t(x.checkout.standard), t.tm_std, !coReq, 'std')}${x.checkout.options.map(o => chip('t', o.time, SH.t(o.time), fee(o), coReq === o.time, o.fee_sen ? 'fee' : 'free')).join('')}</div>
+      ${x.fee_via === 'platform' ? `<p class="small muted">${esc(t.tm_via_platform)}</p>` : ''}
+      ${st(x.checkout.request, 'out')}
+      <button class="btn btn-primary btn-block" type="submit">${esc(t.tm_send)}</button></form>` : '';
+  return (ci + co) || `<p class="muted">${esc(t.tm_closed)}</p>`;
+}
+function waReq(q, kind) {
+  if (!V.host_whatsapp) return '';
+  const b = V.booking, d = kind === 'in' ? b.checkin_date : b.checkout_date;
+  const msg = `Hi, ${b.guest_name} here (${b.ref}). ${kind === 'in' ? 'Early check-in' : 'Late checkout'} request: ${SH.t(q.time)} on ${dfmt(d, { day: 'numeric', month: 'short' })}${q.fee_sen ? ` (${rm(q.fee_sen)})` : ''}. I sent it in the guest app too. Thank you!`;
+  return `<a class="btn btn-wa btn-block" href="https://wa.me/${esc(V.host_whatsapp.replace(/\D/g, ''))}?text=${esc(encodeURIComponent(msg))}" target="_blank" rel="noopener noreferrer">${icon('wa')} ${esc(T().tm_wa)}</a>`;
 }
 
 // ---------- countdown (check-in, then checkout) ----------
@@ -717,6 +779,10 @@ function wire() {
   if (rdf) rdf.onsubmit = (ev) => { ev.preventDefault(); const e = document.getElementById('rderr'); e.classList.add('hidden');
     busy(rdf.querySelector('[type=submit]'), async () => { try { V = await api('POST', gurl('refund-destination'), await readDest(rdf)); open.add('out'); rerender('out'); toast(T().rf_saved); } catch (er) { e.textContent = er.message; e.classList.remove('hidden'); } }); };
   const rvf = document.getElementById('rvf');
+  document.querySelectorAll('form[data-tm]').forEach(f => f.onsubmit = (ev) => { ev.preventDefault();
+    const v = (f.querySelector('input[name=t]:checked') || {}).value;
+    if (!v) return toast(T().tm_pick, true);
+    busy(f.querySelector('[type=submit]'), async () => { try { V = await api('POST', gurl('time-request'), { kind: f.dataset.tm, time: v }); open.add('time'); rerender('time'); toast(v === 'standard' ? T().tm_std_saved : T().tm_sent); } catch (er) { toast(er.message, true); } }); });
   if (rvf) rvf.onsubmit = (ev) => { ev.preventDefault(); busy(rvf.querySelector('[type=submit]'), async () => { try { V = await api('POST', gurl('refund/review'), { message: rvf.elements.message.value }); rerender('out'); } catch (er) { toast(er.message, true); } }); };
   const af = document.getElementById('af');
   if (af) {

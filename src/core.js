@@ -87,6 +87,12 @@ const MIGRATIONS = [
        CREATE INDEX IF NOT EXISTS exp_booking ON expenses(booking_id);`],
   [5, `CREATE TABLE filing_remote (id TEXT PRIMARY KEY, document_id TEXT NOT NULL, adapter TEXT NOT NULL, remote_id TEXT NOT NULL, path TEXT NOT NULL, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, created_at TEXT NOT NULL, UNIQUE(document_id, adapter));`],
   [6, `ALTER TABLE arrivals ADD COLUMN vehicles TEXT;`],
+  [7, `CREATE TABLE IF NOT EXISTS time_requests (
+         id TEXT PRIMARY KEY, booking_id TEXT NOT NULL REFERENCES bookings(id),
+         kind TEXT NOT NULL CHECK (kind IN ('early_checkin','late_checkout')), req_time TEXT NOT NULL,
+         fee_sen INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','declined','cancelled')),
+         charge_id TEXT, collect TEXT, note TEXT, created_at TEXT NOT NULL, decided_at TEXT, decided_by TEXT);
+       CREATE INDEX IF NOT EXISTS time_requests_booking ON time_requests(booking_id);`],
 ];
 function migrate(db) {
   const cur = Number(db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v);
