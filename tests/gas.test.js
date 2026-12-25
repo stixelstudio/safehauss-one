@@ -173,3 +173,23 @@ test('GAS-CODE host changes own code: current code required, min 8, old code sto
   assert.equal(call('POST', '/api/host/login', { code: CODE }, { d: 'tabC00001' }).status, 401, 'old code refused');
   assert.equal(call('POST', '/api/host/login', { code: 'NEWCODE1' }, { d: 'tabC00001' }).status, 200);
 });
+
+test('GAS-DBCACHE database is read from the script cache; a restore of the Drive file is picked up at once', () => {
+  const f = E.items.get(E.props.get('DB_FILE_ID'));
+  const before = { u8: f.u8, updated: f.updated };
+  assert.equal(call('GET', '/api/health').status, 200);
+  const meta = JSON.parse(E.cache.get('sh1db_meta'));
+  assert.equal(meta.stamp, String(f.updated), 'cache stamped with the Drive file version');
+  // read path uses the cache: break the Drive blob reader for one request
+  const blobCalls = []; const orig = f.u8;
+  Object.defineProperty(f, 'u8', { configurable: true, get() { blobCalls.push(1); return orig; }, set(v) { Object.defineProperty(f, 'u8', { value: v, writable: true, configurable: true }); } });
+  assert.equal(call('GET', '/api/health').status, 200);
+  assert.equal(blobCalls.length, 0, 'no Drive download when the cache is current');
+  Object.defineProperty(f, 'u8', { value: orig, writable: true, configurable: true });
+  // restore an older copy straight into Drive (as from 99 Backups): the next request must see it, not the cache
+  const n0 = (db) => db;
+  f.u8 = before.u8; f.updated = Date.now() + 5000;
+  assert.equal(call('GET', '/api/health').status, 200);
+  assert.notEqual(JSON.parse(E.cache.get('sh1db_meta')).stamp, meta.stamp, 'cache refreshed from the restored Drive file');
+  void n0;
+});

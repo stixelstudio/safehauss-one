@@ -212,9 +212,9 @@ function render() {
       <div class="lang" role="group" aria-label="${esc(t.lang)}"><button data-l="en" aria-pressed="${lang === 'en'}">EN</button><button data-l="ms" aria-pressed="${lang === 'ms'}">BM</button></div></header>
     <div class="hero">${c.hero ? `<img src="${esc(c.hero)}" alt="${esc(c.name)}" width="1280" height="720" fetchpriority="high">` : ''}</div>
     <div class="hero-txt"><p class="muted small">${esc(t.welcome)}, <b>${esc(b.guest_name)}</b></p><h1>${esc(c.name)}</h1><p class="muted">${esc(b.unit)} · ${esc(L(c.area))}</p></div>
-    <div class="stay"><div><small>${esc(t.checkin)}</small><b>${esc(dfmt(b.checkin_date))}</b><div class="small muted">${esc(t.from)} ${esc(SH.t(b.checkin_time))}</div></div>
-      <div><small>${esc(t.checkout)}</small><b>${esc(dfmt(b.checkout_date))}</b><div class="small muted">${esc(t.by)} ${esc(SH.t(b.checkout_time))}</div></div>
-      <div><small>${esc(t.guests)}</small><b>${b.pax}</b><div class="small muted">${n} ${esc(n > 1 ? t.nights : t.night)}</div></div></div>
+    <div class="stay"><div class="st-in"><small><span aria-hidden="true">🔑</span> ${esc(t.checkin)}</small><b>${esc(dfmt(b.checkin_date))}</b><div class="st-t">${esc(t.from)} <strong>${esc(SH.t(b.checkin_time))}</strong></div></div>
+      <div class="st-out"><small><span aria-hidden="true">🧳</span> ${esc(t.checkout)}</small><b>${esc(dfmt(b.checkout_date))}</b><div class="st-t">${esc(t.by)} <strong>${esc(SH.t(b.checkout_time))}</strong></div></div>
+      <div class="st-pax"><small><span aria-hidden="true">👥</span> ${esc(t.guests)}</small><b>${b.pax}</b><div class="st-t">🌙 ${n} ${esc(n > 1 ? t.nights : t.night)}</div></div></div>
     ${cdHtml() ? `<div class="hero-cd">${cdHtml()}</div>` : ''}
     <section class="next ${okNa ? 'ok' : ''}" aria-live="polite"><h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>
       ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}</section>
@@ -584,12 +584,24 @@ function visitorHtml() {
   return v.available ? `<div class="card stack"><h3>${esc(t.vq_title)}</h3><img class="payqr" data-api-src="${gurl('file/visitor-qr')}" alt="${esc(t.vq_title)}" width="260" height="260"><p class="small muted">${esc(t.vq_show)}</p></div>`
     : `<div class="note info small"><b>${esc(t.vq_title)}:</b> ${esc(t.vq_wait)}</div>`;
 }
+// Emoji for each guide / facility item, from its title first, then its icon name.
+const TIP_E = [[/aircond|air-cond/i, '❄️'], [/airflow|fan/i, '🌬️'], [/coway|dispenser|penapis/i, '🚰'], [/water heater|pemanas/i, '🚿'], [/smart door|lock|kunci pintu/i, '🔐'],
+  [/rubbish|sampah/i, '🗑️'], [/fridge|microwave|peti sejuk/i, '🧊'], [/iron|hair|seterika/i, '👔'], [/cup|cutlery|knife|knives|cawan/i, '🍴'], [/kitchenette|kitchen|dapur/i, '🍳'],
+  [/housekeeping-only|housekeeping only/i, '🚫'], [/delivery|parcel/i, '📦'], [/pool|kolam/i, '🏊'], [/playground|taman permainan/i, '🛝'], [/surau|prayer/i, '🕌'],
+  [/garden|taman/i, '🌿'], [/wi-?fi/i, '📶'], [/card|key|kad/i, '🔑'], [/your space|ruang anda/i, '🏠'], [/gym/i, '🏋️'], [/door|pintu/i, '🚪']];
+const IC_E = { sun: '☀️', info: 'ℹ️', cook: '🍳', key: '🔑', bulb: '💡', trash: '🗑️', home: '🏠', lock: '🔒', pool: '🏊', kid: '🛝', moon: '🕌', wifi: '📶', door: '🚪', car: '🚗', tv: '📺', bath: '🛁', users: '👥', view: '🌇' };
+const tipE = (x) => { const s = (x.t && (x.t.en + ' ' + (x.t.ms || ''))) || ''; const hit = TIP_E.find(([re]) => re.test(s)); return hit ? hit[1] : (IC_E[x.ic] || '✨'); };
 function homeHtml() {
   const c = V.content, t = T();
-  const items = [...(c.homeTips || []), ...(c.homeGuide || [])];
-  let h = items.length ? `<div class="tips">${items.map(x => `<div><b>${esc(L(x.t))}</b><div class="small">${esc(L(x.d))}</div></div>`).join('')}</div>` : '';
-  if (c.lockTip) h += `<div class="note info small">${esc(L(c.lockTip))}</div>`;
-  if (c.facilities && c.facilities.length) h += `<h3>${esc(t.cats.facilities)}</h3><div class="tips">${c.facilities.map(f => `<div><b>${esc(L(f.t))}</b> <span class="small muted">${esc(L(f.where))}${f.hours ? ' · ' + esc(L(f.hours)) : ''}</span><div class="small">${esc(L(f.notes))}</div></div>`).join('')}</div><p class="small muted">${esc(L(c.facilityNote) || t.facnote)}</p>`;
+  // Short tips first, unless the full house guide already covers the same item (no repeats).
+  const guide = c.homeGuide || [], gt = guide.map(g => L(g.t).toLowerCase());
+  const ge = new Set(guide.map(tipE).filter(e => ['🔐', '🗑️', '🚿', '🚰', '❄️'].includes(e)));
+  const tips = (c.homeTips || []).filter(x => !gt.some(g => g.startsWith(L(x.t).toLowerCase())) && !ge.has(tipE(x)));
+  const items = [...tips, ...guide];
+  const card = (x, extra = '') => `<div class="tip"><span class="tip-e" aria-hidden="true">${tipE(x)}</span><div><b>${esc(L(x.t))}</b>${extra}<div class="small">${esc(L(x.d || x.notes || ''))}</div></div></div>`;
+  let h = items.length ? `<div class="tips">${items.map(x => card(x)).join('')}</div>` : '';
+  if (c.lockTip) h += `<div class="note info small">🔐 ${esc(L(c.lockTip))}</div>`;
+  if (c.facilities && c.facilities.length) h += `<h3>🏢 ${esc(t.cats.facilities)}</h3><div class="tips">${c.facilities.map(f => card(f, `<div class="tip-meta">${f.where ? `<span>📍 ${esc(L(f.where))}</span>` : ''}${f.hours ? `<span>🕘 ${esc(L(f.hours))}</span>` : ''}</div>`)).join('')}</div>`;
   const tut = c.tutorials.filter(v => v.group === 'house' || v.group === 'co-before');
   if (tut.length) h += `<div class="stack">${tut.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
   return `<div class="stack">${h}</div>`;

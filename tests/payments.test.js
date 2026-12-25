@@ -205,11 +205,21 @@ test('A01 access codes held until arrival + payment + release time; early overri
   await call('POST', `/api/g/${tf}/arrival`, { transport: 'ehailing', eta: '15:00', agree_rules: true });
   g = await call('GET', '/api/g/' + tf);
   assert.equal(g.json.access.status, 'authorized'); assert.equal(g.json.access.items.length, 0);
-  assert.equal((await host('POST', `/api/host/bookings/${f.id}/access/release`, {})).status, 400, 'reason required');
   await host('POST', `/api/host/bookings/${f.id}/access/release`, { reason: 'Guest arriving early, unit ready' });
   g = await call('GET', '/api/g/' + tf);
-  assert.equal(g.json.access.status, 'released');
+  // released by host before check-in day → codes show from 05:00 MYT on check-in day
+  assert.equal(g.json.access.status, 'authorized'); assert.equal(g.json.access.items.length, 0);
+  assert.equal(g.json.access.release_at, new Date(Date.parse(f.booking ? f.booking.checkin_date : app.db.prepare('SELECT checkin_date d FROM bookings WHERE id=?').get(f.id).d + 'T05:00:00+08:00')).toISOString());
   assert.ok(app.db.prepare("SELECT 1 FROM audit_log WHERE action='access.early_release' AND entity_id=? AND reason LIKE 'Guest arriving%'").get(f.id));
+  // check-in today, arrival form NOT filled: host release opens the codes from 05:00 (no reason needed)
+  const td = await book({ unit_id: 'kk-room2', source: 'agoda', checkin_date: myt(0), checkout_date: myt(1) });
+  const tt = tok(td.share.link);
+  assert.equal((await call('GET', '/api/g/' + tt)).json.access.status, 'pending');
+  assert.equal((await host('POST', `/api/host/bookings/${td.id}/access/release`, {})).status, 200);
+  g = await call('GET', '/api/g/' + tt);
+  const mytHour = new Date(Date.now() + 8 * 3600e3).getUTCHours();
+  assert.equal(g.json.access.status, mytHour >= 5 ? 'released' : 'authorized', 'host release skips the arrival form');
+  assert.ok(app.db.prepare("SELECT 1 FROM audit_log WHERE action='access.early_release' AND entity_id=? AND reason='Released by host'").get(td.id));
   // audit never stores secret values
   assert.ok(!app.db.prepare('SELECT group_concat(after_json) j FROM audit_log').get().j.includes('482913'));
   // past stay → expired

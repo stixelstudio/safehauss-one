@@ -50,7 +50,8 @@ function createEmulator({ distDir = path.join(ROOT, 'dist', 'backend'), rootFold
     };
     return {
       getId: () => x.id, getName: () => x.name, getBlob: () => blob(x.u8, x.mime, x.name), getSize: () => x.u8.length,
-      setContent: (s) => { x.u8 = new Uint8Array(Buffer.from(String(s), 'utf8')); return api(x); },
+      setContent: (s) => { x.u8 = new Uint8Array(Buffer.from(String(s), 'utf8')); x.updated = Math.max(Date.now(), (x.updated || 0) + 1); return api(x); },
+      getLastUpdated: () => new Date(x.updated || 1),
       getDescription: () => x.desc, setDescription: (d) => { x.desc = d; return api(x); }, setTrashed: (t) => { x.trashed = !!t; return api(x); },
     };
   }
@@ -66,6 +67,7 @@ function createEmulator({ distDir = path.join(ROOT, 'dist', 'backend'), rootFold
     CacheService: { getScriptCache: () => ({
       get: (k) => (cache.has(k) ? cache.get(k) : null), getAll: (ks) => Object.fromEntries(ks.filter(k => cache.has(k)).map(k => [k, cache.get(k)])),
       put: (k, v) => { if (String(v).length > 100 * 1024) throw new Error('Argument too large: value'); cache.set(k, String(v)); },
+      remove: (k) => { cache.delete(k); },
       putAll: (o) => { for (const [k, v] of Object.entries(o)) { if (String(v).length > 100 * 1024) throw new Error('Argument too large: value'); cache.set(k, String(v)); } },
     }) },
     LockService: { getScriptLock: () => ({ tryLock: () => { if (locked) return false; locked = true; return true; }, waitLock: () => { if (locked) throw new Error('Lock timeout'); locked = true; }, releaseLock: () => { locked = false; } }) },

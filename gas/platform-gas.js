@@ -25,6 +25,26 @@ function create(G, props) {
   }
   const appDir = () => sub(sub(root(), SYS), APP_DIR);
   let current = null; // the request's database (sql.js wrapper)
+  const DBC = 90000;
+  const dbCache = () => { try { return G.CacheService.getScriptCache(); } catch (e) { return null; } };
+  function dbCacheGet(stamp) {
+    const c = dbCache(); if (!c) return null;
+    try {
+      const meta = JSON.parse(c.get('sh1db_meta') || 'null');
+      if (!meta || meta.stamp !== stamp) return null;
+      const keys = Array.from({ length: meta.n }, (_, i) => 'sh1db_' + meta.stamp + '_' + i), got = c.getAll(keys);
+      let s = ''; for (const k of keys) { if (got[k] == null) return null; s += got[k]; }
+      return s.length === meta.len ? s : null;
+    } catch (e) { return null; }
+  }
+  function dbCachePut(s, stamp) {
+    const c = dbCache(); if (!c) return;
+    try {
+      const n = Math.ceil(s.length / DBC), put = {};
+      for (let i = 0; i < n; i++) put['sh1db_' + stamp + '_' + i] = s.slice(i * DBC, (i + 1) * DBC);
+      c.putAll(put, 21600); c.put('sh1db_meta', JSON.stringify({ stamp, n, len: s.length }), 21600);
+    } catch (e) { try { c.remove('sh1db_meta'); } catch (x) { /* ignore */ } }
+  }
   const P = {
     name: 'apps-script',
     toU8, toJava,
@@ -39,8 +59,20 @@ function create(G, props) {
       f.setDescription('SafeHauss ONE database (SQLite, base64). Do not edit, move or share. Restore from 99 Backups if needed.');
       return f;
     },
-    readDb() { const f = P.dbFile(false); if (!f) return null; const s = f.getBlob().getDataAsString(); return s ? new Uint8Array(Buffer.from(s, 'base64')) : null; },
-    writeDb(u8) { P.dbFile(false).setContent(Buffer.from(u8).toString('base64')); },
+    // Speed: the database is also kept in the script cache (chunked). Drive stays the source of truth: the cached
+    // copy is used only when its stamp matches the Drive file's last-updated time, so a restore from backup is seen.
+    readDb() {
+      const f = P.dbFile(false); if (!f) return null;
+      const stamp = String(f.getLastUpdated().getTime());
+      let s = dbCacheGet(stamp);
+      if (s == null) { s = f.getBlob().getDataAsString(); if (s) dbCachePut(s, stamp); }
+      return s ? new Uint8Array(Buffer.from(s, 'base64')) : null;
+    },
+    writeDb(u8) {
+      const f = P.dbFile(false), s = Buffer.from(u8).toString('base64');
+      f.setContent(s);
+      dbCachePut(s, String(G.DriveApp.getFileById(f.getId()).getLastUpdated().getTime()));
+    },
     // ---- private uploads ----
     blobPut(cfg, key, buf, mime) {
       const dir = sub(appDir(), 'uploads');

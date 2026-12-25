@@ -56,6 +56,7 @@ function setSecrets(db, cfg, actor, propertyId, items) {
 }
 
 // MYT wall-clock → epoch ms
+const EARLY_OPEN = '05:00'; // host-released codes show from this time on check-in day
 const myt = (date, time) => Date.parse(`${date}T${time}:00+08:00`);
 
 function state(db, b, nowMs = Date.now()) {
@@ -67,12 +68,15 @@ function state(db, b, nowMs = Date.now()) {
   if (b.guest_status === 'checked_out' || b.access_status === 'revoked') return { status: 'revoked', reasons: ['checked_out'] };
   if (nowMs >= endAt) return { status: 'expired', reasons: ['after_checkout'] };
   const reasons = [];
+  // Host released: from 05:00 on check-in day the codes show, whether or not the arrival form is done.
+  const released = !!b.access_override_at;
   const arrival = db.prepare('SELECT 1 FROM arrivals WHERE booking_id=?').get(b.id);
-  if (!arrival || !b.rules_agreed_at) reasons.push('arrival');
+  if (!released && (!arrival || !b.rules_agreed_at)) reasons.push('arrival');
   if (B.money(db, b.id).due_sen - require('./times').feeHold(db, b.id) > 0) reasons.push('payment');
-  if (reasons.length) return { status: 'pending', reasons, release_at: new Date(releaseAt).toISOString() };
-  if (nowMs >= releaseAt || b.access_override_at) return { status: 'released', reasons: [], release_at: new Date(releaseAt).toISOString(), early: !!b.access_override_at && nowMs < releaseAt };
-  return { status: 'authorized', reasons: ['time'], release_at: new Date(releaseAt).toISOString() };
+  const openAt = released ? myt(b.checkin_date, EARLY_OPEN) : releaseAt;
+  if (reasons.length) return { status: 'pending', reasons, release_at: new Date(openAt).toISOString(), host_released: released };
+  if (nowMs >= openAt) return { status: 'released', reasons: [], release_at: new Date(openAt).toISOString(), early: released && nowMs < releaseAt, host_released: released };
+  return { status: 'authorized', reasons: ['time'], release_at: new Date(openAt).toISOString(), host_released: released };
 }
 
 // What the guest actually receives. Values only when released.
@@ -92,7 +96,7 @@ function guestAccess(db, cfg, b, lang = 'en') {
 }
 
 function override(db, actor, bookingId, reason) {
-  if (!String(reason || '').trim()) throw bad('Reason is required for early release');
+  reason = String(reason || '').trim() || 'Released by host';
   return tx(db, () => {
     const b = B.row(db, bookingId);
     if (b.status !== 'confirmed') throw bad('Booking is not active');

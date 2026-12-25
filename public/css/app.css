@@ -542,3 +542,21 @@ fieldset.tm legend { padding: 0; margin-bottom: .2rem; }
 fieldset.tm { display: grid; gap: .6rem; }
 fieldset.tm > legend { float: left; width: 100%; font-size: 1.05rem; font-weight: 750; color: var(--mocha-900); margin: 0; }
 fieldset.tm > legend + * { clear: both; }
+/* stay summary: colour-coded so check-in / checkout stand out */
+.stay > div { border-width: 1.5px; display: grid; gap: .1rem; align-content: start; }
+.stay small { display: flex; align-items: center; gap: .3rem; }
+.stay b { font-size: 1.05rem; }
+.stay .st-t { font-size: .85rem; color: var(--ink-2, #4a4038); }
+.stay .st-t strong { font-weight: 800; }
+.stay .st-in { background: var(--ok-bg); border-color: var(--ok-line); }
+.stay .st-in small, .stay .st-in .st-t strong { color: var(--ok-fg); }
+.stay .st-out { background: var(--warn-bg); border-color: var(--warn-line); }
+.stay .st-out small, .stay .st-out .st-t strong { color: var(--warn-fg); }
+.stay .st-pax { background: var(--info-bg); border-color: var(--info-line); }
+.stay .st-pax small { color: var(--info-fg); }
+/* house guide + facilities with emoji */
+.tips > .tip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; align-items: start; padding: .7rem .8rem; }
+.tip-e { width: 40px; height: 40px; border-radius: 12px; background: var(--paper); display: grid; place-items: center; font-size: 1.35rem; box-shadow: 0 1px 2px rgba(60, 40, 20, .08); }
+.tip b { display: block; margin-bottom: .1rem; }
+.tip-meta { display: flex; flex-wrap: wrap; gap: .35rem; margin: .2rem 0 .25rem; }
+.tip-meta span { font-size: .78rem; font-weight: 650; background: var(--paper); border-radius: 999px; padding: .1rem .55rem; }

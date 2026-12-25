@@ -955,8 +955,9 @@ async function bookingDetail(id) {
   sh.el.querySelectorAll('[data-treq]').forEach(x => x.onclick = () => { sh.close(); timeSheet(x.dataset.treq); });
   sh.el.querySelectorAll('[data-acc]').forEach(x => x.onclick = () => {
     const rel = x.dataset.acc === 'release';
-    const reason = prompt(rel ? 'Release access codes early — reason (recorded):' : 'Hide access codes from the guest — reason:');
-    if (!reason) return;
+    let reason = 'Released by host';
+    if (rel) { if (!confirm('Release the access codes?\n\nThe guest sees the mailbox PIN and codes from 5:00 AM on check-in day — even if the arrival form is not filled. (Anything still owed must be paid first.)')) return; }
+    else { reason = prompt('Hide access codes from the guest — reason:'); if (!reason) return; }
     busy(x, async () => { try { await api('POST', `/api/host/bookings/${b.id}/access/${x.dataset.acc}`, { reason }); toast(rel ? 'Codes released' : 'Codes hidden'); sh.close(); bookingDetail(b.id); } catch (e) { toast(e.message, true); } });
   });
   const vq = sh.el.querySelector('#vqf');
@@ -1016,7 +1017,7 @@ function arrivalSection(b) {
   const active = b.status.booking === 'confirmed';
   const accHtml = `<div class="money-line"><span>Access codes</span><span class="pill ${acc.status === 'released' ? 'ok' : acc.status === 'pending' ? 'warn' : ''}">${ACC[acc.status]}</span></div>
     ${acc.reasons.length && acc.status !== 'revoked' && acc.status !== 'expired' ? `<p class="small muted">Waiting for: ${acc.reasons.map(r => WHY[r] || r).join(', ')}${acc.release_at ? ' · releases ' + esc(new Date(acc.release_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}</p>` : ''}
-    ${active && acc.status !== 'released' && acc.status !== 'expired' ? '<button class="btn btn-line btn-sm" data-acc="release">Release early…</button>' : ''}
+    ${active && acc.status !== 'released' && acc.status !== 'expired' ? (acc.host_released ? '<p class="small"><span class="pill ok">Released by you</span> Codes show from 5:00 AM on check-in day.</p>' : '<button class="btn btn-primary btn-sm" data-acc="release">Release codes for check-in day</button><p class="small muted">Shows the codes from 5:00 AM on check-in day, without waiting for the arrival form.</p>') : ''}
     ${active && acc.status === 'released' ? '<button class="btn btn-line btn-sm" data-acc="revoke">Hide codes…</button>' : ''}`;
   return `<div class="card stack"><h3>Arrival &amp; access</h3>${arr}${vq}${accHtml}</div>`;
 }
