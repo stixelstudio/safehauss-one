@@ -71,6 +71,6 @@ Rules applied in the new Gallery: Room 1 booking sees Room 1 + shared photos and
 | M9 | KK original full-resolution photos | Only web derivatives | Fine for Gallery; originals optional |
 | M10 | Host DuitNow QR + bank details for staging | Not provided (and must not be the real one in demo) | Staging uses a labelled **DEMO** QR placeholder |
 | M11 | Legal issuer for PDFs | ✅ Provided 25 Dec 2026 | Superteam World Sdn. Bhd. (1496875-D), TIN C 202301002956 — used once STAGING is switched off (owner approval) |
-| M12 | Owner/host agreements, commission basis, cleaning/laundry rates | Not provided | Configurable, empty by default (no assumed rates) |
-| M13 | OTA off-platform deposit policy (Airbnb/Agoda) | Not verified | Per-source switch, default **OFF** with production-gate warning |
+| M12 | Owner/host agreements, commission basis, cleaning/laundry rates | ✅ Provided 25 Dec 2026 | Quick setup in Finance › Owner & host (names typed in the app) |
+| M13 | OTA off-platform deposit policy (Airbnb/Agoda) | ✅ Owner decision 25 Dec 2026 | Deposit + extras collected in the web app (switch ON) |
 | M14 | Refund SLA KK | ✅ Owner confirmed: max 3 days (same as Kajang) | Per-property setting = 3 |

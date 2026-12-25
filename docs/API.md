@@ -147,3 +147,18 @@ Under `/api/host/ops`. Read = `booking.read` (reports: `finance.read`), write = 
 | POST | `/filing/ping` | Test the Drive bridge (409 if not configured, 502 if unreachable/refused) |
 | GET | `/finance-os.json` · `.csv` `?from&to` | Draft journal export with validation (balanced, unique keys). Account mapping is a proposal |
 | POST | `/api/hk/:token/stock` | Housekeeping stock check for that booking's property only |
+
+## P08 — Owner/host wallets, monthly bills, import, go-live (added 25 Dec 2026)
+| Method | Path | Role | Notes |
+|---|---|---|---|
+| GET | `/api/host/finance/owner-wallets` | finance.read | Owner and host wallets: owed since last withdrawal, stays/nights, bills & upkeep taken, history |
+| POST | `/api/host/finance/owner-wallets/:agreement/transfer` | finance.write | Withdraw (transferred) any time: `{period_to?, paid_date?, bank_ref?, proof}` — slip required. Creates settlement → approve → pay (OS/HC + PC + PV) in one transaction |
+| POST | `/api/host/finance/quick-setup` | finance.write | `{kajang_owner, kk_owner, host, from_kajang, from_kk}` — payees + 4 agreements with the agreed terms; idempotent |
+| GET | `/api/host/finance/recurring` | finance.read | Monthly bills with the months still due |
+| POST | `/api/host/finance/recurring` | finance.write | Add/edit a monthly bill `{property_id, category, description, amount?, start_month}` (empty amount = varies) |
+| POST | `/api/host/finance/recurring/:id/post` | finance.write | Add the bill for a month as a payable expense `{month, amount?, file?}` — once per bill per month |
+| POST | `/api/host/bookings/import` | booking.write | Past bookings from CSV `{csv, dry_run?}` — no charges, deposits or documents; past stays marked checked out |
+| POST | `/api/host/go-live` | finance.write | `{code, confirm:'GO LIVE', clear_test_data}` — backup first, optional test-data clear, STAGING off for good |
+
+Agreement bases added: `owner_per_night` (RM/night, optional rate per unit, cleaning per booking, bills & upkeep categories taken from the share once each),
+`host_components` (commission per night + cleaning per checked-out stay by unit + laundry only when the laundry task is completed), `host_residual`.
