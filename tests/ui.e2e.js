@@ -398,6 +398,13 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await fp.click('#fxf [type=submit]');
   const et = await toastLike(fp, /SH-PV-/);
   check('F04-ui', /SH-PV-/.test(et), 'expense with receipt, paid → PV: ' + et);
+  // document register: RV / PV kept and filterable
+  await fp.click('[data-ft=docs]'); await fp.waitForSelector('#docl .dsum');
+  check('DOC-ui', await fp.evaluate(() => [...document.querySelectorAll('#docl .dt')].some(x => x.textContent === 'PV') && !!document.querySelector('#docl a[data-api-href$=".pdf"]')), 'Documents tab lists PV with Open PDF');
+  await fp.click('[data-dg=pv]'); await fp.waitForFunction(() => document.querySelectorAll('#docl .dt').length && [...document.querySelectorAll('#docl .dt')].every(x => x.textContent === 'PV'));
+  check('DOC-ui-filter', true, 'PV filter shows only PVs');
+  await fp.screenshot({ path: `${SHOTS}/host-docs-1440.png` });
+  await fp.click('[data-dg=""]'); await fp.click('[data-ft=overview]'); await fp.waitForSelector('#fv .kpis');
   // bill without paying → no PV
   await fp.click('[data-ft=expenses]'); await fp.waitForSelector('#fv [data-fa=expense]');
   await fp.click('#fv [data-fa=expense]'); await fp.waitForSelector('#fxf');

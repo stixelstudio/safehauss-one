@@ -257,3 +257,18 @@ test('F07 period report reconciles: revenue/fees/deposits/cash/expenses, no doub
   assert.ok(led.rows.filter(r => r.reconciled_at).length >= 3);
   assert.ok(Array.isArray(led.duplicates));
 });
+
+test('DOCS host document register lists RV and PV with amount, party and filters; staff without finance access refused', async () => {
+  const all = (await host('GET', '/api/host/finance/documents')).json.documents;
+  assert.ok(all.some(x => x.doc_type === 'RV') && all.some(x => x.doc_type === 'PV'), 'RV and PV kept');
+  for (const x of all) { assert.ok(x.serial && x.title && typeof x.amount_sen === 'number', JSON.stringify(x)); assert.ok(!('payload_json' in x)); }
+  const rv = (await host('GET', '/api/host/finance/documents?group=rv')).json.documents;
+  assert.ok(rv.length && rv.every(x => x.doc_type === 'RV'));
+  const pv = (await host('GET', '/api/host/finance/documents?type=PV')).json.documents;
+  assert.ok(pv.length && pv.every(x => x.doc_type === 'PV'));
+  const one = (await host('GET', '/api/host/finance/documents?q=' + encodeURIComponent(pv[0].serial))).json.documents;
+  assert.deepEqual(one.map(x => x.serial), [pv[0].serial]);
+  assert.equal((await host('GET', '/api/host/finance/documents?month=1999-01')).json.documents.length, 0);
+  assert.equal((await call('GET', '/api/host/finance/documents')).status, 401);
+});
+

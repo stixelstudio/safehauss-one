@@ -560,3 +560,21 @@ fieldset.tm > legend + * { clear: both; }
 .tip b { display: block; margin-bottom: .1rem; }
 .tip-meta { display: flex; flex-wrap: wrap; gap: .35rem; margin: .2rem 0 .25rem; }
 .tip-meta span { font-size: .78rem; font-weight: 650; background: var(--paper); border-radius: 999px; padding: .1rem .55rem; }
+/* host document register (RV / PV / receipts) */
+.dsum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-bottom: .75rem; }
+.dsum > div { background: var(--sand-50); border: 1px solid var(--line); border-radius: var(--r-md); padding: .55rem .7rem; display: grid; gap: .05rem; }
+.dsum small { font-size: .72rem; font-weight: 700; color: var(--ink-3); text-transform: uppercase; }
+.dsum b { font-size: 1.2rem; color: var(--mocha-900); }
+.dlist { display: grid; gap: .45rem; }
+.drow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .65rem; align-items: center; border: 1px solid var(--line); border-radius: var(--r-md); padding: .6rem .7rem; background: var(--paper); }
+.drow.void { opacity: .6; }
+.dmid { min-width: 0; } .dmid .small { overflow-wrap: anywhere; }
+.dend { display: grid; justify-items: end; gap: .3rem; }
+.dt { min-width: 44px; text-align: center; border-radius: 10px; padding: .35rem .3rem; font-weight: 800; font-size: .8rem; background: var(--sand-50); color: var(--mocha-900); }
+.dt-rv { background: var(--ok-bg); color: var(--ok-fg); } .dt-pv { background: var(--warn-bg); color: var(--warn-fg); }
+.dt-or, .dt-dr, .dt-inv { background: var(--info-bg); color: var(--info-fg); }
+.bad-t { color: var(--bad-fg, #9A3329); }
+#docl.loading { opacity: .5; }
+@media (max-width: 520px) { .drow { grid-template-columns: auto minmax(0, 1fr); } .dend { grid-column: 1 / -1; grid-auto-flow: column; justify-content: space-between; align-items: center; } }
+.chip.on { background: var(--mocha-900); border-color: var(--mocha-900); color: var(--paper); }
+.docbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; } .docbar label { display: grid; gap: .2rem; } .docbar #docq { flex: 1 1 220px; min-width: 0; }

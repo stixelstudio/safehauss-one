@@ -433,13 +433,45 @@ async function finLedger() {
   return `${dup}<p class="small muted">Tick each line once you see it on the bank statement. Reverse only a wrong record — it adds an opposite entry, voids its documents and issues a credit note; nothing is deleted.</p>
     ${canWrite() && rows ? '<button class="btn btn-line btn-sm" id="rec">Save ticks</button>' : ''}<div class="card ledger">${rows || '<div class="empty">No bank movements in this period.</div>'}</div>`;
 }
+// Document register: every RV, PV, receipt, invoice and statement the system issued — kept here for the host.
+const DOCG = [['', 'All'], ['rv', 'RV · money in'], ['pv', 'PV · money out'], ['guest', 'Guest receipts & invoices'], ['payee', 'Owner & host statements']];
+F.doc = F.doc || { group: '', month: '', q: '' };
+async function docRows() {
+  const qs = new URLSearchParams(Object.entries(F.doc).filter(([, v]) => v)).toString();
+  const r = await cget('/api/host/finance/documents' + (qs ? '?' + qs : ''));
+  const list = r.documents;
+  const sum = (t) => list.filter(x => x.doc_type === t && x.status !== 'void').reduce((s, x) => s + x.amount_sen, 0);
+  const head = `<div class="dsum"><div><small>RV · money in</small><b>${list.filter(x => x.doc_type === 'RV').length}</b><span class="mono">${rm(sum('RV'))}</span></div>
+    <div><small>PV · money out</small><b>${list.filter(x => x.doc_type === 'PV').length}</b><span class="mono">${rm(sum('PV'))}</span></div>
+    <div><small>All documents</small><b>${list.length}</b><span class="small muted">${F.doc.month ? esc(F.doc.month) : 'all months'}</span></div></div>`;
+  const row = (x) => `<div class="drow${x.status === 'void' ? ' void' : ''}">
+    <span class="dt dt-${esc(x.doc_type.toLowerCase())}">${esc(x.doc_type)}</span>
+    <div class="dmid"><b>${esc(x.title)}</b> <span class="small muted mono">${esc(x.serial)}</span>
+      <div class="small">${esc(x.party || '—')}${x.about ? ' · ' + esc(x.about) : ''}</div>
+      <div class="small muted">${esc(d(x.created_at.slice(0, 10)))}${x.booking_ref ? ' · ' + esc(x.booking_ref) : ''}${x.filed ? ' · ✓ saved to Drive' : ''}${x.status === 'void' ? ' · <b class="bad-t">VOID</b>' : ''}</div></div>
+    <div class="dend"><span class="mono">${rm(x.amount_sen)}</span><a class="btn btn-line btn-sm" href="#" data-api-href="/api/host/docs/${esc(x.serial)}.pdf" target="_blank" rel="noopener">Open PDF</a></div></div>`;
+  return head + (list.length ? `<div class="dlist">${list.map(row).join('')}</div>` : '<div class="empty">No documents match.</div>')
+    + (list.some(x => x.staging) ? '<p class="small muted">Documents marked STAGING are demo samples until the issuer details are approved.</p>' : '');
+}
 async function finDocs() {
-  const r = await cget('/api/host/finance/documents');
-  const AUD = { guest: 'Guest', internal: 'Internal', payee: 'Payee' };
-  return `<div class="card">${r.documents.map(x => `<div class="money-line"><span>${docLink(x.serial)} <span class="small muted">${esc(AUD[x.audience])} · ${esc(d(x.created_at.slice(0, 10)))}</span></span>${x.status === 'void' ? '<span class="pill bad">Void</span>' : ''}</div>`).join('') || '<div class="empty">No documents.</div>'}</div>
-    <p class="small muted">All documents are STAGING samples until the issuer details are approved.</p>`;
+  return `<div class="card stack"><h2>Documents</h2>
+    <p class="small muted">Every Receipt Voucher (RV), Payment Voucher (PV), receipt, invoice and statement is kept here. RV is made when money comes in, PV when money goes out. Open any one as a PDF to download or print.</p>
+    <div class="chips" id="docg">${DOCG.map(([k, l]) => `<button class="chip${F.doc.group === k ? ' on' : ''}" data-dg="${k}">${esc(l)}</button>`).join('')}</div>
+    <div class="docbar"><label class="small">Month <input type="month" id="docm" value="${esc(F.doc.month)}"></label>
+      <input type="search" id="docq" placeholder="Search serial, name, booking…" value="${esc(F.doc.q)}">
+      ${canWrite() ? '<button class="btn btn-line btn-sm" id="docfile">Save all to Google Drive now</button>' : ''}</div>
+    <div id="docl">${await docRows()}</div></div>`;
+}
+function wireDocs(v) {
+  const box = v.querySelector('#docl'); if (!box) return;
+  const reload = async () => { box.classList.add('loading'); try { box.innerHTML = await docRows(); } catch (e) { toast(e.message, true); } box.classList.remove('loading'); };
+  v.querySelectorAll('[data-dg]').forEach(b => b.onclick = () => { F.doc.group = b.dataset.dg; v.querySelectorAll('[data-dg]').forEach(x => x.classList.toggle('on', x === b)); reload(); });
+  const m = v.querySelector('#docm'); m.onchange = () => { F.doc.month = m.value; reload(); };
+  const q = v.querySelector('#docq'); let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => { F.doc.q = q.value.trim(); reload(); }, 350); };
+  const fb = v.querySelector('#docfile'); if (fb) fb.onclick = () => busy(fb, async () => { try { const r = await api('POST', '/api/host/ops/filing/run'); toast(r.adapter === 'drive' ? `${r.filed.length} saved to Google Drive${r.failed && r.failed.length ? `, ${r.failed.length} will retry` : ''}` : r.note); reload(); } catch (e) { toast(e.message, true); } });
 }
 function wireFin(v) {
+  wireDocs(v);
   const on = (sel, fn) => v.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
   const rpt = v.querySelector('#rpt'); if (rpt) rpt.onclick = () => busy(rpt, async () => {
     const r = await cget('/api/host/finance/report?' + fq());

@@ -15,6 +15,30 @@ const P = require('./payments');
 const A = require('./access');
 const F = require('./files');
 const PDF = require('./pdf');
+// Document register for the host: every PDF the system issued (RV, PV, receipts, invoices, statements), newest first.
+const DOC_GROUP = { RV: 'rv', PV: 'pv', INV: 'guest', OR: 'guest', DR: 'guest', RF: 'guest', DS: 'guest', CN: 'guest', OS: 'payee', HC: 'payee', PC: 'payee' };
+function docRegister(db, q) {
+  const filed = new Set(db.prepare("SELECT document_id d FROM filing_remote WHERE adapter='drive' UNION SELECT document_id FROM filing_log").all().map(r => r.d));
+  const rows = db.prepare('SELECT d.id, d.serial, d.doc_type, d.audience, d.status, d.staging, d.created_at, d.payload_json, b.ref booking_ref FROM documents d LEFT JOIN bookings b ON b.id=d.booking_id ORDER BY d.created_at DESC, d.serial DESC LIMIT 2000').all();
+  const month = /^\d{4}-\d{2}$/.test(q.month || '') ? q.month : null, type = DOC_GROUP[String(q.type || '').toUpperCase()] ? String(q.type).toUpperCase() : null;
+  const group = ['rv', 'pv', 'guest', 'payee'].includes(q.group) ? q.group : null, text = String(q.q || '').trim().toLowerCase().slice(0, 60);
+  const out = [];
+  for (const r of rows) {
+    if (month && !r.created_at.startsWith(month)) continue;
+    if (type && r.doc_type !== type) continue;
+    if (group && DOC_GROUP[r.doc_type] !== group) continue;
+    let p = {}; try { p = JSON.parse(r.payload_json); } catch { /* keep empty */ }
+    const lines = p.lines || p.allocations || [];
+    const amount = p.total_sen ?? (p.payment && p.payment.transaction_amount_sen) ?? lines.reduce((s, l) => s + (l.amount_sen || 0), 0);
+    const party = (p.guest && p.guest.name) || (p.to && p.to.name) || '';
+    const about = p.title_note || (lines[0] && lines[0].description) || '';
+    const row = { serial: r.serial, doc_type: r.doc_type, title: PDF.TITLES[r.doc_type] || r.doc_type, audience: r.audience, status: r.status, staging: !!r.staging, created_at: r.created_at,
+      amount_sen: amount, party, about: String(about).slice(0, 90), booking_ref: r.booking_ref || p.booking_ref || null, filed: filed.has(r.id) };
+    if (text && ![row.serial, row.party, row.about, row.booking_ref || '', row.title].some(x => String(x).toLowerCase().includes(text))) continue;
+    out.push(row); if (out.length >= 300) break;
+  }
+  return out;
+}
 const R = require('./refunds');
 const HK = require('./housekeeping');
 const FN = require('./finance');
@@ -254,7 +278,7 @@ function createRouter(cfg, dbIn) {
         ['GET', /^\/api\/host\/finance\/report$/, (req, m, url) => { rd('finance.read')(req); return FN.report(db, q(url)); }],
         ['GET', /^\/api\/host\/finance\/report\.csv$/, (req, m, url) => { const s = rd('reports.export')(req); const r = FN.report(db, q(url)); audit_(s, 'report.export', r.period);
           return csvOut(`safehauss-report-${r.period.from}-${r.period.to}.csv`, '\ufeff' + FN.reportCsv(r)); }],
-        ['GET', /^\/api\/host\/finance\/documents$/, (req) => { R_(req); return { documents: db.prepare("SELECT serial, doc_type, audience, status, booking_id, settlement_id, created_at FROM documents ORDER BY created_at DESC LIMIT 300").all() }; }],
+        ['GET', /^\/api\/host\/finance\/documents$/, (req) => { R_(req); return { documents: docRegister(db, Object.fromEntries(req.query || [])) }; }],
       ];
     })(),
     // ---- operations (P06) ----
