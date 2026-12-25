@@ -90,6 +90,7 @@ function saveAgreement(db, cfg, actor, f) {
       if (!db.prepare('SELECT 1 FROM units WHERE id=? AND property_id=?').get(u, f.property_id)) throw bad('Unknown unit ' + u);
       const sen = toSen(v); if (sen <= 0) throw bad('Unit rate must be more than 0'); ur[u] = sen; }
     if (Object.keys(ur).length) params.unit_rates = ur;
+    if (Array.isArray(f.deduct_cats)) { if (f.deduct_cats.some(c => !EXPENSE_CATS.includes(c))) throw bad('Unknown cost category'); params.deduct_cats = f.deduct_cats; }
   }
   if (/share/.test(f.basis)) {
     params.pct = Number(f.pct); if (!(params.pct > 0 && params.pct <= 100)) throw bad('Percentage must be between 0 and 100');
@@ -381,6 +382,16 @@ function costs(db, propertyId, from, to) {
   const split = db.prepare(`SELECT COALESCE(SUM(s.amount_sen),0) s FROM expense_splits s JOIN expenses e ON e.id=s.expense_id WHERE e.status<>'void' AND s.property_id=? AND e.incurred_date BETWEEN ? AND ?`).get(propertyId, from, to).s;
   return direct + split;
 }
+// Expense categories taken from the owner's share by default (owner decision 25 Dec 2026: maintenance fee,
+// Indah Water / electricity, aircond service and other repairs). Turnover cleaning and laundry are not included.
+const OWNER_DEDUCT_DEFAULT = ['building_fees', 'utilities', 'maintenance', 'equipment'];
+function ownerCostLines(db, propertyId, from, to, cats) {
+  if (!cats.length) return [];
+  const ph = cats.map(() => '?').join(',');
+  const direct = db.prepare(`SELECT description, category, incurred_date, amount_sen FROM expenses WHERE status<>'void' AND property_id=? AND incurred_date BETWEEN ? AND ? AND category IN (${ph}) ORDER BY incurred_date`).all(propertyId, from, to, ...cats);
+  const split = db.prepare(`SELECT e.description, e.category, e.incurred_date, s.amount_sen FROM expense_splits s JOIN expenses e ON e.id=s.expense_id WHERE e.status<>'void' AND s.property_id=? AND e.incurred_date BETWEEN ? AND ? AND e.category IN (${ph}) ORDER BY e.incurred_date`).all(propertyId, from, to, ...cats);
+  return [...direct, ...split].sort((a, b) => a.incurred_date.localeCompare(b.incurred_date)).map(r => ({ description: `${r.description} · ${r.incurred_date}`, category: r.category, amount_sen: r.amount_sen }));
+}
 function costLines(db, propertyId, from, to) {
   // Same expenses as costs(), grouped by category — shown as deductions on the host allowance slip.
   const rows = db.prepare(`SELECT category, SUM(a) s FROM (
@@ -414,7 +425,7 @@ function calcSettlement(db, f) {
   const opCosts = costs(db, a.property_id, from, to);
   const baseVal = { gross, net_of_platform_fees: gross - fees, net_after_costs: gross - fees - opCosts }[p.base];
   const months = monthsIn(from, to);
-  let amount, formula, slipOwner = [], perNight = null;
+  let amount, formula, slipOwner = [], perNight = null, ownerDeduct = [];
   switch (a.basis) {
     case 'owner_fixed_monthly': case 'host_fixed_monthly':
       if (from.slice(8) !== '01' || new Date(Date.parse(to) + 86400e3).getUTCDate() !== 1) throw bad('Monthly agreements settle whole calendar months (1st to last day)');
@@ -429,6 +440,10 @@ function calcSettlement(db, f) {
       amount = perNight.reduce((x, r) => x + r.amount_sen, 0);
       const nights = perNight.reduce((x, r) => x + r.nights, 0);
       formula = `${nights} night(s) × ${p.unit_rates ? 'unit rate' : 'RM' + (p.amount_sen / 100).toFixed(2)}${cl ? ` - cleaning RM${(cl / 100).toFixed(2)} × ${perNight.length} booking(s)` : ''}`;
+      // Owner pays the property's bills and upkeep: SafeHauss pays them, then takes them from the owner's share.
+      ownerDeduct = ownerCostLines(db, a.property_id, from, to, p.deduct_cats || OWNER_DEDUCT_DEFAULT);
+      const dsum = ownerDeduct.reduce((x, r) => x + r.amount_sen, 0);
+      if (dsum) { formula += ` - bills & upkeep RM${(dsum / 100).toFixed(2)}`; amount -= dsum; }
       break;
     }
     case 'host_residual': {
@@ -447,10 +462,10 @@ function calcSettlement(db, f) {
   }
   const prior = db.prepare("SELECT COALESCE(SUM(amount_sen),0) s FROM settlements WHERE agreement_id=? AND status='paid' AND period_from<=? AND period_to>=?").get(a.id, to, from).s;
   return { agreement: { id: a.id, basis: a.basis, label: BASES[a.basis], params: p, payee: a.payee, payee_id: a.payee_id, property_id: a.property_id },
-    period: { from, to, months }, bookings: perNight || rows, totals: { gross_sen: gross, platform_fees_sen: fees, operating_costs_sen: opCosts, base_sen: baseVal ?? null, eligible: perNight ? perNight.length : elig.length, excluded: perNight ? 0 : rows.length - elig.length },
+    period: { from, to, months }, bookings: perNight || rows, owner_deductions: ownerDeduct, totals: { gross_sen: gross, platform_fees_sen: fees, operating_costs_sen: opCosts, base_sen: baseVal ?? null, eligible: perNight ? perNight.length : elig.length, excluded: perNight ? 0 : rows.length - elig.length },
     formula, amount_sen: amount, prior_paid_overlapping_sen: prior,
     ...(a.basis.startsWith('host') ? { slip: { costs: costLines(db, a.property_id, from, to), owner: slipOwner } } : {}),
-    notes: ['owner_per_night', 'host_per_booking'].includes(a.basis) ? [a.basis === 'host_per_booking' ? 'Counts every stay that has checked out in the period, at the agreed amount per stay.' : 'Counts every stay that has checked out in the period, at the agreed rate per night, less the agreed cleaning amount per booking.', 'Agreement terms were entered by the owner; SafeHauss assumes no rates.']
+    notes: ['owner_per_night', 'host_per_booking'].includes(a.basis) ? [a.basis === 'host_per_booking' ? 'Counts every stay that has checked out in the period, at the agreed amount per stay.' : 'Counts every stay that has checked out in the period, at the agreed rate per night, less the agreed cleaning amount per booking, less the property bills and upkeep (maintenance fee, utilities, aircond service and repairs) paid by SafeHauss.', 'Agreement terms were entered by the owner; SafeHauss assumes no rates.']
       : ['Refundable deposits are excluded.', 'OTA bookings count only after the platform payout is received.', 'Agreement terms were entered by the owner; SafeHauss assumes no rates.'] };
 }
 // ---------------- owner wallets ----------------
@@ -461,17 +476,18 @@ function ownerWallets(db) {
   return ags.map(a => {
     const last = db.prepare("SELECT MAX(period_to) t FROM settlements WHERE agreement_id=? AND status<>'void'").get(a.id).t;
     const from = last ? addDay(last, 1) : a.effective_from, to = today();
-    let owed = 0, nights = 0, stays = 0, note = null;
+    let owed = 0, nights = 0, stays = 0, note = null, deductions = [], earned = 0;
     if (from <= to) {
       if (a.basis === 'owner_fixed_monthly') {
         const end = new Date(Date.parse(to.slice(0, 7) + '-01T00:00:00Z') - 864e5).toISOString().slice(0, 10); // last full month
         if (end >= from && from.slice(8) === '01') { const c = calcSettlement(db, { agreement_id: a.id, period_from: from, period_to: end }); owed = c.amount_sen; note = `Up to ${end} (whole months)`; }
         else note = 'Fixed rent is counted per whole month';
-      } else { const c = calcSettlement(db, { agreement_id: a.id, period_from: from, period_to: to }); owed = c.amount_sen; stays = c.totals.eligible; nights = (c.bookings || []).reduce((x, r) => x + (r.nights || 0), 0); }
+      } else { const c = calcSettlement(db, { agreement_id: a.id, period_from: from, period_to: to }); owed = c.amount_sen; stays = c.totals.eligible; nights = (c.bookings || []).reduce((x, r) => x + (r.nights || 0), 0);
+        deductions = c.owner_deductions || []; earned = owed + deductions.reduce((x, r) => x + r.amount_sen, 0); }
     }
     const history = db.prepare("SELECT s.period_from, s.period_to, s.amount_sen, t.txn_date paid_date, t.bank_ref FROM settlements s LEFT JOIN transactions t ON t.id=s.transaction_id WHERE s.agreement_id=? AND s.status='paid' ORDER BY s.period_to DESC LIMIT 24").all(a.id);
     return { agreement_id: a.id, basis: a.basis, label: BASES[a.basis], payee: a.payee, payee_id: a.payee_id, property_id: a.property_id, property: a.property,
-      since: from, until: to, owed_sen: owed, stays, nights, note, paid_total_sen: history.reduce((x, h) => x + h.amount_sen, 0), history };
+      since: from, until: to, owed_sen: owed, earned_sen: earned, deductions, stays, nights, note, paid_total_sen: history.reduce((x, h) => x + h.amount_sen, 0), history };
   });
 }
 // One step at month end: settle everything up to `period_to`, approve and record the bank transfer (OS + PC + PV).
@@ -526,7 +542,7 @@ function paySettlement(db, cfg, actor, sid, f) {
     db.prepare("UPDATE settlements SET status='paid', transaction_id=? WHERE id=?").run(tid, sid);
     const to = { name: payee.name };
     const transfer = { method: 'bank', bank_ref: ref, transferred_date: date, recipient: { holder: payee.name, account_masked: payee.bank_last4 ? '•••• ' + payee.bank_last4 : null }, confirmed_by: actorName(db, actor) };
-    const lines = ['owner_per_night', 'host_per_booking'].includes(c.agreement.basis) ? c.bookings.map(r => ({ description: r.desc, amount_sen: r.amount_sen })) : [...c.bookings.map(r => ({ description: `${r.ref} · ${r.source} · out ${r.checkout}${r.eligible ? ` · gross RM${(r.gross_sen / 100).toFixed(2)}${r.fee_sen ? ', platform fee RM' + (r.fee_sen / 100).toFixed(2) : ''}` : ' · excluded: ' + r.note}`, amount_sen: r.eligible ? r.gross_sen - r.fee_sen : 0, info: true }))];
+    const lines = ['owner_per_night', 'host_per_booking'].includes(c.agreement.basis) ? [...c.bookings.map(r => ({ description: r.desc, amount_sen: r.amount_sen })), ...(c.owner_deductions || []).map(r => ({ description: 'Less: ' + r.description, amount_sen: -r.amount_sen }))] : [...c.bookings.map(r => ({ description: `${r.ref} · ${r.source} · out ${r.checkout}${r.eligible ? ` · gross RM${(r.gross_sen / 100).toFixed(2)}${r.fee_sen ? ', platform fee RM' + (r.fee_sen / 100).toFixed(2) : ''}` : ' · excluded: ' + r.note}`, amount_sen: r.eligible ? r.gross_sen - r.fee_sen : 0, info: true }))];
     if (c.totals.base_sen != null) lines.push({ description: `Basis — ${c.agreement.params.base.replace(/_/g, ' ')}${c.totals.operating_costs_sen && c.agreement.params.base === 'net_after_costs' ? ` (operating costs RM${(c.totals.operating_costs_sen / 100).toFixed(2)} deducted)` : ''}`, amount_sen: c.totals.base_sen });
     if (!['owner_per_night', 'host_per_booking'].includes(c.agreement.basis)) lines.push({ description: `${s.kind === 'owner' ? 'Owner amount' : 'Commission'}: ${c.formula}`, amount_sen: s.amount_sen });
     const stmtType = s.kind === 'owner' ? 'OS' : 'HC';
@@ -676,6 +692,6 @@ function reportCsv(r) {
   return L.map(row => row.map(c => typeof c === 'number' ? c.toFixed(2) : '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n') + '\r\n';
 }
 
-module.exports = { saveRecurring, listRecurring, postRecurring, ownerWallets, ownerTransfer, OUT_CATS, EXPENSE_CATS, IN_CATS, BASES, PAYEE_KINDS, listPayees, savePayee, revealPayee, listAgreements, saveAgreement, endAgreement,
+module.exports = { OWNER_DEDUCT_DEFAULT, saveRecurring, listRecurring, postRecurring, ownerWallets, ownerTransfer, OUT_CATS, EXPENSE_CATS, IN_CATS, BASES, PAYEE_KINDS, listPayees, savePayee, revealPayee, listAgreements, saveAgreement, endAgreement,
   createPayout, receivePayout, resolvePayout, payout, listPayouts, otaExpected, createExpense, payExpense, voidExpense, expense, listExpenses, receiveOther,
   bookingRevenue, calcSettlement, createSettlement, approveSettlement, paySettlement, voidSettlement, settlement, listSettlements, reverse, ledger, reconcile, duplicates, summary, report, reportCsv };

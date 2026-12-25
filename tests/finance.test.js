@@ -292,7 +292,7 @@ test('DOCS host document register lists RV and PV with amount, party and filters
 test('WALLET owner paid per night (less cleaning) builds up in a wallet; month-end transfer recorded in one step, no owner account needed', async () => {
   const ow = (await host('POST', '/api/host/finance/payees', { kind: 'owner', name: 'Demo KK Owner' })).json.id;
   assert.ok(ow, 'owner payee without a bank account');
-  const ag = await host('POST', '/api/host/finance/agreements', { payee_id: ow, property_id: 'suterabay', basis: 'owner_per_night', amount: '120', cleaning: '20', effective_from: myt(-200) });
+  const ag = await host('POST', '/api/host/finance/agreements', { payee_id: ow, property_id: 'suterabay', basis: 'owner_per_night', amount: '120', cleaning: '20', deduct_cats: [], effective_from: myt(-200) });
   assert.equal(ag.status, 200, ag.text);
   // two finished stays at Sutera Bay: 2 nights + 1 night; one future stay that must not count yet
   const mk = async (ci, co, unit) => { n++; const r = await host('POST', '/api/host/bookings', { unit_id: unit, checkin_date: myt(ci), checkout_date: myt(co), pax: 2, guest_name: 'Demo W' + n, guest_phone: '01500000' + String(n).padStart(2, '0'), source: 'agoda', platform_amount: '300' }); assert.equal(r.status, 200, r.text); return r.json; };
@@ -341,4 +341,22 @@ test('BILLS monthly bills: seeded Kajang/Sutera Bay templates show as due; add o
   assert.ok(!b.find(x => x.id === 'rcc_kj_maint').due.includes(m));
   const add = await host('POST', '/api/host/finance/recurring', { property_id: 'kajang2', category: 'utilities', description: 'Kajang 2 internet', amount: '99' });
   assert.equal(add.status, 200, add.text);
+});
+
+test('WALLET-DEDUCT owner share less bills and upkeep (maintenance fee, electricity, aircond service); cleaning supplies not taken', async () => {
+  const ow = (await host('POST', '/api/host/finance/payees', { kind: 'owner', name: 'Demo KJ Owner' })).json.id;
+  const from = myt(-300), to = myt(-260);
+  const ag = await host('POST', '/api/host/finance/agreements', { payee_id: ow, property_id: 'kajang2', basis: 'owner_per_night', amount: '120', cleaning: '20', effective_from: from });
+  assert.equal(ag.status, 200, ag.text);
+  n++; const b = await host('POST', '/api/host/bookings', { unit_id: 'kj-entire', checkin_date: myt(-290), checkout_date: myt(-287), pax: 2, guest_name: 'Demo D' + n, guest_phone: '01700000' + String(n).padStart(2, '0'), source: 'airbnb', platform_amount: '600' });
+  assert.equal(b.status, 200, b.text);
+  const ex = async (category, amount, description) => { const r = await host('POST', '/api/host/finance/expenses', { property_id: 'kajang2', category, description, amount, incurred_date: myt(-280), confirm_duplicate: true }); assert.equal(r.status, 200, r.text); };
+  await ex('building_fees', '165', 'Demo maintenance fee'); await ex('building_fees', '16', 'Demo Indah Water'); await ex('maintenance', '90', 'Demo aircond service');
+  await ex('toiletries', '30', 'Demo toiletries (not owner cost)');
+  const pv = await host('POST', '/api/host/finance/settlements/preview', { agreement_id: ag.json.id, period_from: from, period_to: to });
+  assert.equal(pv.status, 200, pv.text);
+  assert.equal(pv.json.amount_sen, 3 * 12000 - 2000 - (16500 + 1600 + 9000), '3 nights × 120 − 20 cleaning − bills & upkeep');
+  assert.equal(pv.json.owner_deductions.length, 3);
+  const st = await host('POST', '/api/host/finance/settlements', { agreement_id: ag.json.id, period_from: from, period_to: to });
+  assert.equal(st.status, 200, st.text);
 });
