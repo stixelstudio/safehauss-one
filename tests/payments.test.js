@@ -348,7 +348,7 @@ test('T03 Sutera Bay arrival asks no transport; arrival time 10:00 AM at the ear
 
 test('IMPORT past bookings from the CSV template: preview first, then import; no charges, past stays checked out; bad rows reported', async () => {
   const fs2 = require('fs');
-  let csv = fs2.readFileSync(require('path').join(__dirname, '../public/csv/past-bookings-template.csv'), 'utf8');
+  let csv = fs2.readFileSync(require('path').join(__dirname, '../public/csv/past-bookings.csv'), 'utf8');
   const d = (n) => myt(n), dm = (n) => { const [y, m, dd] = myt(n).split('-'); return `${dd}/${m}/${y}`; };
   csv = ['unit,checkin_date,checkout_date,guest_name,guest_phone,pax,source,booking_value_rm,platform_ref,remarks',
     `kj-entire,${d(-500)},${d(-498)},Demo Past One,0100000091,4,direct,360,,"Paid in old system, cash"`,

@@ -849,7 +849,7 @@ function moreView() {
     <div class="card stack"><h2>Access codes</h2><p class="small muted">Stored encrypted. Released to the guest only when arrival + rules are done, nothing is owed, and from 12:00 PM on check-in day. Changing a code here does not change the physical lock.</p>
       <button class="btn btn-line" data-sec="kajang2">Kajang 2</button><button class="btn btn-line" data-sec="suterabay">Sutera Bay KK</button></div>
     <div class="card stack"><h2>Import past bookings</h2><p class="small muted">Key in old orders in a spreadsheet, save as CSV, then upload. Past orders are saved for records and reports only — no payments, deposits or documents are created. Check the preview before importing.</p>
-      <a class="btn btn-line" href="csv/past-bookings-template.csv" download>Download CSV template</a>
+      <a class="btn btn-line" href="csv/past-bookings.csv" download>Download CSV template</a>
       <label class="f">CSV file<input type="file" id="impf" accept=".csv,text/csv"></label><div id="impr" class="stack small"></div>
       <div class="row wrap gap"><button class="btn btn-line" id="imp-pre">Preview</button><button class="btn btn-primary hidden" id="imp-go">Import</button></div></div>
     ${S.staging ? `<div class="card stack golive"><h2>🚀 Go live</h2><p class="small">When your phone tests are done: makes a backup of the database, clears the test data (optional), and turns STAGING off. After this, documents carry <b>Superteam World Sdn. Bhd.</b> and the demo labels are gone. This cannot be undone from the app.</p>
