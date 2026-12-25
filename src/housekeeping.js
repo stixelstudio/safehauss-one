@@ -32,7 +32,7 @@ function shareLink(db, cfg, actor, bookingId, renew) {
     let l = renew ? null : activeLink(db, cfg, bookingId);
     if (!l) { issueLink(db, cfg, bookingId); l = activeLink(db, cfg, bookingId); audit(db, actor, 'hk.link', 'booking', bookingId); }
     const b = db.prepare('SELECT b.ref, u.name unit, p.name property, b.checkout_date FROM bookings b JOIN units u ON u.id=b.unit_id JOIN properties p ON p.id=b.property_id WHERE b.id=?').get(bookingId);
-    const text = `SafeHauss housekeeping — ${b.property} · ${b.unit}\nGuest checked out (${b.checkout_date}). Please inspect first, then clean and do the laundry.\n${l.link}\n(Link valid 72 hours. Do not forward.)`;
+    const text = `🧹 SafeHauss housekeeping\n📍 ${b.property} · ${b.unit}\n🧳 Guest checked out (${b.checkout_date})\n\nPlease:\n1️⃣ Inspect first (photos of anything wrong)\n2️⃣ Clean the unit\n3️⃣ Laundry if needed — tick it in the link only when washed\n\n🔗 ${l.link}\n⏳ Link valid 72 hours · please don't forward. Terima kasih! 🙏`;
     return { ...l, text, whatsapp: 'https://wa.me/?text=' + encodeURIComponent(text) };
   });
 }

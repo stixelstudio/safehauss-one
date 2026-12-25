@@ -206,7 +206,7 @@ function render() {
   const okNa = ['wait', 'stay', 'done', 'payment_review'].includes(V.next_action);
   const after = b.status.guest === 'checked_out' || ['cancelled', 'closed'].includes(V.next_action); // stay over: guides and codes are gone, refund + receipts stay
   const target = { arrival: 'arrival', pay: 'pay', payment_review: 'pay', wait: 'gallery', checkin: 'in', stay: 'home', checkout: 'out', refund_status: 'out', refund_details: 'out', done: 'pay' }[V.next_action];
-  const wa = V.host_whatsapp ? `https://wa.me/${V.host_whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi, ${b.guest_name} here (${b.ref}).`)}` : null;
+  const wa = V.host_whatsapp ? `https://wa.me/${V.host_whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi SafeHauss 👋 ${b.guest_name} here (${b.ref}). `)}` : null;
   app.innerHTML = `<div class="g">
     <header class="g-top"><img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32">
       <div class="lang" role="group" aria-label="${esc(t.lang)}"><button data-l="en" aria-pressed="${lang === 'en'}">EN</button><button data-l="ms" aria-pressed="${lang === 'ms'}">BM</button></div></header>
@@ -284,7 +284,7 @@ function timesHtml() {
 function waReq(q, kind) {
   if (!V.host_whatsapp) return '';
   const b = V.booking, d = kind === 'in' ? b.checkin_date : b.checkout_date;
-  const msg = `Hi, ${b.guest_name} here (${b.ref}). ${kind === 'in' ? 'Early check-in' : 'Late checkout'} request: ${SH.t(q.time)} on ${dfmt(d, { day: 'numeric', month: 'short' })}${q.fee_sen ? ` (${rm(q.fee_sen)})` : ''}. I sent it in the guest app too. Thank you!`;
+  const msg = `Hi SafeHauss 👋 ${b.guest_name} here (${b.ref}). ${kind === "in" ? "🌅 Early check-in" : "🕐 Late checkout"} request: ${SH.t(q.time)} on ${dfmt(d, { day: 'numeric', month: 'short' })}${q.fee_sen ? ` (${rm(q.fee_sen)})` : ''}. I sent it in the guest app too. Thank you!`;
   return `<a class="btn btn-wa btn-block" href="https://wa.me/${esc(V.host_whatsapp.replace(/\D/g, ''))}?text=${esc(encodeURIComponent(msg))}" target="_blank" rel="noopener noreferrer">${icon('wa')} ${esc(T().tm_wa)}</a>`;
 }
 

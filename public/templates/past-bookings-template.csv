@@ -1,0 +1,4 @@
+unit,checkin_date,checkout_date,guest_name,guest_phone,pax,source,booking_value_rm,platform_ref,remarks
+kj-entire,2026-10-03,2026-10-05,Demo Guest One,0100000001,4,direct,360,,Example row - delete before import
+kk-room2,2026-10-10,2026-10-11,Demo Guest Two,+60100000002,2,agoda,206,AG-DEMO-1,Example row - delete before import
+kk-entire,10/11/2026,12/11/2026,Demo Guest Three,0100000003,6,airbnb,560,HM-DEMO-2,Dates may also be DD/MM/YYYY

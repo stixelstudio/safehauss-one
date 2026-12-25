@@ -199,9 +199,10 @@ async function timeSheet(rid) {
     try {
       await api('POST', '/api/host/time-requests/' + rid, { decision: dec, fee: late ? f.fee.value : undefined, note: f.note.value });
       const fee = late && dec === 'approve' ? Number(f.fee.value || 0) : 0;
+      const first = String(b.guest || '').trim().split(/\s+/)[0] || 'there', what = late ? 'late checkout' : 'early check-in';
       const msg = dec === 'approve'
-        ? `Hi ${b.guest}, your ${late ? 'late checkout' : 'early check-in'} at ${t(r.time)} on ${d(day)} is approved.${fee ? ` Late fee RM${fee}${r.fee_via === 'platform' ? ' — I will send it through the booking platform.' : ' — it is added in your guest link under Payment.'}` : ''}${f.note.value ? ' ' + f.note.value : ''} Thank you!`
-        : `Hi ${b.guest}, sorry — ${late ? 'late checkout' : 'early check-in'} at ${t(r.time)} on ${d(day)} is not available this time.${f.note.value ? ' ' + f.note.value : ''} ${late ? 'Checkout' : 'Check-in'} stays at ${t(std)}. Thank you!`;
+        ? `Hi ${first}! 😊 Good news — your ${what} at ${t(r.time)} on ${d(day)} is approved ✅${fee ? `\n💳 Late fee RM${fee}${r.fee_via === 'platform' ? ' — I will send it through the booking platform.' : ' — you can pay it in your stay link under Payment.'}` : ''}${f.note.value ? '\n📝 ' + f.note.value : ''}\nEnjoy your stay! 🏡`
+        : `Hi ${first}! 🙏 Sorry, ${what} at ${t(r.time)} on ${d(day)} isn't available this time.${f.note.value ? '\n📝 ' + f.note.value : ''}\n🕚 ${late ? 'Checkout' : 'Check-in'} stays at ${t(std)}. Thank you for understanding! 😊`;
       const ph = String(r.phone || '').replace(/\D/g, '');
       const body = f.parentElement; body.innerHTML = `<div class="stack"><div class="note ok">${dec === 'approve' ? 'Approved — the guest link shows it now.' : 'Declined — the guest link shows it now.'}</div>
         ${ph ? `<a class="btn btn-wa btn-block" href="https://wa.me/${esc(ph)}?text=${esc(encodeURIComponent(msg))}" target="_blank" rel="noopener noreferrer">${icon('wa')} Reply to guest on WhatsApp</a>` : ''}
@@ -425,8 +426,15 @@ async function finSettle() {
       ${canWrite() && w.owed_sen > 0 ? `<button class="btn btn-primary btn-sm" data-wtr="${esc(w.agreement_id)}" data-amt="${w.owed_sen}" data-who="${esc(w.payee)}" data-since="${esc(w.since)}">Withdraw (transferred)</button>` : ''}</div>
     ${w.deductions.length ? `<details class="small"><summary>Stays ${rm(w.earned_sen)} − bills &amp; upkeep ${rm(w.earned_sen - w.owed_sen)}</summary>${w.deductions.map(x => `<div class="money-line"><span>${esc(x.description)}</span><span class="mono">−${rm(x.amount_sen)}</span></div>`).join('')}</details>` : ''}
     ${w.history.length ? `<details class="small"><summary>Transfer history</summary>${w.history.map(h => `<div class="money-line"><span>${esc(d(h.paid_date))} · ${esc(d(h.period_from))} – ${esc(d(h.period_to))}</span><span class="mono">${rm(h.amount_sen)}</span></div>`).join('')}</details>` : ''}</div>`).join('');
-  const walletCard = `<div class="card stack"><h2>Owner wallets</h2><p class="small muted">Each owner's share builds up here after every stay. Bills and upkeep for the property (maintenance fee, Indah Water / electricity, aircond service, repairs) are taken from the share. Add this month's bills first. At month end, after you transfer to the owner, tap <b>Withdraw (transferred)</b> and attach the bank slip — the wallet goes back to zero and an Owner Settlement, Payment Confirmation and PV are saved with the slip. No owner bank number is needed.</p>${wallets || '<div class="empty">Add an owner agreement to start a wallet.</div>'}</div>`;
-  const ags = p.agreements.map(a => `<div class="money-line"><span><b>${esc(a.payee)}</b> · ${esc(propShort(a.property_id))}<br><span class="small muted">${esc(a.label)} · ${a.basis === 'host_residual' ? 'balance after owner & costs' : a.basis === 'owner_per_night' ? (a.params.unit_rates ? Object.entries(a.params.unit_rates).map(([u, v]) => esc(unitShort[u] || u) + ' ' + rm(v)).join(' · ') : rm(a.params.amount_sen)) + '/night' + (a.params.cleaning_sen ? ' − ' + rm(a.params.cleaning_sen) + ' cleaning/booking' : '') : a.params.amount_sen ? rm(a.params.amount_sen) : a.params.pct + '% of ' + esc(String(a.params.base || '').replace(/_/g, ' '))} · from ${esc(d(a.effective_from))}${a.effective_to ? ' to ' + esc(d(a.effective_to)) : ''}</span></span>${a.file_id ? `<a class="pill" href="#" data-api-href="/api/host/finance/files/${esc(a.file_id)}" target="_blank" rel="noopener">Agreement</a>` : '<span class="pill warn">No signed copy</span>'}</div>`).join('');
+  const setupCard = canWrite() ? `<details class="card stack" ${wl.wallets.length ? '' : 'open'}><summary><b>Quick setup — owners &amp; host</b> <span class="small muted">(agreed terms, one tap)</span></summary>
+    <p class="small muted">Creates the payees and the 4 agreements: Kajang 2 owner RM100/night · Sutera Bay owner Room 1 RM100, Room 2 RM200, Entire RM280 per night · host RM20 commission per night + cleaning per stay (Kajang 2 RM20; KK Room 1 RM20, Room 2 RM30, Entire RM50) + RM20 laundry only when washed. Bills and upkeep are taken from the owner share. Safe to run again — nothing is created twice.</p>
+    <form id="qsf" class="stack"><div class="grid2"><label class="f">Kajang 2 owner name<input name="kajang_owner" required></label><label class="f">Sutera Bay owner name<input name="kk_owner" required></label></div>
+    <label class="f">Host name (cleaning, laundry, commission)<input name="host" required></label>
+    <div class="grid2"><label class="f">Kajang 2 — start counting from<input type="date" name="from_kajang" value="2026-12-01" required></label><label class="f">Sutera Bay — start counting from<input type="date" name="from_kk" value="2026-12-01" required></label></div>
+    <p class="small muted">Choose the first day that has <b>not</b> been paid to the owner yet (stays before it are not counted).</p>
+    <button class="btn btn-primary">Create owners, host &amp; agreements</button></form></details>` : '';
+  const walletCard = setupCard + `<div class="card stack"><h2>Wallets</h2><p class="small muted">Each owner's share (and the host's pay) builds up here after every stay. Bills and upkeep for the property (maintenance fee, Indah Water / electricity, aircond service, repairs) are taken from the share. Add this month's bills first. At month end, after you transfer to the owner, tap <b>Withdraw (transferred)</b> and attach the bank slip — the wallet goes back to zero and an Owner Settlement, Payment Confirmation and PV are saved with the slip. No owner bank number is needed.</p>${wallets || '<div class="empty">Use Quick setup above to start the wallets.</div>'}</div>`;
+  const ags = p.agreements.map(a => `<div class="money-line"><span><b>${esc(a.payee)}</b> · ${esc(propShort(a.property_id))}<br><span class="small muted">${esc(a.label)} · ${a.basis === 'host_components' ? rm(a.params.commission_sen || 0) + '/night + cleaning ' + Object.entries(a.params.cleaning || {}).map(([u, v]) => esc(unitShort[u] || u) + ' ' + rm(v)).join(' · ') + ' + laundry ' + rm(a.params.laundry_sen || 0) + '/wash' : a.basis === 'host_residual' ? 'balance after owner & costs' : a.basis === 'owner_per_night' ? (a.params.unit_rates ? Object.entries(a.params.unit_rates).map(([u, v]) => esc(unitShort[u] || u) + ' ' + rm(v)).join(' · ') : rm(a.params.amount_sen)) + '/night' + (a.params.cleaning_sen ? ' − ' + rm(a.params.cleaning_sen) + ' cleaning/booking' : '') : a.params.amount_sen ? rm(a.params.amount_sen) : a.params.pct + '% of ' + esc(String(a.params.base || '').replace(/_/g, ' '))} · from ${esc(d(a.effective_from))}${a.effective_to ? ' to ' + esc(d(a.effective_to)) : ''}</span></span>${a.file_id ? `<a class="pill" href="#" data-api-href="/api/host/finance/files/${esc(a.file_id)}" target="_blank" rel="noopener">Agreement</a>` : '<span class="pill warn">No signed copy</span>'}</div>`).join('');
   const st = s.settlements.map(x => `<div class="card stack"><div class="row between"><b>${esc(x.payee)} · ${esc(x.kind === 'owner' ? 'Owner settlement' : 'Host commission')}</b>${pill(SSTAT[x.status])}</div>
     <div class="small muted">${esc(propShort(x.property_id))} · ${esc(d(x.period_from))} – ${esc(d(x.period_to))} · ${esc(x.calc.formula)} · ${x.calc.totals.eligible} booking(s), ${x.calc.totals.excluded} excluded</div>
     <div class="row between"><span class="mono">${rm(x.amount_sen)}</span><span class="row wrap gap">${x.documents.map(dd => docLink(dd.serial)).join('')}
@@ -499,6 +507,9 @@ function wireFin(v) {
   on('[data-evoid]', b => reasonForm('Void expense', 'Only for a wrong entry that was never paid.', 'Void', (reason) => api('POST', `/api/host/finance/expenses/${b.dataset.evoid}/void`, { reason })));
   on('[data-sapp]', b => busy(b, async () => { try { await api('POST', `/api/host/finance/settlements/${b.dataset.sapp}/approve`); toast('Approved'); financeView(); } catch (e) { toast(e.message, true); } }));
   on('[data-spay]', b => settlePayForm(b.dataset.spay, +b.dataset.amt, b.dataset.who));
+  const qs = v.querySelector('#qsf'); if (qs) qs.onsubmit = async (e) => { e.preventDefault(); const btn = qs.querySelector('button'); btn.disabled = true;
+    try { const r = await api('POST', '/api/host/finance/quick-setup', val(qs)); toast(r.created.length ? `Created ${r.created.length} agreement(s)` : 'Already set up — nothing new'); financeView(); }
+    catch (err) { toast(err.message); btn.disabled = false; } };
   on('[data-wtr]', b => ownerTransferForm(b.dataset.wtr, +b.dataset.amt, b.dataset.who, b.dataset.since));
   on('[data-svoid]', b => reasonForm('Void settlement', 'The calculation stays in history.', 'Void', (reason) => api('POST', `/api/host/finance/settlements/${b.dataset.svoid}/void`, { reason })));
   on('[data-rev]', b => reasonForm('Reverse bank record', 'Adds an opposite entry, voids its documents and gives the guest/payee a credit note. Use only for a record that is wrong.', 'Reverse record', (reason) => api('POST', `/api/host/finance/transactions/${b.dataset.rev}/reverse`, { reason }, { idem: uid() })));
@@ -609,21 +620,25 @@ async function agreementForm() {
     <label class="f">Basis<select name="basis">${Object.entries(F.meta.bases).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
     <div class="grid2"><label class="f" id="amtf">Amount (RM)<input name="amount" inputmode="decimal"></label><label class="f hidden" id="pctf">Percentage<input name="pct" inputmode="decimal"></label><label class="f hidden" id="clnf">Cleaning taken from owner per booking (RM)<input name="cleaning" inputmode="decimal" placeholder="0"></label></div>
     <fieldset class="fs hidden" id="dedf"><legend>Take these costs from the owner's share</legend><div class="row wrap gap">${[['building_fees', 'Maintenance fee / JMB / sewerage'], ['utilities', 'Electricity / water / internet'], ['maintenance', 'Aircond service & repairs'], ['equipment', 'Linen / equipment replacement']].map(([k, l]) => `<label class="check"><input type="checkbox" name="dc_${k}" checked> ${l}</label>`).join('')}</div></fieldset>
+    <div class="hidden stack" id="hcf"><div class="grid2"><label class="f">Commission per night (RM)<input name="commission" inputmode="decimal" placeholder="20"></label><label class="f">Laundry per wash (RM)<input name="laundry" inputmode="decimal" placeholder="20"></label></div>
+      <p class="small muted">Cleaning per checked-out stay, by unit:</p><div class="grid2" id="hcfl"></div></div>
     <div class="hidden stack" id="urf"><p class="small muted">Different rate per unit? Fill in each (leave empty to use the amount above).</p><div class="grid2" id="urfl"></div></div>
     <label class="f hidden" id="basef">Percentage of<select name="base"><option value="gross">Gross accommodation</option><option value="net_of_platform_fees">Net of platform fees</option><option value="net_after_costs">Net after operating costs</option></select></label>
     <div class="grid2"><label class="f">Effective from<input type="date" name="effective_from" required></label><label class="f">Until (optional)<input type="date" name="effective_to"></label></div>
     <label class="f">Signed agreement (PDF / photo)<input type="file" name="file" accept="image/*,application/pdf"></label>
     <p class="note info small hidden" id="residh">Host allowance = booking income − platform fees − property costs − owner share for the same period. Add the owner's agreement for this property first. Each payment gives a <b>Host Allowance Slip</b> PDF.</p>
     <p class="small muted">Refundable deposits are never included. Per-night owner and per-stay host amounts count every checked-out stay; percentage bases count OTA bookings after the payout is received.</p>`, 'Save agreement', async (f) => {
-    const x = val(f); const unit_rates = {}; for (const k of Object.keys(x)) { if (k.startsWith('ur_')) { if (x[k]) unit_rates[k.slice(3)] = x[k]; delete x[k]; } if (k.startsWith('dc_')) delete x[k]; }
+    const x = val(f); const unit_rates = {}, cleaning_rates = {}; for (const k of Object.keys(x)) { if (k.startsWith('ur_')) { if (x[k]) unit_rates[k.slice(3)] = x[k]; delete x[k]; } if (k.startsWith('dc_')) delete x[k]; if (k.startsWith('cl_')) { if (x[k]) cleaning_rates[k.slice(3)] = x[k]; delete x[k]; } }
     const deduct_cats = [...f.querySelectorAll('[name^=dc_]')].filter(i => i.checked).map(i => i.name.slice(3));
-    return api('POST', '/api/host/finance/agreements', { ...x, unit_rates, ...(x.basis === 'owner_per_night' ? { deduct_cats } : {}), file: await fileOf(f, 'file') });
+    return api('POST', '/api/host/finance/agreements', { ...x, unit_rates, ...(x.basis === 'owner_per_night' ? { deduct_cats } : {}), ...(x.basis === 'host_components' ? { cleaning_rates } : {}), file: await fileOf(f, 'file') });
   });
   const sync = () => { const b = f.querySelector('[name=basis]').value, share = /share/.test(b), resid = b === 'host_residual'; f.querySelector('#pctf').classList.toggle('hidden', !share); f.querySelector('#basef').classList.toggle('hidden', !share); f.querySelector('#amtf').classList.toggle('hidden', share || resid);
     const h = f.querySelector('#residh'); if (h) h.classList.toggle('hidden', !resid); f.querySelector('#clnf').classList.toggle('hidden', b !== 'owner_per_night');
     f.querySelector('#amtf').firstChild.textContent = b === 'owner_per_night' ? 'Owner gets per night (RM)' : b === 'host_per_booking' ? 'Per checked-out stay (RM)' : 'Amount (RM)';
     const pid = f.querySelector('[name=property_id]').value, us = S.units.filter(u => u.property_id === pid);
     f.querySelector('#urf').classList.toggle('hidden', b !== 'owner_per_night' || us.length < 2); f.querySelector('#dedf').classList.toggle('hidden', b !== 'owner_per_night');
+    f.querySelector('#hcf').classList.toggle('hidden', b !== 'host_components'); f.querySelector('#amtf').classList.toggle('hidden', b === 'host_components' || b === 'host_residual' || /share/.test(b));
+    const hb = f.querySelector('#hcfl'); if (hb.dataset.p !== pid) { hb.dataset.p = pid; hb.innerHTML = us.map(u => `<label class="f">${esc(u.name)}<input name="cl_${esc(u.id)}" inputmode="decimal" placeholder="RM"></label>`).join(''); }
     const box = f.querySelector('#urfl'); if (box.dataset.p !== pid) { box.dataset.p = pid; box.innerHTML = us.map(u => `<label class="f">${esc(u.name)}<input name="ur_${esc(u.id)}" inputmode="decimal" placeholder="RM / night"></label>`).join(''); } };
   f.querySelector('[name=basis]').onchange = sync; f.querySelector('[name=property_id]').onchange = sync; sync();
 }
@@ -833,7 +848,20 @@ function moreView() {
       <button class="btn btn-line" data-recv="kajang2">Kajang 2</button><button class="btn btn-line" data-recv="suterabay">Sutera Bay KK</button></div>
     <div class="card stack"><h2>Access codes</h2><p class="small muted">Stored encrypted. Released to the guest only when arrival + rules are done, nothing is owed, and from 12:00 PM on check-in day. Changing a code here does not change the physical lock.</p>
       <button class="btn btn-line" data-sec="kajang2">Kajang 2</button><button class="btn btn-line" data-sec="suterabay">Sutera Bay KK</button></div>
-    <div class="card"><h2>Coming next</h2><p class="small muted">Stock, maintenance, owners &amp; hosts, housekeeping links and reports (P04–P06).</p></div></div>`);
+    <div class="card stack"><h2>Import past bookings</h2><p class="small muted">Key in old orders in a spreadsheet, save as CSV, then upload. Past orders are saved for records and reports only — no payments, deposits or documents are created. Check the preview before importing.</p>
+      <a class="btn btn-line" href="templates/past-bookings-template.csv" download>Download CSV template</a>
+      <label class="f">CSV file<input type="file" id="impf" accept=".csv,text/csv"></label><div id="impr" class="stack small"></div>
+      <div class="row wrap gap"><button class="btn btn-line" id="imp-pre">Preview</button><button class="btn btn-primary hidden" id="imp-go">Import</button></div></div>
+    ${S.staging ? `<div class="card stack golive"><h2>🚀 Go live</h2><p class="small">When your phone tests are done: makes a backup of the database, clears the test data (optional), and turns STAGING off. After this, documents carry <b>Superteam World Sdn. Bhd.</b> and the demo labels are gone. This cannot be undone from the app.</p>
+      <button class="btn btn-primary" id="golive">Go live…</button></div>` : '<div class="card"><h2>✅ Live</h2><p class="small muted">SafeHauss ONE is live. Documents carry the real issuer.</p></div>'}</div>`);
+  const impFile = async () => { const x = document.getElementById('impf').files[0]; if (!x) throw new Error('Choose the CSV file first'); return x.text(); };
+  const impShow = (r) => { document.getElementById('impr').innerHTML = `<div class="note ${r.failed ? 'warn' : 'ok'}">${r.dry_run ? 'Preview' : 'Imported'}: ${r.ok} OK${r.failed ? ` · ${r.failed} with problems (fix and upload again)` : ''}</div>`
+    + r.results.map(x => `<div class="money-line"><span>Line ${x.line} · ${esc(x.guest || '')} ${x.dates ? '· ' + esc(x.dates) : ''}</span><span>${x.ok ? (x.ref ? esc(x.ref) : '✔') : '<span class="pill bad">' + esc(x.error) + '</span>'}</span></div>`).join('');
+    document.getElementById('imp-go').classList.toggle('hidden', !r.dry_run || !r.ok); };
+  const ipre = document.getElementById('imp-pre'), igo = document.getElementById('imp-go');
+  ipre.onclick = () => busy(ipre, async () => { try { impShow(await api('POST', '/api/host/bookings/import', { csv: await impFile(), dry_run: true })); } catch (e) { toast(e.message, true); } });
+  igo.onclick = () => busy(igo, async () => { try { const r = await api('POST', '/api/host/bookings/import', { csv: await impFile() }); impShow(r); toast(`Imported ${r.ok} booking(s)`); } catch (e) { toast(e.message, true); } });
+  const gl = document.getElementById('golive'); if (gl) gl.onclick = goLiveForm;
   document.querySelectorAll('[data-recv]').forEach(b => b.onclick = () => receivingForm(b.dataset.recv));
   document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => secretsForm(b.dataset.sec));
   document.getElementById('chg').onclick = codeForm;
@@ -845,6 +873,15 @@ function moreView() {
     catch (e) { cb.checked = !cb.checked; toast(e.message, true); }
   });
   document.getElementById('lo').onclick = async () => { await api('POST', '/api/host/logout').catch(() => {}); S.user = null; SH.csrf = null; loginView(); };
+}
+
+function goLiveForm() {
+  formSheet('Go live', `<p class="small">A backup copy of the database is saved first (Drive › 99 Backups &amp; Previous Versions).</p>
+    <label class="check"><input type="checkbox" name="clear_test_data" checked> Clear test data — all test bookings, guests, payments, documents, expenses and settlements. Keeps properties, settings, access codes, payment details, owners, host, agreements and monthly bills.</label>
+    <label class="f">Your host code<input name="code" type="password" required autocomplete="current-password"></label>
+    <label class="f">Type GO LIVE to confirm<input name="confirm" required autocomplete="off"></label>`, 'Go live now',
+    (f) => { const x = val(f); return api('POST', '/api/host/go-live', { ...x, clear_test_data: !!x.clear_test_data }); },
+    (r) => { S.staging = false; toast('Live! Backup: ' + r.backup); location.reload(); });
 }
 
 function codeForm() {

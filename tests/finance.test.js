@@ -360,3 +360,27 @@ test('WALLET-DEDUCT owner share less bills and upkeep (maintenance fee, electric
   const st = await host('POST', '/api/host/finance/settlements', { agreement_id: ag.json.id, period_from: from, period_to: to });
   assert.equal(st.status, 200, st.text);
 });
+
+test('QUICK-SETUP owners + host with agreed terms in one tap; host pay = RM20/night + cleaning by unit + RM20 laundry only when washed; host wallet', async () => {
+  const body = { kajang_owner: 'Demo Owner KJ', kk_owner: 'Demo Owner KK', host: 'Demo Host Q', from_kajang: myt(-400), from_kk: myt(-400) };
+  const r = await host('POST', '/api/host/finance/quick-setup', body);
+  assert.equal(r.status, 200, r.text); assert.equal(r.json.created.length, 4);
+  assert.equal((await host('POST', '/api/host/finance/quick-setup', body)).json.created.length, 0, 'nothing created twice');
+  const ags = (await host('GET', '/api/host/finance/payees')).json.agreements;
+  const hk = ags.find(a => a.payee === 'Demo Host Q' && a.property_id === 'suterabay');
+  assert.equal(hk.basis, 'host_components'); assert.equal(hk.params.cleaning['kk-room2'], 3000);
+  // two KK stays: Room 2 for 2 nights (laundry washed), Entire Home 1 night (no laundry)
+  const mk = async (ci, co, unit) => { n++; const b = await host('POST', '/api/host/bookings', { unit_id: unit, checkin_date: myt(ci), checkout_date: myt(co), pax: 2, guest_name: 'Demo Q' + n, guest_phone: '01800000' + String(n).padStart(2, '0'), source: 'agoda', platform_amount: '500' }); assert.equal(b.status, 200, b.text); return b.json.id; };
+  const b1 = await mk(-380, -378, 'kk-room2'); await mk(-370, -369, 'kk-entire');
+  const t = app.db.prepare("SELECT id FROM housekeeping_tasks WHERE booking_id=? AND kind='laundry'").get(b1);
+  if (t) app.db.prepare("UPDATE housekeeping_tasks SET status='completed' WHERE id=?").run(t.id);
+  else app.db.prepare("INSERT INTO housekeeping_tasks (id, booking_id, property_id, unit_id, kind, status, created_at) VALUES ('hk_q1', ?, 'suterabay', 'kk-room2', 'laundry', 'completed', datetime('now'))").run(b1);
+  const pv = await host('POST', '/api/host/finance/settlements/preview', { agreement_id: hk.id, period_from: myt(-390), period_to: myt(-360) });
+  assert.equal(pv.status, 200, pv.text);
+  assert.equal(pv.json.amount_sen, (3 * 2000) + (3000 + 5000) + 2000, 'commission 3 nights + cleaning R2 & Entire + one laundry');
+  const ko = ags.find(a => a.payee === 'Demo Owner KK');
+  const ov = await host('POST', '/api/host/finance/settlements/preview', { agreement_id: ko.id, period_from: myt(-390), period_to: myt(-360) });
+  assert.equal(ov.json.amount_sen, 2 * 20000 + 28000, 'owner Room 2 × 2 nights + Entire × 1');
+  const w = (await host('GET', '/api/host/finance/owner-wallets')).json.wallets;
+  assert.ok(w.some(x => x.kind === 'host' && x.payee === 'Demo Host Q'), 'host has a wallet too');
+});

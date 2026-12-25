@@ -83,4 +83,4 @@ function can(sess, perm) { const p = PERMS[sess.role] || []; return p.includes('
 function requirePerm(sess, perm) { if (!sess) throw new HttpError(401, 'Host session required'); if (!can(sess, perm)) throw new HttpError(403, 'Not allowed for role ' + sess.role); }
 
 function safeEqualHex(a, b) { const x = Buffer.from(String(a), 'hex'), y = Buffer.from(String(b), 'hex'); return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y); }
-module.exports = { changeCode, safeEqualHex, createHostUser, login, session, logout, can, requirePerm, PERMS, validateNewCode };
+module.exports = { hashCode, changeCode, safeEqualHex, createHostUser, login, session, logout, can, requirePerm, PERMS, validateNewCode };

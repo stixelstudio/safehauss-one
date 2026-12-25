@@ -100,15 +100,26 @@ function fmtDate(d) { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-G
 function fmtTime(t) { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; }
 // No payment data, codes or passwords in the message — only the personal link.
 function whatsappText(b, link) {
+  // Manual WhatsApp (owner: friendly, casual, clear, with emoji). Bilingual so every guest can follow.
+  const first = String(b.guest_name || '').trim().split(/\s+/)[0] || 'there';
   return [
-    `Hi ${b.guest_name}, thank you for booking ${b.property_name} (${b.unit_name}).`,
-    `Check-in: ${fmtDate(b.checkin_date)}, from ${fmtTime(b.checkin_time)}`,
-    `Check-out: ${fmtDate(b.checkout_date)}, by ${fmtTime(b.checkout_time)}`,
+    `Hi ${first}! 👋 Thank you for booking with SafeHauss 🏡`,
+    `📍 ${b.property_name} · ${b.unit_name}`,
+    `🗓️ Check-in: ${fmtDate(b.checkin_date)}, from ${fmtTime(b.checkin_time)}`,
+    `🧳 Check-out: ${fmtDate(b.checkout_date)}, by ${fmtTime(b.checkout_time)}`,
     '',
-    'Your personal SafeHauss link (please keep it private):',
+    '🔗 Your personal stay link (please keep it private):',
     link,
     '',
-    'Open it to confirm your arrival details and read the house rules. Everything for your stay is there.',
+    'Inside the link ✨',
+    '✅ Fill in your arrival details',
+    '💳 Deposit & payment (if any)',
+    '📖 House rules & check-in guide',
+    '🔑 Door codes show up on check-in day',
+    '',
+    'Any question, just reply here 😊',
+    '',
+    `— Terima kasih kerana menempah! Buka link di atas untuk isi butiran ketibaan, bayaran & panduan check-in. Kod pintu keluar pada hari check-in. Ada soalan, balas sahaja di sini 😊`,
   ].join('\n');
 }
 function waUrl(phone, text) { return `https://wa.me/${phone.replace(/^\+/, '')}?text=${encodeURIComponent(text)}`; }
@@ -342,4 +353,52 @@ function addOtaDeposits(db, cfg, actor) {
     return { added: list.length, bookings: list.map(b => b.ref) };
   });
 }
-module.exports = { otaMissingDeposit, addOtaDeposits, create, share, hostView, list, money, row, updateStay, setStatus, revokeLink, reissueLink, createBlock, releaseBlock, calendar, NEW_SOURCES, activeGuestToken, fmtDate, fmtTime };
+// ---------------- past bookings from CSV (manual migration) ----------------
+// Columns: unit, checkin_date, checkout_date, guest_name, guest_phone, pax, source, booking_value_rm, platform_ref, remarks
+// Past orders carry no money in SafeHauss ONE (it was handled in the old system): no charges, no deposit, no documents.
+const IMPORT_COLS = ['unit', 'checkin_date', 'checkout_date', 'guest_name', 'guest_phone', 'pax', 'source', 'booking_value_rm', 'platform_ref', 'remarks'];
+function parseCsv(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  const t = String(text || '').replace(/^\uFEFF/, '');
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; continue; }
+    if (ch === '"') q = true; else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.some(x => x.trim())) rows.push(row); row = []; }
+    else cell += ch;
+  }
+  row.push(cell); if (row.some(x => x.trim())) rows.push(row);
+  return rows;
+}
+const dmy = (v) => { v = String(v || '').trim(); const m = v.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : v; };
+function importCsv(db, cfg, actor, f) {
+  const rows = parseCsv(f.csv); if (rows.length < 2) throw bad('The CSV has no rows — keep the header line and add one booking per line');
+  const head = rows[0].map(h => h.trim().toLowerCase());
+  const miss = IMPORT_COLS.slice(0, 7).filter(c => !head.includes(c)); if (miss.length) throw bad('Missing column(s): ' + miss.join(', ') + ' — use the template');
+  if (rows.length > 501) throw bad('Up to 500 bookings per file');
+  const results = []; let ok = 0;
+  const run = () => {
+    for (let i = 1; i < rows.length; i++) {
+      const r = Object.fromEntries(head.map((h, k) => [h, String(rows[i][k] || '').trim()]));
+      const src = r.source.toLowerCase();
+      try {
+        const sp = db.prepare('SAVEPOINT imp'); sp.run();
+        try {
+          const b = create(db, cfg, actor, { unit_id: r.unit, checkin_date: dmy(r.checkin_date), checkout_date: dmy(r.checkout_date), guest_name: r.guest_name, guest_phone: r.guest_phone, pax: r.pax,
+            source: src, internal_value: r.booking_value_rm || '0', platform_amount: r.booking_value_rm || '0', accommodation_due: '0', deposit: '0', platform_ref: r.platform_ref, remarks: ('[Imported past order] ' + (r.remarks || '')).trim() });
+          db.prepare('DELETE FROM charges WHERE booking_id=?').run(b.id);
+          const past = dmy(r.checkout_date) < new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+          db.prepare('UPDATE bookings SET refund_status=NULL, guest_status=CASE WHEN ? THEN \'checked_out\' ELSE guest_status END WHERE id=?').run(past ? 1 : 0, b.id);
+          if (f.dry_run) db.prepare('ROLLBACK TO imp').run();
+          db.prepare('RELEASE imp').run();
+          results.push({ line: i + 1, ok: true, ref: f.dry_run ? null : b.ref, guest: r.guest_name, dates: `${dmy(r.checkin_date)} → ${dmy(r.checkout_date)}` }); ok++;
+        } catch (e) { db.prepare('ROLLBACK TO imp').run(); db.prepare('RELEASE imp').run(); throw e; }
+      } catch (e) { results.push({ line: i + 1, ok: false, guest: r.guest_name, error: e.message }); }
+    }
+  };
+  tx(db, run);
+  if (!f.dry_run && ok) audit(db, actor, 'booking.import', 'booking', null, null, { rows: rows.length - 1, imported: ok });
+  return { dry_run: !!f.dry_run, total: rows.length - 1, ok, failed: rows.length - 1 - ok, results };
+}
+
+module.exports = { importCsv, IMPORT_COLS, otaMissingDeposit, addOtaDeposits, create, share, hostView, list, money, row, updateStay, setStatus, revokeLink, reissueLink, createBlock, releaseBlock, calendar, NEW_SOURCES, activeGuestToken, fmtDate, fmtTime };

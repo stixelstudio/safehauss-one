@@ -193,3 +193,15 @@ test('GAS-DBCACHE database is read from the script cache; a restore of the Drive
   assert.notEqual(JSON.parse(E.cache.get('sh1db_meta')).stamp, meta.stamp, 'cache refreshed from the restored Drive file');
   void n0;
 });
+
+test('GAS-GOLIVE go-live from the app on Apps Script: backup copy in Drive, test data cleared, STAGING off in the next execution', () => {
+  let a = call('POST', '/api/host/login', { code: CODE }, { d: 'tabG00001' });
+  if (a.status !== 200) a = call('POST', '/api/host/login', { code: 'NEWCODE1' }, { d: 'tabG00002' });
+  assert.equal(a.status, 200);
+  const code = a.status === 200 && call('POST', '/api/host/login', { code: CODE }, { d: 'tabG00003' }).status === 200 ? CODE : 'NEWCODE1';
+  assert.equal(call('GET', '/api/health').json.staging, true);
+  const r = call('POST', '/api/host/go-live', { code, confirm: 'GO LIVE', clear_test_data: true }, { sid: a.session.set, h: { 'x-csrf': a.json.csrf } });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.match(r.json.backup, /before-go-live/);
+  assert.equal(call('GET', '/api/health').json.staging, false, 'next execution reads live from the database');
+});

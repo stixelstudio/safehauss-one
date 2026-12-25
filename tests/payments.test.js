@@ -345,3 +345,45 @@ test('T03 Sutera Bay arrival asks no transport; arrival time 10:00 AM at the ear
   const p = await host('GET', '/api/host/time-requests');
   assert.ok(p.json.requests.some(r => r.booking.id === k.id && r.kind === 'early_checkin' && r.time === '12:00'));
 });
+
+test('IMPORT past bookings from the CSV template: preview first, then import; no charges, past stays checked out; bad rows reported', async () => {
+  const fs2 = require('fs');
+  let csv = fs2.readFileSync(require('path').join(__dirname, '../public/templates/past-bookings-template.csv'), 'utf8');
+  const d = (n) => myt(n), dm = (n) => { const [y, m, dd] = myt(n).split('-'); return `${dd}/${m}/${y}`; };
+  csv = ['unit,checkin_date,checkout_date,guest_name,guest_phone,pax,source,booking_value_rm,platform_ref,remarks',
+    `kj-entire,${d(-500)},${d(-498)},Demo Past One,0100000091,4,direct,360,,"Paid in old system, cash"`,
+    `kk-room2,${dm(-490)},${dm(-489)},Demo Past Two,+60100000092,2,agoda,206,AG-X1,`,
+    `kk-room1,${d(-480)},${d(-479)},Demo Past Three,0100000093,9,direct,100,,too many guests`].join('\n');
+  const pre = await host('POST', '/api/host/bookings/import', { csv, dry_run: true });
+  assert.equal(pre.status, 200, pre.text); assert.equal(pre.json.ok, 2); assert.equal(pre.json.failed, 1);
+  assert.match(pre.json.results[2].error, /fits/);
+  assert.equal(app.db.prepare("SELECT COUNT(*) n FROM bookings WHERE remarks LIKE '[Imported%'").get().n, 0, 'preview saves nothing');
+  const r = await host('POST', '/api/host/bookings/import', { csv });
+  assert.equal(r.json.ok, 2);
+  const rows = app.db.prepare("SELECT b.*, (SELECT COUNT(*) FROM charges c WHERE c.booking_id=b.id) nc FROM bookings b WHERE remarks LIKE '[Imported%'").all();
+  assert.equal(rows.length, 2); assert.ok(rows.every(b => b.nc === 0 && b.guest_status === 'checked_out'));
+  assert.equal(rows.find(b => b.source === 'direct').internal_value_sen, 36000);
+  assert.equal((await host('POST', '/api/host/bookings/import', { csv: 'foo,bar\n1,2' })).status, 400);
+});
+
+test('GO-LIVE needs host code + typed GO LIVE; backs up first, clears test data, keeps settings/owners/bills; STAGING off after', async () => {
+  const fs2 = require('fs'), path2 = require('path');
+  assert.equal((await call('GET', '/api/health')).json.staging, true);
+  assert.equal((await host('POST', '/api/host/go-live', { code: CODE, confirm: 'go' })).status, 400, 'must type GO LIVE');
+  assert.equal((await host('POST', '/api/host/go-live', { code: 'wrong-code-123', confirm: 'GO LIVE' })).status, 400, 'host code checked');
+  const before = app.db.prepare('SELECT COUNT(*) n FROM bookings').get().n; assert.ok(before > 0);
+  const r = await host('POST', '/api/host/go-live', { code: CODE, confirm: 'GO LIVE', clear_test_data: true });
+  assert.equal(r.status, 200, r.text);
+  assert.ok(fs2.readdirSync(tmp).some(f => f.includes('before-go-live')), 'backup file written');
+  assert.equal(app.db.prepare('SELECT COUNT(*) n FROM bookings').get().n, 0);
+  assert.equal(app.db.prepare('SELECT COUNT(*) n FROM documents').get().n, 0);
+  assert.ok(app.db.prepare('SELECT COUNT(*) n FROM recurring_costs').get().n >= 4, 'monthly bills kept');
+  assert.ok(app.db.prepare('SELECT COUNT(*) n FROM units').get().n >= 4);
+  assert.equal((await call('GET', '/api/health')).json.staging, false, 'STAGING off');
+  assert.equal((await host('POST', '/api/host/go-live', { code: CODE, confirm: 'GO LIVE' })).status, 409, 'only once');
+  // a new booking after go-live works and its documents are not staging
+  const b = await host('POST', '/api/host/bookings', { unit_id: 'kj-entire', checkin_date: myt(30), checkout_date: myt(31), pax: 2, guest_name: 'Demo Live', guest_phone: '0100000099', internal_value: '180', source: 'direct' });
+  assert.equal(b.status, 200, b.text);
+  const doc = app.db.prepare('SELECT staging FROM documents WHERE booking_id=?').get(b.json.id);
+  if (doc) assert.equal(doc.staging, 0);
+});

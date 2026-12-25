@@ -2910,21 +2910,12 @@
     "v": "RM100"
    },
    {
-    "e": "🕚",
-    "en": "Late checkout without approval",
-    "ms": "Lewat daftar keluar tanpa kelulusan",
+    "e": "🕐",
+    "en": "Late checkout (ask in the app first)",
+    "ms": "Lewat daftar keluar (mohon dalam app dahulu)",
     "v": {
-     "en": "RM100 / hour",
-     "ms": "RM100 / jam"
-    }
-   },
-   {
-    "e": "⏰",
-    "en": "Checkout after 1:00 PM without approval",
-    "ms": "Daftar keluar selepas 1:00 petang tanpa kelulusan",
-    "v": {
-     "en": "1-night rate",
-     "ms": "Kadar 1 malam"
+     "en": "12 PM free · from 1 PM hourly fee shown in the app",
+     "ms": "12 tgh hari percuma · dari 1 ptg caj sejam seperti dalam app"
     }
    },
    {
@@ -2947,8 +2938,8 @@
    }
   ],
   "chargesNote": {
-   "en": "Charges are only made when extra cleaning, replacement or repair is needed, and are taken from the deposit with a reason. If the cost is more than the deposit, the balance may be charged. Approved late checkout uses the fee shown when you ask.",
-   "ms": "Caj hanya dikenakan jika pembersihan tambahan, penggantian atau pembaikan diperlukan, dan ditolak daripada deposit bersama sebab. Jika kos melebihi deposit, baki boleh dikenakan. Lewat checkout yang diluluskan ikut caj yang dipaparkan semasa memohon."
+   "en": "Charges are only made when extra cleaning, replacement or repair is needed, and are taken from the deposit with a reason. If the cost is more than the deposit, the balance may be charged. Late checkout must be asked for in the app; the hourly fee is shown before you send the request.",
+   "ms": "Caj hanya dikenakan jika pembersihan tambahan, penggantian atau pembaikan diperlukan, dan ditolak daripada deposit bersama sebab. Jika kos melebihi deposit, baki boleh dikenakan. Lewat checkout mesti dimohon dalam app; caj sejam dipaparkan sebelum anda hantar permohonan."
   }
  }
 }

@@ -63,6 +63,7 @@ function parseBody(raw, limit = 1 << 20) {
 function createRouter(cfg, dbIn) {
   const db = dbIn || openDb(cfg.dbPath);
   ensureSetup(db);
+  if (require('./golive').isLive(db)) cfg.staging = false; // went live from the app (P08) — overrides the STAGING setting
   db.__cfg = cfg; // for modules that issue documents from deep inside a task (housekeeping rate → expense)
 
   function hostSession(req, { mutate }) {
@@ -269,6 +270,9 @@ function createRouter(cfg, dbIn) {
         ['POST', /^\/api\/host\/finance\/expenses\/([\w-]+)\/void$/, (req, m) => { const s = wr(req); return FN.voidExpense(db, s.actor, m[1], req.json().reason); }],
         ['GET', /^\/api\/host\/finance\/files\/([\w-]+)$/, (req, m) => { R_(req); const f = F.get(db, m[1]); if (!f || f.visibility !== 'internal') throw new HttpError(404, 'Not found'); return fileOut(f); }],
         ['POST', /^\/api\/host\/finance\/receipts$/, (req) => { const s = wr(req); const b = req.json(14 << 20); return idem(req, 'receipt.other', () => FN.receiveOther(db, cfg, s.actor, b)); }],
+        ['POST', /^\/api\/host\/go-live$/, (req) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'finance.write'); return require('./golive').goLive(db, cfg, s, req.json()); }],
+        ['POST', /^\/api\/host\/bookings\/import$/, (req) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write'); return B.importCsv(db, cfg, s.actor, req.json(4 << 20)); }],
+        ['POST', /^\/api\/host\/finance\/quick-setup$/, (req) => { const s = wr(req); return FN.quickSetup(db, cfg, s.actor, req.json()); }],
         ['GET', /^\/api\/host\/finance\/recurring$/, (req) => { R_(req); return { bills: FN.listRecurring(db) }; }],
         ['POST', /^\/api\/host\/finance\/recurring$/, (req) => { const s = wr(req); return FN.saveRecurring(db, s.actor, req.json()); }],
         ['POST', /^\/api\/host\/finance\/recurring\/([\w-]+)\/post$/, (req, m) => { const s = wr(req); const b = req.json(14 << 20); return idem(req, 'recurring.post', () => FN.postRecurring(db, cfg, s.actor, m[1], b)); }],
