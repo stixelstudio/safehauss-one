@@ -227,7 +227,7 @@ test('A01 access codes held until arrival + payment + release time; early overri
 test('A02 Kajang visitor QR: real upload, own booking only, car only, never for KK', async () => {
   const b = await book(), o = await book();
   const t = tok(b.share.link);
-  await call('POST', `/api/g/${t}/arrival`, { transport: 'car', plate: 'WXY 1234', eta: '16:00', agree_rules: true });
+  await call('POST', `/api/g/${t}/arrival`, { transport: 'car', vehicles: [{ plate: 'WXY 1234', model: 'Myvi', colour: 'White', driver: 'Demo' }], eta: '16:00', agree_rules: true });
   let g = await call('GET', '/api/g/' + t);
   assert.deepEqual(g.json.visitor_qr, { available: false });
   assert.equal((await host('POST', `/api/host/bookings/${b.id}/visitor-qr`, { file: up(png(77), 'vqr.png') })).status, 200);

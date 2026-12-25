@@ -86,6 +86,7 @@ const MIGRATIONS = [
        CREATE INDEX IF NOT EXISTS stock_prop ON stock_items(property_id);
        CREATE INDEX IF NOT EXISTS exp_booking ON expenses(booking_id);`],
   [5, `CREATE TABLE filing_remote (id TEXT PRIMARY KEY, document_id TEXT NOT NULL, adapter TEXT NOT NULL, remote_id TEXT NOT NULL, path TEXT NOT NULL, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, created_at TEXT NOT NULL, UNIQUE(document_id, adapter));`],
+  [6, `ALTER TABLE arrivals ADD COLUMN vehicles TEXT;`],
 ];
 function migrate(db) {
   const cur = Number(db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v);

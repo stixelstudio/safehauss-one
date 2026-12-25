@@ -184,7 +184,7 @@ test('G03 Kajang gallery: real photos, no tour category, no admin-only media, no
   assert.ok(!/ADMIN_ONLY|mailbox_pin|door_pin|"secret"|wifi/i.test(g.text));
 });
 
-test('B04 arrival: car needs plate; e-hailing ignores car fields; rules agreement recorded', async () => {
+test('B04 arrival: every car needs plate, model, colour and driver; e-hailing ignores car fields; rules agreement recorded', async () => {
   const r = await host('POST', '/api/host/bookings', { unit_id: 'kj-entire', checkin_date: D(90), checkout_date: D(91), pax: 1, guest_name: 'Demo Arr', guest_phone: '0166666666', source: 'agoda' });
   const t = tok(r.json.share.link);
   assert.equal((await call('POST', `/api/g/${t}/arrival`, { transport: 'car', eta: '16:00', agree_rules: true })).status, 400);
@@ -193,9 +193,15 @@ test('B04 arrival: car needs plate; e-hailing ignores car fields; rules agreemen
   assert.equal(ok.json.arrival.plate, null);
   assert.equal(ok.json.booking.rules_agreed, true);
   assert.notEqual(ok.json.next_action, 'arrival');
-  const car = await call('POST', `/api/g/${t}/arrival`, { transport: 'car', eta: '16:30', plate: 'wxx 1234', agree_rules: true });
+  const v1 = { plate: 'wxx 1234', model: 'Myvi', colour: 'White', driver: 'Demo Arr' };
+  assert.equal((await call('POST', `/api/g/${t}/arrival`, { transport: 'car', eta: '16:30', vehicles: [{ ...v1, colour: '' }], agree_rules: true })).status, 400, 'colour is required');
+  assert.equal((await call('POST', `/api/g/${t}/arrival`, { transport: 'car', eta: '16:30', vehicles: [v1, { ...v1, driver: 'B' }], agree_rules: true })).status, 400, 'duplicate plate');
+  const car = await call('POST', `/api/g/${t}/arrival`, { transport: 'car', eta: '16:30', vehicles: [v1, { plate: 'vab 9', model: 'Axia', colour: 'Red', driver: 'Demo Two' }], agree_rules: true });
+  assert.equal(car.status, 200);
   assert.equal(car.json.arrival.plate, 'WXX 1234');
-  assert.equal(car.json.arrival.driver_name, 'Demo Arr'); // defaults to guest
+  assert.equal(car.json.arrival.vehicles.length, 2);
+  assert.equal(car.json.arrival.vehicles[1].plate, 'VAB 9');
+  assert.equal(car.json.arrival.extra_vehicles, 1);
 });
 
 test('Security headers + token not cacheable', async () => {

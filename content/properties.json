@@ -1959,8 +1959,8 @@
     "ms": "Basuh, keringkan dan simpan pinggan, cawan dan sudu; biar sinki kosong."
    },
    {
-    "en": "Towels: gather all used towels and leave them neatly on the table.",
-    "ms": "Tuala: kumpul semua tuala yang digunakan dan letak elok, kemas di atas meja."
+    "en": "Towels: gather ALL used towels and leave them folded on the living-room table — never in the bathroom, never left wet or scattered.",
+    "ms": "Tuala: kumpul SEMUA tuala terpakai dan lipat atas meja ruang tamu — jangan dalam bilik air, jangan dibiar basah atau bersepah."
    },
    {
     "en": "Used sheets & pillowcases stay on the bed — never in the bathroom or on a wet floor.",
@@ -2269,8 +2269,8 @@
    },
    {
     "ic": "bath",
-    "en": "Never leave used sheets or towels in the bathroom — leave them on the bed",
-    "ms": "Jangan tinggal cadar atau tuala kotor dalam bilik air — letak atas katil"
+    "en": "Never leave used sheets or towels in the bathroom — sheets stay on the bed, towels folded on the living-room table",
+    "ms": "Jangan tinggalkan cadar atau tuala terpakai dalam bilik air — cadar kekal atas katil, tuala dilipat atas meja ruang tamu"
    },
    {
     "ic": "broom",
@@ -2304,7 +2304,72 @@
    }
   ],
   "refundDays": 3,
-  "refundOk": true
+  "refundOk": true,
+  "checkoutMust": [
+   {
+    "e": "🗑️",
+    "en": "Wet & food waste OUT — leftovers, drinks, Grab and fast-food boxes. Tie the bag and take it to the Refuse Room (middle door of three) next to the unit.",
+    "ms": "Sampah basah & sisa makanan WAJIB dibuang — lebihan makanan, minuman, kotak Grab dan makanan segera. Ikat beg dan bawa ke Bilik Sampah (pintu tengah daripada tiga) sebelah unit."
+   },
+   {
+    "e": "🧺",
+    "en": "No full or overflowing bins left behind — tie and throw ALL other rubbish too (bedrooms, bathroom, kitchen). Spare bags are under the gas hob.",
+    "ms": "Jangan tinggalkan tong sampah penuh atau melimpah — ikat dan buang SEMUA sampah lain juga (bilik, bilik air, dapur). Beg ganti ada bawah dapur gas."
+   },
+   {
+    "e": "🛋️",
+    "en": "Used towels folded on the living-room table — never in the bathroom, never left wet or scattered.",
+    "ms": "Tuala terpakai dilipat atas meja ruang tamu — jangan dalam bilik air, jangan dibiar basah atau bersepah."
+   },
+   {
+    "e": "🛏️",
+    "en": "Sheets & pillowcases stay on the bed, clean and dry — never on the floor or in the bathroom.",
+    "ms": "Cadar & sarung bantal kekal atas katil, bersih dan kering — jangan atas lantai atau dalam bilik air."
+   },
+   {
+    "e": "⚠️",
+    "en": "Stain, spill or anything broken? WhatsApp the host as soon as possible — before you leave. Unreported damage may be deducted from the deposit.",
+    "ms": "Ada kotoran, tumpahan atau kerosakan? WhatsApp host secepat mungkin — sebelum keluar. Kerosakan yang tidak dilaporkan boleh dipotong daripada deposit."
+   },
+   {
+    "e": "🔌",
+    "en": "Aircond, fans, lights, water heater and TV OFF. Taps and windows closed.",
+    "ms": "Aircond, kipas, lampu, pemanas air dan TV DITUTUP. Paip dan tingkap ditutup."
+   }
+  ],
+  "refuse": {
+   "video": "h_lMM3YoZvs",
+   "d": {
+    "en": "From your door, walk back towards the lift. The Refuse Room is on your LEFT — the middle door of three. Put tied bags inside; never leave rubbish in the corridor.",
+    "ms": "Dari pintu unit, jalan semula ke arah lif. Bilik Sampah di sebelah KIRI — pintu tengah daripada tiga. Letak beg yang sudah diikat di dalam; jangan tinggal sampah di koridor."
+   },
+   "route": [
+    {
+     "n": "S1",
+     "img": "assets/guide/kj-ig-refuse.jpg",
+     "t": {
+      "en": "Refuse Room guide",
+      "ms": "Panduan Bilik Sampah"
+     }
+    },
+    {
+     "n": "S2",
+     "img": "assets/guide/kj-l8-4-refuse.jpg",
+     "t": {
+      "en": "Refuse Room door on Level 8 (middle door)",
+      "ms": "Pintu Bilik Sampah di Tingkat 8 (pintu tengah)"
+     }
+    },
+    {
+     "n": "S3",
+     "img": "assets/guide/kj-refuse-room.jpg",
+     "t": {
+      "en": "Inside: put tied bags here",
+      "ms": "Di dalam: letak beg yang diikat di sini"
+     }
+    }
+   ]
+  }
  },
  "suterabay": {
   "id": "kk",
@@ -2781,6 +2846,33 @@
    }
   ],
   "refundDays": 3,
-  "refundOk": false
+  "refundOk": false,
+  "checkoutMust": [
+   {
+    "e": "🗑️",
+    "en": "Tie ALL rubbish and dispose of it in the permitted area — never in the corridor.",
+    "ms": "Ikat SEMUA sampah dan buang di kawasan yang dibenarkan — jangan di koridor."
+   },
+   {
+    "e": "🍽️",
+    "en": "Wash dishes and cookware; leave the sink empty.",
+    "ms": "Basuh pinggan dan periuk; kosongkan sinki."
+   },
+   {
+    "e": "⚠️",
+    "en": "Stain, spill or anything broken? WhatsApp the host as soon as possible — before you leave.",
+    "ms": "Ada kotoran, tumpahan atau kerosakan? WhatsApp host secepat mungkin — sebelum keluar."
+   },
+   {
+    "e": "🔌",
+    "en": "Lights, aircond, taps and appliances OFF. Windows closed, doors locked.",
+    "ms": "Lampu, aircond, paip dan perkakas DITUTUP. Tingkap ditutup, pintu dikunci."
+   },
+   {
+    "e": "🔑",
+    "en": "Keep ALL cards & keys until you finish using the lift, then return them to the mailbox.",
+    "ms": "Simpan SEMUA kad & kunci sehingga selesai guna lif, kemudian pulangkan ke peti surat."
+   }
+  ]
  }
 }

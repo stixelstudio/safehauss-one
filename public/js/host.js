@@ -946,11 +946,11 @@ function arrivalSection(b) {
   const a = b.arrival, acc = b.access;
   const arr = a ? `<div class="grid2"><div><div class="small muted">Arriving by</div><b>${a.transport === 'car' ? 'Car' : a.transport === 'ehailing' ? 'E-hailing / drop-off' : 'Other'}</b></div>
       <div><div class="small muted">ETA</div><b>${a.eta === 'unsure' ? 'Not sure yet' : esc(a.eta ? t(a.eta) : '—')}</b></div>
-      ${a.transport === 'car' ? `<div><div class="small muted">Plate</div><b class="mono">${esc(a.plate || '—')}</b></div><div><div class="small muted">Driver · car</div><b>${esc(a.driver_name || '')}</b> ${esc(a.car_model || '')}</div>` : ''}</div>`
+      </div>${a.transport === 'car' && (a.vehicles || []).length ? `<div class="stack">${a.vehicles.map((v, i) => `<div class="money-line"><span><b>Car ${i + 1}</b> · ${esc(v.driver || '')}<br><span class="small muted">${esc([v.model, v.colour].filter(Boolean).join(' · '))}</span></span><b class="mono">${esc(v.plate)}</b></div>`).join('')}</div>` : ''}`
     : '<p class="small muted">Guest has not filled the arrival form yet.</p>';
   const vq = b.property_id === 'kajang2' && a && a.transport === 'car'
     ? `<form id="vqf" class="stack"><div class="small"><b>Management Visitor QR</b> ${b.visitor_qr ? '<span class="pill ok">Uploaded</span>' : '<span class="pill warn">Needed</span>'}</div>
-        <p class="small muted">Register plate <b class="mono">${esc(a.plate || '')}</b> with management, then upload the QR they issue. The app never makes its own QR.</p>
+        <p class="small muted">Register plate${(a.vehicles || []).length > 1 ? 's' : ''} <b class="mono">${esc((a.vehicles || []).map(v => v.plate).join(', ') || a.plate || '')}</b> with management, then upload the QR they issue. The app never makes its own QR.</p>
         <input type="file" accept="image/*,application/pdf" required aria-label="Visitor QR image"><button class="btn btn-line btn-sm" type="submit">${b.visitor_qr ? 'Replace' : 'Upload'} Visitor QR</button></form>` : '';
   const active = b.status.booking === 'confirmed';
   const accHtml = `<div class="money-line"><span>Access codes</span><span class="pill ${acc.status === 'released' ? 'ok' : acc.status === 'pending' ? 'warn' : ''}">${ACC[acc.status]}</span></div>

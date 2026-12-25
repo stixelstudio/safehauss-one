@@ -105,6 +105,50 @@ Object.assign(TX.ms, {
   rs_title: 'Refund deposit', rs: { awaiting_inspection: 'Menunggu pemeriksaan unit', awaiting_details: 'Kami perlukan butiran refund anda', under_review: 'Host sedang semak butiran anda', ready: 'Refund sedang dipindahkan', transferred: 'Sudah direfund', failed: 'Pindahan tidak berjaya — host akan hubungi anda', zero: 'Tiada refund', disputed: 'Semakan diminta — host akan balas' },
   rs_received: 'Deposit diterima', rs_ded: 'Potongan', rs_refund: 'Refund', rs_credit: 'Lebihan bayaran dipulangkan', rs_photo: 'Gambar', rs_review: 'Minta host semak semula', rs_reviewmsg: 'Apa yang perlu host semak?', rs_send: 'Hantar', rs_dest: 'Refund ke',
 });
+Object.assign(TX.en, {
+  na_arrival: ['Confirm your arrival', 'Tell us how you are coming and register your car(s) for the guardhouse.', 'Fill in arrival details'],
+  na_pay: ['Payment due to your host', 'Pay by DuitNow QR or bank transfer, then upload your receipt here.', 'See payment'],
+  cd_in: 'Check-in in', cd_out: 'Checkout in', cd_d: 'days', cd_h: 'hrs', cd_m: 'min', cd_s: 'sec',
+  ar_one: 'One car', ar_one_d: 'I drive my own car', ar_multi: '2 or more cars', ar_multi_d: 'Each car is registered', ar_grab_d: 'Dropped off at the lobby', ar_other: 'No car', ar_other_d: 'Walking, bus or others',
+  ar_kk_d: 'Paid parking in the building', eta_tip: 'A rough time is fine — it helps your host get the home ready.',
+  car_reg1: 'Register your car', car_regn: 'Register every car', car_why: 'All four details are required: building management registers every car for guardhouse entry and overnight parking.',
+  car_count: 'How many cars?', car_n: 'Car {n}', model_only: 'Car model', colour: 'Colour', colour_ph: 'e.g. White', driver_ph: 'Full name',
+  car_extra_note: 'Extra cars need overnight Visitor parking — your host registers them with management. Please send this at least 3 days before arrival.',
+  car_missing: 'Please fill in every car detail: plate number, car model, colour and driver name.', agree_need: 'Please tick to agree to the house rules.',
+  due_left: 'Balance to pay', paid_all: 'Fully paid', pay_ota: 'Your stay is paid through the booking platform. Only the refundable security deposit is paid here.',
+  pp_choose: 'Choose how much to pay now', pp_lock: 'Deposit only', pp_lock_d: 'Locks your dates. The balance {bal} must be paid before check-in ({date}).', pp_full: 'Full payment', pp_full_d: 'Everything settled now — nothing more to pay before check-in.',
+  pp_balance: 'Balance {bal} must be paid before check-in ({date}). Access codes open only when it is fully paid.',
+  pm_choose: 'Choose how to pay', pm_qr: 'DuitNow QR', pm_bank: 'Bank transfer', qr_scan: 'Scan with your banking app and pay', qr_tip: 'Tip: screenshot this QR, then open it from your banking app’s “Scan QR” gallery.',
+  amount_now: 'Amount to pay', upload: 'Upload your receipt', file_tip: 'Tap to choose a screenshot or PDF', file_need: 'Please choose your receipt file first.',
+  swipe: 'Swipe the photos → tap one to enlarge', step_n: 'Step', stepof: 'Step {n} of {m}', vid_step: 'Watch this step on video', vid_full: 'Not sure? Watch the full video',
+  vid_top: 'Full video first:', vid_top_d: 'watch it once, then follow the photo steps below.', overview: 'Overview',
+  rules_key: 'Most important', rules_all: 'Also please',
+  must_title: 'Must do before you leave', must_sub: 'These are checked at every inspection. Missing ones may be deducted from your deposit.',
+  refuse_title: 'Where to throw rubbish (Refuse Room)', refuse_vid: 'Watch: way to the Refuse Room', full_list: 'Full checkout list',
+});
+Object.assign(TX.en.ck, { rubbish: 'Wet/food waste and ALL rubbish thrown in the Refuse Room — no full bins left', towels: 'Used towels folded on the living-room table (not in the bathroom, not wet)', sheets: 'Sheets left on the bed; any stain or damage already reported to the host' });
+Object.assign(TX.ms, {
+  na_arrival: ['Sahkan ketibaan anda', 'Beritahu cara anda datang dan daftar kereta untuk pondok pengawal.', 'Isi butiran ketibaan'],
+  na_pay: ['Bayaran kepada host', 'Bayar dengan QR DuitNow atau pindahan bank, kemudian muat naik resit di sini.', 'Lihat bayaran'],
+  cd_in: 'Check-in dalam', cd_out: 'Checkout dalam', cd_d: 'hari', cd_h: 'jam', cd_m: 'min', cd_s: 'saat',
+  ar_one: 'Satu kereta', ar_one_d: 'Saya pandu kereta sendiri', ar_multi: '2 kereta atau lebih', ar_multi_d: 'Setiap kereta didaftar', ar_grab_d: 'Turun di lobi', ar_other: 'Tiada kereta', ar_other_d: 'Jalan kaki, bas atau lain-lain',
+  ar_kk_d: 'Parking berbayar dalam bangunan', eta_tip: 'Anggaran masa pun cukup — membantu host sediakan rumah.',
+  car_reg1: 'Daftar kereta anda', car_regn: 'Daftar setiap kereta', car_why: 'Keempat-empat butiran wajib: pengurusan bangunan mendaftar setiap kereta untuk masuk pondok pengawal dan parking bermalam.',
+  car_count: 'Berapa kereta?', car_n: 'Kereta {n}', model_only: 'Model kereta', colour: 'Warna', colour_ph: 'cth. Putih', driver_ph: 'Nama penuh',
+  car_extra_note: 'Kereta tambahan perlukan parking Visitor bermalam — host akan daftar dengan pengurusan. Sila hantar sekurang-kurangnya 3 hari sebelum tiba.',
+  car_missing: 'Sila isi semua butiran kereta: nombor plat, model, warna dan nama pemandu.', agree_need: 'Sila tanda untuk bersetuju dengan peraturan rumah.',
+  due_left: 'Baki perlu dibayar', paid_all: 'Sudah dibayar penuh', pay_ota: 'Penginapan anda dibayar melalui platform tempahan. Hanya deposit keselamatan (dipulangkan) dibayar di sini.',
+  pp_choose: 'Pilih jumlah bayaran sekarang', pp_lock: 'Deposit sahaja', pp_lock_d: 'Kunci tarikh anda. Baki {bal} wajib dibayar sebelum check-in ({date}).', pp_full: 'Bayaran penuh', pp_full_d: 'Semua selesai sekarang — tiada bayaran lagi sebelum check-in.',
+  pp_balance: 'Baki {bal} wajib dibayar sebelum check-in ({date}). Kod akses hanya dibuka selepas bayaran penuh.',
+  pm_choose: 'Pilih cara bayaran', pm_qr: 'QR DuitNow', pm_bank: 'Pindahan bank', qr_scan: 'Imbas dengan aplikasi bank dan bayar', qr_tip: 'Tip: ambil tangkapan skrin QR ini, kemudian buka dari galeri “Scan QR” dalam aplikasi bank.',
+  amount_now: 'Jumlah perlu dibayar', upload: 'Muat naik resit anda', file_tip: 'Tekan untuk pilih tangkapan skrin atau PDF', file_need: 'Sila pilih fail resit dahulu.',
+  swipe: 'Leret gambar → tekan untuk besarkan', step_n: 'Langkah', stepof: 'Langkah {n} daripada {m}', vid_step: 'Tonton langkah ini dalam video', vid_full: 'Kurang faham? Tonton video penuh',
+  vid_top: 'Tonton video penuh dulu:', vid_top_d: 'sekali sahaja, kemudian ikut langkah bergambar di bawah.', overview: 'Ringkasan',
+  rules_key: 'Paling penting', rules_all: 'Juga sila',
+  must_title: 'Wajib buat sebelum keluar', must_sub: 'Semua ini diperiksa setiap kali. Yang tertinggal boleh dipotong daripada deposit.',
+  refuse_title: 'Tempat buang sampah (Bilik Sampah)', refuse_vid: 'Tonton: jalan ke Bilik Sampah', full_list: 'Senarai checkout penuh',
+});
+Object.assign(TX.ms.ck, { rubbish: 'Sampah basah/makanan dan SEMUA sampah dibuang ke Bilik Sampah — tiada tong penuh', towels: 'Tuala terpakai dilipat atas meja ruang tamu (bukan dalam bilik air, tidak basah)', sheets: 'Cadar ditinggal atas katil; sebarang kotoran atau kerosakan sudah dilapor kepada host' });
 const T = () => TX[lang];
 const gurl = (p) => `/api/g/${encodeURIComponent(token)}/${p}`;
 const relTime = (iso) => iso ? new Date(iso).toLocaleString(lang === 'ms' ? 'ms-MY' : 'en-GB', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
@@ -138,6 +182,7 @@ function render() {
     <div class="stay"><div><small>${esc(t.checkin)}</small><b>${esc(dfmt(b.checkin_date))}</b><div class="small muted">${esc(t.from)} ${esc(SH.t(b.checkin_time))}</div></div>
       <div><small>${esc(t.checkout)}</small><b>${esc(dfmt(b.checkout_date))}</b><div class="small muted">${esc(t.by)} ${esc(SH.t(b.checkout_time))}</div></div>
       <div><small>${esc(t.guests)}</small><b>${b.pax}</b><div class="small muted">${n} ${esc(n > 1 ? t.nights : t.night)}</div></div></div>
+    ${cdHtml() ? `<div class="hero-cd">${cdHtml()}</div>` : ''}
     <section class="next ${okNa ? 'ok' : ''}" aria-live="polite"><h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>
       ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}</section>
     <div class="secs">
@@ -155,7 +200,7 @@ function render() {
     <footer class="g-foot">SafeHauss · ${esc(b.ref)}<br>Please keep this link private.</footer>
     ${wa ? `<a class="btn btn-wa g-wa" href="${esc(wa)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(t.wa)}">${icon('wa')}</a>` : ''}
   </div>`;
-  wire();
+  wire(); tick();
 }
 
 function bookingHtml() {
@@ -166,102 +211,218 @@ function bookingHtml() {
     <div class="money-line"><span>${esc(t.guests)}</span><b>${b.pax}</b></div>`;
 }
 
-function arrivalHtml() {
-  const t = T(), a = V.arrival || {}, kj = V.booking.property_id === 'kajang2';
-  const tr = a.transport || '';
-  const etaUnsure = a.eta === 'unsure';
-  return `<form id="af" class="stack" novalidate>
-    <fieldset class="fs"><legend>${esc(t.how)}</legend><div class="seg">
-      <label><input type="radio" name="transport" value="car" ${tr === 'car' ? 'checked' : ''}><span>${esc(t.car)}</span></label>
-      <label><input type="radio" name="transport" value="ehailing" ${tr === 'ehailing' ? 'checked' : ''}><span>${esc(t.grab)}</span></label>
-      <label><input type="radio" name="transport" value="other" ${tr === 'other' ? 'checked' : ''}><span>${esc(t.other)}</span></label></div></fieldset>
-    <div id="carf" class="stack ${tr === 'car' ? '' : 'hidden'}">${kj ? `
-      <div class="grid2"><label class="f">${esc(t.plate)}<input name="plate" value="${esc(a.plate || '')}" autocapitalize="characters" autocomplete="off"></label>
-      <label class="f">${esc(t.model)} <span class="opt">${esc(t.optional)}</span><input name="car_model" value="${esc(a.car_model || '')}"></label></div>
-      <div class="grid2"><label class="f">${esc(t.driver)}<input name="driver_name" value="${esc(a.driver_name || V.booking.guest_name)}"></label>
-      <label class="f">${esc(t.extra)}<select name="extra_vehicles">${[0, 1, 2, 3].map(x => `<option ${Number(a.extra_vehicles || 0) === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>`
-      : `<div class="note info small">${esc(t.kkcar)}</div>`}</div>
-    <div class="grid2"><label class="f">${esc(t.eta)}<input type="time" name="eta" value="${etaUnsure ? '' : esc(a.eta || '')}" step="900" ${etaUnsure ? 'disabled' : ''}></label>
-      <label class="check"><input type="checkbox" name="unsure" ${etaUnsure ? 'checked' : ''}> ${esc(t.unsure)}</label></div>
-    <label class="check"><input type="checkbox" name="agree_rules" ${V.booking.rules_agreed ? 'checked' : ''}> <span>${esc(t.agree)} · <a href="#s-rules" data-go="rules">${esc(t.readRules)}</a></span></label>
-    <div class="err hidden" id="aerr" role="alert"></div>
-    <button class="btn btn-primary btn-block" type="submit">${esc(t.save)}</button></form>`;
+// ---------- countdown (check-in, then checkout) ----------
+const atMyt = (date, time) => Date.parse(`${date}T${String(time || '00:00').slice(0, 5)}:00+08:00`);
+function cdTarget() {
+  const b = V.booking;
+  if (b.status.booking !== 'confirmed' || b.status.guest === 'checked_out') return null;
+  const ci = atMyt(b.checkin_date, b.checkin_time), co = atMyt(b.checkout_date, b.checkout_time), n = Date.now();
+  if (n < ci) return { kind: 'in', at: ci, date: b.checkin_date, time: b.checkin_time };
+  if (n < co) return { kind: 'out', at: co, date: b.checkout_date, time: b.checkout_time };
+  return null;
 }
+function cdHtml(only) {
+  const t = T(), c = cdTarget();
+  if (!c || (only && c.kind !== only)) return '';
+  const u = (k, l) => `<div><b data-u="${k}">0</b><small>${esc(l)}</small></div>`;
+  return `<div class="cd cd-${c.kind}" data-cd="${c.at}" role="timer"><div class="cd-l">${icon(c.kind === 'in' ? 'key' : 'out')}<span>${esc(c.kind === 'in' ? t.cd_in : t.cd_out)}</span></div>
+    <div class="cd-n">${u('d', t.cd_d)}${u('h', t.cd_h)}${u('m', t.cd_m)}${u('s', t.cd_s)}</div>
+    <div class="small cd-w">${esc(dfmt(c.date, { weekday: 'long', day: 'numeric', month: 'long' }))} · ${esc(c.kind === 'in' ? t.from : t.by)} ${esc(SH.t(c.time))}</div></div>`;
+}
+function tick() {
+  document.querySelectorAll('[data-cd]').forEach(el => {
+    let s = Math.max(0, Math.floor((Number(el.dataset.cd) - Date.now()) / 1000));
+    if (s === 0 && !el.dataset.done) { el.dataset.done = '1'; setTimeout(load, 1500); }
+    const v = { d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60 };
+    el.querySelectorAll('[data-u]').forEach(b => { const x = String(v[b.dataset.u]); const txt = b.dataset.u === 'd' ? x : x.padStart(2, '0'); if (b.textContent !== txt) b.textContent = txt; });
+  });
+}
+setInterval(tick, 1000);
 
+// ---------- arrival: choose how first, then every car in full ----------
+let arrMode = null, carDraft = null;
+function arrModeNow() { const a = V.arrival; return arrMode || (a ? (a.transport === 'car' ? ((a.vehicles || []).length > 1 ? 'multi' : 'one') : a.transport) : ''); }
+function arrivalHtml() {
+  const t = T(), a = V.arrival || {}, kj = V.booking.property_id === 'kajang2', mode = arrModeNow();
+  const opts = kj
+    ? [['one', '🚗', t.ar_one, t.ar_one_d], ['multi', '🚗🚙', t.ar_multi, t.ar_multi_d], ['ehailing', '🚕', t.grab, t.ar_grab_d], ['other', '🚶', t.ar_other, t.ar_other_d]]
+    : [['one', '🚗', t.car, t.ar_kk_d], ['ehailing', '🚕', t.grab, t.ar_grab_d], ['other', '🚶', t.ar_other, t.ar_other_d]];
+  const etaUnsure = a.eta === 'unsure';
+  return `<form id="af" class="ar" novalidate>
+    <section class="ar-step"><h3 class="ar-h">${esc(t.how)}</h3>
+      <div class="opt-grid ${opts.length === 3 ? 'three' : ''}" role="radiogroup" aria-label="${esc(t.how)}">${opts.map(([v, e, l, d]) => `<label class="opt"><input type="radio" name="mode" value="${v}" ${mode === v ? 'checked' : ''}>
+        <span><i aria-hidden="true">${e}</i><b>${esc(l)}</b><small>${esc(d)}</small></span></label>`).join('')}</div></section>
+    <div id="cars">${carsHtml(mode)}</div>
+    <section class="ar-step ${mode ? '' : 'hidden'}" data-after><h3 class="ar-h">${esc(t.eta)}</h3>
+      <div class="eta-row"><input type="time" name="eta" aria-label="${esc(t.eta)}" value="${etaUnsure ? '' : esc(a.eta || '')}" step="900" ${etaUnsure ? 'disabled' : ''}>
+      <label class="chipck"><input type="checkbox" name="unsure" ${etaUnsure ? 'checked' : ''}><span>${esc(t.unsure)}</span></label></div>
+      <p class="small muted">${esc(t.eta_tip)}</p></section>
+    <section class="ar-step ${mode ? '' : 'hidden'}" data-after><h3 class="ar-h">${esc(t.sec_rules)}</h3>
+      <label class="check agree"><input type="checkbox" name="agree_rules" ${V.booking.rules_agreed ? 'checked' : ''}> <span>${esc(t.agree)} · <a href="#s-rules" data-go="rules">${esc(t.readRules)}</a></span></label></section>
+    <div class="err hidden" id="aerr" role="alert"></div>
+    <button class="btn btn-primary btn-block ${mode ? '' : 'hidden'}" type="submit" data-after>${esc(t.save)}</button></form>`;
+}
+function carsHtml(mode) {
+  const t = T(), kj = V.booking.property_id === 'kajang2';
+  if (mode !== 'one' && mode !== 'multi') return '';
+  if (!kj) return `<div class="note info small">${esc(t.kkcar)}</div>`;
+  const saved = (V.arrival && V.arrival.vehicles) || [];
+  const list = carDraft || saved;
+  const n = mode === 'one' ? 1 : Math.min(4, Math.max(2, list.length));
+  const cars = Array.from({ length: n }, (_, i) => list[i] || (i === 0 ? { driver: V.booking.guest_name } : {}));
+  const f = (k, label, v, ph, extra = '') => `<label class="f">${esc(label)} <em class="req" aria-hidden="true">*</em><input name="${k}" value="${esc(v || '')}" placeholder="${esc(ph)}" required aria-required="true" autocomplete="off" ${extra}></label>`;
+  return `<section class="ar-step"><h3 class="ar-h">${esc(mode === 'one' ? t.car_reg1 : t.car_regn)}</h3>
+    <p class="small muted">${esc(t.car_why)}</p>
+    ${mode === 'multi' ? `<div class="ncar" role="group" aria-label="${esc(t.car_count)}"><span class="small"><b>${esc(t.car_count)}</b></span>${[2, 3, 4].map(k => `<button type="button" data-ncar="${k}" aria-pressed="${k === n}">${k}</button>`).join('')}</div>` : ''}
+    ${cars.map((c, i) => `<fieldset class="car" data-car="${i}"><legend><span aria-hidden="true">🚗</span> ${esc(t.car_n.replace('{n}', i + 1))}</legend>
+      <div class="grid2">${f('plate', t.plate, c.plate, 'WXY 1234', 'autocapitalize="characters"')}${f('driver', t.driver, c.driver, t.driver_ph, 'autocomplete="name"')}
+      ${f('model', t.model_only, c.model, 'Perodua Myvi')}${f('colour', t.colour, c.colour, t.colour_ph)}</div></fieldset>`).join('')}
+    ${mode === 'multi' ? `<div class="note warn small">${esc(t.car_extra_note)}</div>` : ''}</section>`;
+}
+function readCars(form) { return [...form.querySelectorAll('[data-car]')].map(fs => Object.fromEntries(['plate', 'model', 'colour', 'driver'].map(k => [k, fs.querySelector(`[name="${k}"]`).value.trim()]))); }
+
+// ---------- payment: amount (direct only) → method (QR or bank) → upload receipt ----------
+let payPick = null, payMethod = null;
 function payHtml() {
   const t = T(), p = V.payment, b = V.booking;
   let h = '';
   if (!p.lines.length) h += `<div class="note ok">${esc(b.is_platform ? t.pay_platform : t.pay_none)}</div>`;
   else {
-    h += p.lines.map(l => `<div class="money-line"><span>${esc(l.description)}</span><span class="mono">${rm(l.amount_sen)}</span></div>`).join('');
-    h += `<div class="money-line total"><span>${esc(t.total)}</span><span class="mono">${rm(p.total_sen)}</span></div>`;
-    if (p.received_sen) h += `<div class="money-line"><span>${esc(t.received)}</span><span class="mono">${rm(p.received_sen)}</span></div>`;
-    h += `<div class="money-line total"><span>${esc(t.due)}</span><span class="mono">${rm(p.due_sen)}</span></div>`;
+    h += `<div class="bill">${p.lines.map(l => `<div class="money-line"><span>${esc(l.description)}</span><span class="mono">${rm(l.amount_sen)}</span></div>`).join('')}
+      <div class="money-line total"><span>${esc(t.total)}</span><span class="mono">${rm(p.total_sen)}</span></div>
+      ${p.received_sen ? `<div class="money-line"><span>${esc(t.received)}</span><span class="mono">− ${rm(p.received_sen)}</span></div>` : ''}
+      <div class="money-line due"><span>${esc(p.due_sen ? t.due_left : t.paid_all)}</span><span class="mono">${rm(p.due_sen)}</span></div></div>`;
     if (p.lines.some(l => l.kind === 'deposit')) h += `<p class="small muted">${esc(t.deposit_note)}</p>`;
-    if (b.is_platform) h += `<p class="small muted">${esc(t.pay_platform)}</p>`;
-    if (p.due_sen && p.receiving && p.receiving.account) h += payBox(p);
+    if (b.is_platform && p.due_sen) h += `<div class="note info small">${esc(t.pay_ota)}</div>`;
+    if (p.under_review) h += `<div class="note ok">${esc(t.na_payment_review[1])}</div>`;
+    else if (p.due_sen && p.receiving && (p.receiving.account || p.receiving.has_qr)) h += payFlow(p);
     else if (p.due_sen) h += `<div class="note warn small">${esc(t.pay_soon)}</div>`;
   }
   if (p.proofs && p.proofs.length) h += `<h3 class="mt">${esc(t.proofs)}</h3>` + p.proofs.map(x => `<div class="money-line"><span>${esc(x.created_at)} · ${rm(x.amount_sen)}${x.note ? `<br><span class="small">${esc(x.note)}</span>` : ''}</span>
     <span class="pill ${x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'bad' : 'warn'}">${esc(t.pst[x.status])}</span></div>`).join('');
   h += `<h3 class="mt">${esc(t.docs)}</h3>` + (V.documents.length ? V.documents.map(d => `<a class="money-line doc" href="#" data-api-href="${gurl('docs/' + d.serial + '.pdf')}" target="_blank" rel="noopener"><span>${esc(t.dtypes[d.type] || d.type)} <span class="small muted">${esc(d.serial)}</span></span><span class="small">PDF ↗</span></a>`).join('') : `<p class="small muted">${esc(t.nodocs)}</p>`);
-  return h;
+  return `<div class="stack">${h}</div>`;
 }
-function payBox(p) {
-  const t = T(), r = p.receiving;
-  const row = (k, v, mono) => `<div class="money-line"><span>${esc(k)}</span><span class="${mono ? 'mono' : ''}"><b>${esc(v)}</b> <button type="button" class="btn btn-soft btn-sm" data-copy="${esc(v.replace(/\s/g, ''))}">${esc(t.copy)}</button></span></div>`;
-  return `<div class="card stack paybox"><p>${esc(t.howpay)}</p>
-    ${r.has_qr ? `<img class="payqr" data-api-src="${gurl('file/payqr')}" alt="${esc(t.qr_alt)}" width="260" height="260">` : ''}
-    <div>${row(t.bank, r.bank_name || '')}${row(t.holder, r.holder || '')}${row(t.acct, r.account || '', true)}${row(t.due, (p.due_sen / 100).toFixed(2), true)}</div></div>
-    ${p.under_review ? '' : `<form id="pf" class="stack" novalidate><h3>${esc(t.upload)}</h3>
-      <label class="f">${esc(t.file)}<input type="file" name="file" accept="image/*,application/pdf" required></label>
-      <div class="grid2"><label class="f">${esc(t.amount)}<input name="amount" inputmode="decimal" value="${(p.due_sen / 100).toFixed(2)}" required></label>
+function payAmount() { const p = V.payment, pl = p.plan; return payPick === 'lock' && pl && pl.lock_sen ? pl.lock_sen : p.due_sen; }
+function payFlow(p) {
+  const t = T(), r = p.receiving, pl = p.plan, by = pl ? dfmt(pl.balance_by, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  if (!payPick) payPick = pl && pl.lock_sen ? 'lock' : 'full';
+  if (!payMethod || (payMethod === 'qr' && !r.has_qr) || (payMethod === 'bank' && !r.account)) payMethod = r.has_qr ? 'qr' : 'bank';
+  const amt = payAmount();
+  let n = 0; const step = (title) => `<h3 class="ar-h"><span class="num">${++n}</span>${esc(title)}</h3>`;
+  let h = '';
+  if (pl && pl.lock_sen) {
+    const card = (v, title, money, d) => `<label class="opt wide"><input type="radio" name="plan" value="${v}" ${payPick === v ? 'checked' : ''}><span><b>${esc(title)} <span class="mono">${rm(money)}</span></b><small>${esc(d)}</small></span></label>`;
+    h += `<section class="pay-step">${step(t.pp_choose)}<div class="opt-grid one">
+      ${card('lock', t.pp_lock, pl.lock_sen, t.pp_lock_d.replace('{bal}', rm(pl.full_sen - pl.lock_sen)).replace('{date}', by))}
+      ${card('full', t.pp_full, pl.full_sen, t.pp_full_d)}</div></section>`;
+  } else if (pl && V.payment.received_sen > 0) h += `<div class="note warn small">${esc(t.pp_balance.replace('{bal}', rm(pl.full_sen)).replace('{date}', by))}</div>`;
+  const methods = [r.has_qr && ['qr', t.pm_qr], r.account && ['bank', t.pm_bank]].filter(Boolean);
+  h += `<section class="pay-step">${step(t.pm_choose)}
+    ${methods.length > 1 ? `<div class="seg" role="radiogroup">${methods.map(([v, l]) => `<label><input type="radio" name="pm" value="${v}" ${payMethod === v ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>` : ''}
+    ${r.has_qr ? `<div class="paybox ${payMethod === 'qr' ? '' : 'hidden'}" data-pm="qr"><img class="payqr" data-api-src="${gurl('file/payqr')}" alt="${esc(t.qr_alt)}" width="260" height="260">
+      <p class="center"><b>${esc(t.qr_scan)}</b> <b class="mono" data-amt>${rm(amt)}</b></p><p class="small muted center">${esc(t.qr_tip)}</p></div>` : ''}
+    ${r.account ? `<div class="paybox ${payMethod === 'bank' ? '' : 'hidden'}" data-pm="bank">${payRow(t.bank, r.bank_name || '')}${payRow(t.holder, r.holder || '')}${payRow(t.acct, r.account || '', true)}
+      <div class="pr"><span>${esc(t.amount_now)}</span><b class="mono" data-amt>${rm(amt)}</b><button type="button" class="btn btn-soft btn-sm" data-copy-amt>${esc(t.copy)}</button></div></div>` : ''}</section>
+    <form id="pf" class="pay-step stack" novalidate>${step(t.upload)}
+      <label class="drop"><input type="file" name="file" accept="image/*,application/pdf" required><span class="drop-i" aria-hidden="true">📎</span><span class="drop-t"><b>${esc(t.file)}</b><small data-fname>${esc(t.file_tip)}</small></span></label>
+      <div class="grid2"><label class="f">${esc(t.amount)}<input name="amount" inputmode="decimal" value="${(amt / 100).toFixed(2)}" required></label>
       <label class="f">${esc(t.tdate)}<input type="date" name="date" value="${SH.todayMyt()}"></label></div>
       <label class="f">${esc(t.tref)} <span class="opt">${esc(t.optional)}</span><input name="ref" autocomplete="off"></label>
       <div class="err hidden" id="perr" role="alert"></div><button class="btn btn-primary btn-block" type="submit">${esc(t.send)}</button>
-      <p class="small muted">${esc(t.notmoney)}</p></form>`}`;
+      <p class="small muted">${esc(t.notmoney)}</p></form>`;
+  return h;
 }
+function payRow(k, v, mono) { return `<div class="pr"><span>${esc(k)}</span><b class="${mono ? 'mono' : ''}">${esc(v)}</b><button type="button" class="btn btn-soft btn-sm" data-copy="${esc(v.replace(/\s/g, ''))}">${esc(T().copy)}</button></div>`; }
 
+// ---------- location ----------
 function locHtml() {
-  const c = V.content, t = T();
-  let h = `<p>${esc(c.address || L(c.area))}</p><div class="grid2"><a class="btn btn-line" href="${esc(c.maps)}" target="_blank" rel="noopener noreferrer">${esc(t.maps)}</a>
-    <a class="btn btn-line" href="${esc(c.waze)}" target="_blank" rel="noopener noreferrer">${esc(t.waze)}</a></div>`;
-  if (c.parking) h += `<h3 class="mt">${esc(t.parking)}</h3><p>${esc(L(c.parking.summary))}</p>${(c.parking.points || []).length ? `<ul class="bullets">${c.parking.points.map(p => `<li>${esc(L(p))}</li>`).join('')}</ul>` : ''}`;
+  const c = V.content, t = T(), pk = c.parking;
+  let h = `<div class="loc"><div class="loc-a"><span class="loc-i" aria-hidden="true">📍</span><div><b>${esc(c.name)}</b><div class="small muted">${esc(c.address || L(c.area))}</div></div></div>
+    <div class="grid2"><a class="btn btn-primary" href="${esc(c.maps)}" target="_blank" rel="noopener noreferrer">🗺️ ${esc(t.maps)}</a><a class="btn btn-line" href="${esc(c.waze)}" target="_blank" rel="noopener noreferrer">🚘 ${esc(t.waze)}</a></div></div>`;
+  if (pk) {
+    h += `<div class="park"><div class="park-h"><span aria-hidden="true">🅿️</span><b>${esc(t.parking)}</b></div><p class="park-s">${esc(L(pk.summary))}</p>
+      ${(pk.rates || []).length ? `<div class="rates">${pk.rates.map(r => `<div><span>${esc(L(r))}</span><b>${esc(L(r.v))}</b></div>`).join('')}</div>` : ''}</div>`;
+    if ((pk.points || []).length) h += `<ul class="ticks boxed">${pk.points.map(p => `<li>${esc(L(p))}</li>`).join('')}</ul>`;
+    if ((pk.route || []).length) h += `<p class="small muted swipe">${esc(t.swipe)}</p>${strip(pk.route)}`;
+  }
   if (c.visitorPassInfo && (!V.arrival || V.arrival.transport === 'car')) h += `<div class="note info small"><b>${esc(t.visitor)}:</b> ${esc(L(c.visitorPassInfo))}</div>`;
   return `<div class="stack">${h}</div>`;
 }
 
-let ciMode = null, ciStep = false;
-function videoCard(id, title, poster) {
-  return `<div class="tour"><div class="frame" data-yt="${esc(id)}">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" width="640" height="360">` : ''}
-    <button class="play" aria-label="${esc(T().playvid)}: ${esc(title)}"><span>${icon('play')}</span></button></div>
-    <div class="row"><b class="grow small">${esc(title)}</b><a class="small" href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener noreferrer">${esc(T().ytopen)}</a></div></div>`;
+// ---------- step-by-step guides (photos, photo route, video for every step) ----------
+const thumbOf = (src) => String(src || '').replace(/-1280\.webp$/, '-640.webp');
+function strip(route) {
+  return `<div class="strip" role="list">${route.map(r => `<button type="button" role="listitem" class="sp ${r.bad ? 'bad' : ''}" data-zoom="${esc(r.img)}" data-cap="${esc(L(r.t))}">
+    <img src="${esc(thumbOf(r.img))}" alt="" loading="lazy" width="640" height="480"><span class="sp-n">${r.bad ? '✕' : esc(r.n == null ? '' : String(r.n))}</span><span class="sp-t">${esc(L(r.t))}</span></button>`).join('')}</div>`;
 }
-function stepsList(steps) {
-  return `<ol class="steps">${steps.map(s => `<li><h3>${esc(L(s.t))}</h3>${s.img || s.ig ? `<img class="guide-img" src="${esc(s.img || s.ig)}" alt="${esc(L(s.t))}" loading="lazy">` : ''}<p>${esc(L(s.d))}</p>
-    ${s.video ? videoCard(s.video, L(s.t), (V.content.tutorials.find(v => v.id === s.video) || {}).poster) : ''}</li>`).join('')}</ol>`;
+function stepCards(steps, fullVid) {
+  const t = T(), m = steps.length;
+  return `<ol class="gsteps">${steps.map((s, i) => {
+    const title = L(s.t) || `${t.step_n} ${i + 1}`, main = s.img || s.ig, vid = s.video || fullVid;
+    return `<li class="gstep"><div class="gs-h"><span class="num">${i + 1}</span><div><small>${esc(t.stepof.replace('{n}', i + 1).replace('{m}', m))}</small><h3>${esc(title)}</h3></div></div>
+      ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="lazy" width="1280" height="960"></button>` : ''}
+      <p>${esc(L(s.d) || (s.en || s.ms ? L(s) : ''))}</p>
+      ${(s.route || []).length ? `<p class="small muted swipe">${esc(t.swipe)}</p>${strip(s.route)}` : ''}
+      ${vid ? `<button type="button" class="btn btn-soft btn-sm vbtn" data-vid="${esc(vid)}" data-vt="${esc(title)}">${icon('play')} ${esc(s.video ? t.vid_step : t.vid_full)}</button>` : ''}</li>`;
+  }).join('')}</ol>`;
+}
+// a step without its own title: the first photo's caption, else the first sentence
+function shortTitle(x) {
+  if (x.route && x.route[0] && x.route[0].t) return x.route[0].t;
+  const o = {}; for (const k of ['en', 'ms']) { const v = String(x[k] || ''); const m = v.match(/^(.{8,70}?[.?!:—])\s/); o[k] = (m ? m[1] : v.slice(0, 60)).replace(/[.:—]$/, '').trim(); }
+  return o;
+}
+function fullVideo(mode, group = 'arrive') {
+  const v = V.content.tutorials.filter(x => x.group === group && (!x.mode || x.mode === 'all' || x.mode === mode));
+  return v[0] || null;
 }
 function checkinHtml() {
   const c = V.content, t = T(), kj = V.booking.property_id === 'kajang2';
   let h = accessHtml() + visitorHtml();
   if (kj) {
     const mode = ciMode || (V.arrival && V.arrival.transport === 'ehailing' ? 'ehailing' : 'car');
-    h += `<div class="tabs" role="group"><button data-ci="car" aria-pressed="${mode === 'car'}">${esc(t.car)}</button><button data-ci="ehailing" aria-pressed="${mode === 'ehailing'}">${esc(t.grab)}</button></div>`;
-    if (mode === 'car') {
-      h += `<div class="tabs" role="group"><button data-cs="0" aria-pressed="${!ciStep}">${esc(t.quick)}</button><button data-cs="1" aria-pressed="${ciStep}">${esc(t.step)}</button></div>`;
-      h += ciStep ? stepsList(c.checkinSteps || []) : stepsList(c.quickSteps || []);
-    } else {
-      if (c.ehailing) h += `<p>${esc(L(c.ehailing))}</p>`;
-      h += stepsList(c.ehailingSteps || []);
-    }
-    const vids = c.tutorials.filter(v => v.group === 'arrive' && (!v.mode || v.mode === mode || (mode === 'car' && v.id === '8t1aZxwLDYQ')));
-    if (vids.length) h += `<h3>${esc(t.video)}</h3><div class="stack">${vids.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
+    h += `<div class="seg big" role="group" aria-label="${esc(t.how)}"><button type="button" data-ci="car" aria-pressed="${mode === 'car'}">🚗 ${esc(t.car)}</button><button type="button" data-ci="ehailing" aria-pressed="${mode === 'ehailing'}">🚕 ${esc(t.grab)}</button></div>`;
+    const fv = fullVideo(mode);
+    if (fv) h += `<div class="fullvid"><p class="small"><b>${esc(t.vid_top)}</b> ${esc(t.vid_top_d)}</p>${videoCard(fv.id, L(fv), fv.poster)}</div>`;
+    if (mode === 'ehailing' && c.ehailing) h += `<div class="note info small">${esc(L(c.ehailing))}</div>`;
+    h += stepCards(mode === 'car' ? (c.checkinSteps || []) : (c.ehailingSteps || []), fv && fv.id);
+    const extra = mode === 'car' ? c.tutorials.filter(v => v.group === 'arrive' && v.mode === 'car' && (!fv || v.id !== fv.id)) : [];
+    if (extra.length) h += `<h3>${esc(t.video)}</h3><div class="stack">${extra.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
   } else {
-    h += `<ul class="bullets">${(c.checkinSummary || []).map(x => `<li>${esc(L(x))}</li>`).join('')}</ul>`;
-    h += `<div class="tabs" role="group"><button data-cs="t" aria-pressed="${ciStep}">${esc(t.step)}</button></div>${ciStep ? stepsList(c.checkinSteps || []) : ''}`;
+    const fv = fullVideo('all');
+    if ((c.checkinSummary || []).length) h += `<div class="park"><div class="park-h"><span aria-hidden="true">🧭</span><b>${esc(t.overview)}</b></div><ul class="ticks">${c.checkinSummary.map(x => `<li>${esc(L(x))}</li>`).join('')}</ul></div>`;
+    if (fv) h += `<div class="fullvid">${videoCard(fv.id, L(fv), fv.poster)}</div>`;
+    h += stepCards(c.checkinSteps || [], fv && fv.id);
     if (c.ehailing) h += `<p class="small muted">${esc(L(c.ehailing))}</p>`;
   }
   return `<div class="stack">${h}</div>`;
+}
+function videoSheet(id, title) {
+  const bg = document.createElement('div'); bg.className = 'sheet-bg';
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><h2>${esc(title)}</h2><button class="x" aria-label="${esc(T().close)}">×</button></div>
+    <div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="no-referrer" allowfullscreen></iframe></div>
+    <a class="small" href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener noreferrer">${esc(T().ytopen)}</a></div>`;
+  const last = document.activeElement;
+  const close = () => { bg.remove(); document.removeEventListener('keydown', key); last && last.focus && last.focus(); };
+  const key = (e) => { if (e.key === 'Escape') close(); };
+  bg.querySelector('.x').onclick = close; bg.addEventListener('click', e => { if (e.target === bg) close(); });
+  document.addEventListener('keydown', key); document.body.appendChild(bg); bg.querySelector('.x').focus();
+}
+function zoom(src, cap) {
+  const lb = document.createElement('div'); lb.className = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', cap);
+  lb.innerHTML = `<div class="lb-top"><span class="grow small"></span><button class="x" aria-label="${esc(T().close)}">×</button></div><div class="lb-stage"><img alt="${esc(cap)}" src="${esc(src)}"></div><div class="lb-cap">${esc(cap)}</div>`;
+  const close = () => { lb.remove(); document.removeEventListener('keydown', key); };
+  const key = (e) => { if (e.key === 'Escape') close(); };
+  lb.querySelector('.x').onclick = close; lb.querySelector('.lb-stage').onclick = (e) => { if (e.target.tagName !== 'IMG') close(); };
+  document.addEventListener('keydown', key); document.body.appendChild(lb); lb.querySelector('.x').focus();
+}
+
+let ciMode = null;
+function videoCard(id, title, poster) {
+  return `<div class="tour"><div class="frame" data-yt="${esc(id)}">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" width="640" height="360">` : ''}
+    <button class="play" aria-label="${esc(T().playvid)}: ${esc(title)}"><span>${icon('play')}</span></button></div>
+    <div class="row"><b class="grow small">${esc(title)}</b><a class="small" href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener noreferrer">${esc(T().ytopen)}</a></div></div>`;
 }
 function accessHtml() {
   const t = T(), a = V.access;
@@ -280,10 +441,6 @@ function visitorHtml() {
   return v.available ? `<div class="card stack"><h3>${esc(t.vq_title)}</h3><img class="payqr" data-api-src="${gurl('file/visitor-qr')}" alt="${esc(t.vq_title)}" width="260" height="260"><p class="small muted">${esc(t.vq_show)}</p></div>`
     : `<div class="note info small"><b>${esc(t.vq_title)}:</b> ${esc(t.vq_wait)}</div>`;
 }
-function rulesHtml() {
-  const c = V.content;
-  return `<ul class="rules">${(c.rules || []).map(r => `<li>${esc(L(r))}</li>`).join('')}</ul>`;
-}
 function homeHtml() {
   const c = V.content, t = T();
   const items = [...(c.homeTips || []), ...(c.homeGuide || [])];
@@ -294,16 +451,39 @@ function homeHtml() {
   if (tut.length) h += `<div class="stack">${tut.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
   return `<div class="stack">${h}</div>`;
 }
+const RULE_E = { nosmoke: '🚭', paw: '🐾', party: '🔇', ban: '🚫', moon: '🌙', bulb: '💡', trash: '🗑️', bed: '🛏️', bath: '🚿', broom: '🧹', alert: '⚠️', sofa: '🛋️', users: '👥', kid: '🧒', clock: '⏰', cook: '🍳', key: '🔑', door: '🚪' };
+const RULE_KEY = new Set(['nosmoke', 'trash', 'bath', 'alert', 'users', 'clock']);
+function rulesHtml() {
+  const t = T(), rules = V.content.rules || [];
+  const li = (r) => `<li class="${RULE_KEY.has(r.ic) ? 'key' : ''}"><span class="re" aria-hidden="true">${RULE_E[r.ic] || '•'}</span><span>${esc(L(r))}</span></li>`;
+  const key = rules.filter(r => RULE_KEY.has(r.ic)), rest = rules.filter(r => !RULE_KEY.has(r.ic));
+  return `<div class="stack">${key.length ? `<h3 class="rh">⭐ ${esc(t.rules_key)}</h3><ul class="rules2">${key.map(li).join('')}</ul>` : ''}
+    ${rest.length ? `<h3 class="rh">${esc(t.rules_all)}</h3><ul class="rules2">${rest.map(li).join('')}</ul>` : ''}</div>`;
+}
 function outHtml() {
-  const c = V.content, t = T();
-  let h = `<h3>${esc(t.before)}</h3><ul class="bullets">${(c.checkoutBefore || []).map(x => `<li>${esc(L(x))}</li>`).join('')}</ul>`;
-  h += `<h3>${esc(t.route)}</h3><ol class="bullets">${(c.checkoutRoute || []).map(x => `<li>${esc(L(x))}</li>`).join('')}</ol>`;
-  const vids = c.tutorials.filter(v => v.group === 'checkout');
-  if (vids.length) h += `<div class="stack">${vids.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
-  const co = V.checkout;
-  if (co.done) h = `<div class="note ok">${esc(t.ck_done)}</div>` + refundCard() + h;
-  else if (co.open) h += checkoutForm();
-  else if (V.booking.status.booking === 'confirmed') h += `<div class="note info small">${esc(t.ck_open)}</div>`;
+  const c = V.content, t = T(), co = V.checkout, b = V.booking;
+  let h = '';
+  if (co.done) h += `<div class="note ok">${esc(t.ck_done)}</div>` + refundCard();
+  else {
+    const cd = cdHtml('out');
+    h += cd || (b.status.booking === 'confirmed' ? `<div class="when"><span aria-hidden="true">⏰</span><span>${esc(t.checkout)}: <b>${esc(dfmt(b.checkout_date, { weekday: 'long', day: 'numeric', month: 'long' }))}</b> · ${esc(t.by)} ${esc(SH.t(b.checkout_time))}</span></div>` : '');
+  }
+  if ((c.checkoutMust || []).length) h += `<div class="must"><h3>⭐ ${esc(t.must_title)}</h3><p class="small">${esc(t.must_sub)}</p>
+    <ol class="must-list">${c.checkoutMust.map(m => `<li><span class="re" aria-hidden="true">${m.e}</span><span>${esc(L(m))}</span></li>`).join('')}</ol></div>`;
+  if (c.refuse) {
+    const rv = c.tutorials.find(v => v.id === c.refuse.video);
+    h += `<div class="card stack"><h3>🗑️ ${esc(t.refuse_title)}</h3><p>${esc(L(c.refuse.d))}</p>${(c.refuse.route || []).length ? `<p class="small muted swipe">${esc(t.swipe)}</p>${strip(c.refuse.route)}` : ''}
+      ${rv ? `<button type="button" class="btn btn-soft btn-sm vbtn" data-vid="${esc(rv.id)}" data-vt="${esc(L(rv))}">${icon('play')} ${esc(t.refuse_vid)}</button>` : ''}</div>`;
+  }
+  if ((c.checkoutBefore || []).length) h += `<details class="more"><summary>${esc(t.full_list)} (${c.checkoutBefore.length})</summary><ul class="ticks">${c.checkoutBefore.map(x => `<li>${esc(L(x))}</li>`).join('')}</ul></details>`;
+  const ov = c.tutorials.find(v => v.group === 'checkout');
+  if ((c.checkoutRoute || []).length) h += `<h3 class="rh">🔑 ${esc(t.route)}</h3>${ov ? `<div class="fullvid">${videoCard(ov.id, L(ov), ov.poster)}</div>` : ''}${stepCards(c.checkoutRoute.map(x => ({ t: shortTitle(x), d: x, route: x.route, ig: x.ig })), ov && ov.id)}`;
+  const more = c.tutorials.filter(v => v.group === 'checkout' && (!ov || v.id !== ov.id));
+  if (more.length) h += `<div class="stack">${more.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
+  if (!co.done) {
+    if (co.open) h += checkoutForm();
+    else if (b.status.booking === 'confirmed') h += `<div class="note info small">${esc(t.ck_open)}</div>`;
+  }
   return `<div class="stack">${h}</div>`;
 }
 function destForm(prefix) {
@@ -432,19 +612,26 @@ function wire() {
     const f = el.querySelector('input, button.btn'); f && setTimeout(() => f.focus({ preventScroll: true }), 300);
   });
   app.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { ciMode = b.dataset.ci; rerender('in'); });
-  app.querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { ciStep = b.dataset.cs === 't' ? !ciStep : b.dataset.cs === '1'; rerender('in'); });
+  app.querySelectorAll('[data-vid]').forEach(b => b.onclick = () => videoSheet(b.dataset.vid, b.dataset.vt || ''));
+  app.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => zoom(b.dataset.zoom, b.dataset.cap || ''));
   app.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => lightbox(Number(b.dataset.ph)));
   app.querySelectorAll('[data-gal]').forEach(b => b.onclick = () => gallerySheet());
   wireVideos(app);
   app.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { if (await copy(b.dataset.copy)) toast(T().copied); });
+  const setAmt = () => { const a = payAmount(); app.querySelectorAll('[data-amt]').forEach(x => { x.textContent = rm(a); }); const i = document.querySelector('#pf [name=amount]'); if (i) i.value = (a / 100).toFixed(2); };
+  app.querySelectorAll('[name=plan]').forEach(r => r.onchange = () => { payPick = r.value; setAmt(); });
+  app.querySelectorAll('[name=pm]').forEach(r => r.onchange = () => { payMethod = r.value; app.querySelectorAll('[data-pm]').forEach(x => x.classList.toggle('hidden', x.dataset.pm !== payMethod)); });
+  app.querySelectorAll('[data-copy-amt]').forEach(b => b.onclick = async () => { if (await copy((payAmount() / 100).toFixed(2))) toast(T().copied); });
   const pf = document.getElementById('pf');
+  if (pf) pf.elements.file.onchange = () => { const f = pf.elements.file.files[0]; const n = pf.querySelector('[data-fname]'); n.textContent = f ? f.name : T().file_tip; pf.querySelector('.drop').classList.toggle('has', !!f); };
   if (pf) pf.onsubmit = (ev) => {
     ev.preventDefault();
     const e = document.getElementById('perr'); e.classList.add('hidden');
     busy(pf.querySelector('[type=submit]'), async () => {
       try {
+        if (!pf.elements.file.files[0]) throw new Error(T().file_need);
         const file = await SH.readFile(pf.elements.file.files[0]);
-        V = await api('POST', gurl('proofs'), { file, amount: pf.elements.amount.value, date: pf.elements.date.value || undefined, ref: pf.elements.ref.value || undefined });
+        V = await api('POST', gurl('proofs'), { file, amount: pf.elements.amount.value, date: pf.elements.date.value || undefined, ref: pf.elements.ref.value || undefined, method: payMethod === 'qr' ? 'duitnow' : 'bank' });
         open.add('pay'); render(); toast(T().sent);
       } catch (er) { e.textContent = er.message; e.classList.remove('hidden'); }
     });
@@ -471,21 +658,32 @@ function wire() {
   if (rvf) rvf.onsubmit = (ev) => { ev.preventDefault(); busy(rvf.querySelector('[type=submit]'), async () => { try { V = await api('POST', gurl('refund/review'), { message: rvf.elements.message.value }); rerender('out'); } catch (er) { toast(er.message, true); } }); };
   const af = document.getElementById('af');
   if (af) {
-    const sync = () => {
-      const tr = af.elements.transport.value; document.getElementById('carf').classList.toggle('hidden', tr !== 'car');
-      af.elements.eta.disabled = af.elements.unsure.checked; if (af.elements.unsure.checked) af.elements.eta.value = '';
-    };
-    af.addEventListener('change', sync);
+    const after = () => af.querySelectorAll('[data-after]').forEach(x => x.classList.toggle('hidden', !arrModeNow()));
+    const drawCars = () => { if (af.querySelector('[data-car]')) carDraft = readCars(af); document.getElementById('cars').innerHTML = carsHtml(arrModeNow()); wireCars(); after(); };
+    const wireCars = () => af.querySelectorAll('[data-ncar]').forEach(b => b.onclick = () => {
+      const cur = readCars(af), k = Number(b.dataset.ncar);
+      carDraft = Array.from({ length: k }, (_, i) => cur[i] || {}); document.getElementById('cars').innerHTML = carsHtml('multi'); wireCars();
+    });
+    wireCars();
+    af.querySelectorAll('[name=mode]').forEach(r => r.onchange = () => { arrMode = r.value; drawCars(); });
+    af.elements.unsure.onchange = () => { af.elements.eta.disabled = af.elements.unsure.checked; if (af.elements.unsure.checked) af.elements.eta.value = ''; };
+    af.addEventListener('input', (e) => { if (e.target.getAttribute('aria-invalid')) e.target.removeAttribute('aria-invalid'); });
     af.onsubmit = (ev) => {
       ev.preventDefault();
-      const e = document.getElementById('aerr'); e.classList.add('hidden');
-      const fd = new FormData(af);
-      const body = { transport: fd.get('transport'), eta: af.elements.unsure.checked ? 'unsure' : fd.get('eta') || 'unsure', plate: fd.get('plate') || undefined,
-        car_model: fd.get('car_model') || undefined, driver_name: fd.get('driver_name') || undefined, extra_vehicles: Number(fd.get('extra_vehicles') || 0), agree_rules: !!fd.get('agree_rules') };
-      if (!body.transport) { e.textContent = T().how; e.classList.remove('hidden'); return; }
+      const t = T(), e = document.getElementById('aerr'); e.classList.add('hidden');
+      const fail = (msg, el) => { e.textContent = msg; e.classList.remove('hidden'); (el || e).focus && (el || e).focus(); };
+      const mode = arrModeNow();
+      if (!mode) return fail(t.how);
+      const cars = af.querySelector('[data-car]') ? readCars(af) : [];
+      const empty = [...af.querySelectorAll('[data-car] input')].filter(i => !i.value.trim());
+      empty.forEach(i => i.setAttribute('aria-invalid', 'true'));
+      if (empty.length) return fail(t.car_missing, empty[0]);
+      if (!af.elements.agree_rules.checked) return fail(t.agree_need, af.elements.agree_rules);
+      const body = { transport: mode === 'one' || mode === 'multi' ? 'car' : mode, vehicles: cars.length ? cars : undefined,
+        eta: af.elements.unsure.checked ? 'unsure' : af.elements.eta.value || 'unsure', agree_rules: true };
       busy(af.querySelector('[type=submit]'), async () => {
-        try { V = await api('POST', `/api/g/${encodeURIComponent(token)}/arrival`, body); open.delete('arrival'); render(); toast(T().saved); window.scrollTo({ top: 0 }); }
-        catch (er) { e.textContent = er.message; e.classList.remove('hidden'); }
+        try { V = await api('POST', `/api/g/${encodeURIComponent(token)}/arrival`, body); arrMode = null; carDraft = null; open.delete('arrival'); render(); toast(t.saved); window.scrollTo({ top: 0 }); }
+        catch (er) { fail(er.message); }
       });
     };
   }

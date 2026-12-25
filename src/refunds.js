@@ -14,7 +14,7 @@ const docs = require('./documents');
 const files = require('./files');
 
 const CHECKLIST = {
-  kajang2: ['aircond_off', 'lights_off', 'rubbish', 'dishes', 'belongings', 'windows_doors', 'key_returned'],
+  kajang2: ['rubbish', 'towels', 'sheets', 'dishes', 'aircond_off', 'lights_off', 'belongings', 'windows_doors', 'key_returned'],
   suterabay: ['aircond_off', 'lights_off', 'rubbish', 'dishes', 'belongings', 'windows_doors', 'key_returned'],
 };
 const BANKS = ['Maybank', 'CIMB', 'Public Bank', 'RHB', 'Hong Leong', 'AmBank', 'Bank Islam', 'BSN', 'Bank Rakyat', 'Affin', 'Alliance', 'OCBC', 'UOB', 'HSBC', 'Standard Chartered', 'Agrobank', 'GXBank', 'Touch \'n Go eWallet', 'Other'];

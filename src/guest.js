@@ -55,7 +55,7 @@ function rawContent(propertyId) {
     checkinSummary: pick('checkinSummary'), quickSteps: pick('quickSteps'), checkinSteps: pick('checkinSteps'),
     ehailing: pick('ehailing'), ehailingSteps: pick('ehailingSteps'), parking: pick('parking'), visitorPassInfo: pick('visitorPassInfo'),
     homeGuide: pick('homeGuide'), homeTips: pick('homeTips'), aircond: pick('aircond'), facilities: pick('facilities'), facilityNote: pick('facilityNote'),
-    checkoutBefore: pick('checkoutBefore'), checkoutRoute: pick('checkoutRoute'), rules: pick('rules'), care: pick('care'), lockTip: pick('lockTip'),
+    checkoutBefore: pick('checkoutBefore'), checkoutRoute: pick('checkoutRoute'), checkoutMust: pick('checkoutMust'), refuse: pick('refuse'), rules: pick('rules'), care: pick('care'), lockTip: pick('lockTip'),
     tutorials: (VIDEOS[propertyId] || []).filter(v => v.kind === 'tutorial').map(v => ({ id: v.id, group: v.group, mode: v.mode, en: v.en, ms: v.ms, poster: v.poster || null })),
   };
 }
@@ -72,11 +72,28 @@ function nextAction(b, m, arrival, proofPending, todayMyt) {
 }
 const todayMyt = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
 
+// Every car is registered (plate, model, colour, driver): management needs it for the guardhouse and overnight parking.
+function arrivalRow(db, bid) {
+  const a = db.prepare('SELECT transport, eta, driver_name, plate, car_model, extra_vehicles, vehicles FROM arrivals WHERE booking_id=?').get(bid);
+  if (!a) return null;
+  let v = []; try { v = JSON.parse(a.vehicles || '[]'); } catch { v = []; }
+  if (!v.length && a.plate) v = [{ plate: a.plate, model: a.car_model || '', colour: '', driver: a.driver_name || '' }];
+  const { vehicles, ...rest } = a;
+  return { ...rest, vehicles: a.transport === 'car' ? v : [] };
+}
+// Direct guests may pay a booking deposit first to lock the dates; the rest is due before check-in.
+function payPlan(b, m) {
+  if (b.source !== 'direct' || m.due_sen <= 0) return null;
+  const dep = m.charges.filter(c => c.kind === 'deposit').reduce((s, c) => s + c.amount_sen, 0);
+  const lock = Math.min(dep || 10000, m.due_sen);
+  return { lock_sen: m.received_sen === 0 && lock < m.due_sen ? lock : null, full_sen: m.due_sen, balance_by: b.checkin_date };
+}
+
 function view(db, cfg, tok) {
   const bid = resolve(db, cfg, tok);
   const b = B.row(db, bid);
   const m = B.money(db, bid);
-  const arrival = db.prepare('SELECT transport, eta, driver_name, plate, car_model, extra_vehicles FROM arrivals WHERE booking_id=?').get(bid) || null;
+  const arrival = arrivalRow(db, bid);
   const proofPending = !!db.prepare("SELECT 1 FROM payment_proofs WHERE booking_id=? AND status IN ('under_review','duplicate_hold')").get(bid);
   return {
     booking: {
@@ -88,7 +105,7 @@ function view(db, cfg, tok) {
     },
     // Only what is payable to the host directly. No internal value, no OTA gross/fee/payout.
     payment: { lines: m.charges.map(c => ({ kind: c.kind, description: c.description, amount_sen: c.amount_sen })), total_sen: m.total_sen, received_sen: m.received_sen, due_sen: m.due_sen,
-      credit_sen: m.credit_sen, under_review: proofPending, proofs: P.guestProofs(db, bid),
+      credit_sen: m.credit_sen, under_review: proofPending, plan: payPlan(b, m), proofs: P.guestProofs(db, bid),
       // Host receiving details only while something is actually owed.
       receiving: m.due_sen > 0 ? (() => { const r = P.getReceiving(db, cfg, b.property_id); return { bank_name: r.bank_name, holder: r.holder, account: r.account, has_qr: !!r.qr_file_id }; })() : null },
     access: A.guestAccess(db, cfg, b),
@@ -108,23 +125,36 @@ function saveArrival(db, cfg, tok, f) {
   if (b.status !== 'confirmed') throw bad('This booking is not active');
   const transport = f.transport;
   if (!['car', 'ehailing', 'other'].includes(transport)) throw bad('Choose how you are arriving');
-  // Vehicle details only matter where the guardhouse needs them (Kajang visitor QR). KK: none asked.
+  // Kajang: every car is registered with management (guardhouse + overnight parking), so each needs all four details.
+  // Sutera Bay: paid public parking, no car details asked.
   const car = transport === 'car' && b.property_id === 'kajang2';
-  const plate = car ? String(f.plate || '').toUpperCase().replace(/\s+/g, ' ').trim().slice(0, 15) : null;
-  if (car && !plate) throw bad('Car plate number is needed for the guardhouse');
+  let vehicles = [];
+  if (car) {
+    const list = Array.isArray(f.vehicles) ? f.vehicles.slice(0, 4) : [];
+    if (!list.length) throw bad('Add your car details');
+    const clean = (x, n) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    vehicles = list.map((v, i) => {
+      const o = { plate: clean(v && v.plate, 15).toUpperCase(), model: clean(v && v.model, 40), colour: clean(v && v.colour, 20), driver: clean(v && v.driver, 80) };
+      for (const [k, label] of [['plate', 'plate number'], ['model', 'model'], ['colour', 'colour'], ['driver', 'driver name']]) if (!o[k]) throw bad(`Car ${i + 1}: ${label} is required`);
+      return o;
+    });
+    const plates = vehicles.map(v => v.plate.replace(/\s/g, ''));
+    if (new Set(plates).size !== plates.length) throw bad('The same plate number is entered twice');
+  }
   const eta = f.eta === 'unsure' || !f.eta ? 'unsure' : (/^([01]\d|2[0-3]):[0-5]\d$/.test(f.eta) ? f.eta : null);
   if (eta === null) throw bad('Arrival time looks invalid');
   if (!f.agree_rules) throw bad('Please agree to the house rules');
+  const v0 = vehicles[0];
   return tx(db, () => {
-    db.prepare(`INSERT INTO arrivals (booking_id, transport, eta, driver_name, plate, car_model, extra_vehicles, updated_at) VALUES (?,?,?,?,?,?,?,?)
+    db.prepare(`INSERT INTO arrivals (booking_id, transport, eta, driver_name, plate, car_model, extra_vehicles, vehicles, updated_at) VALUES (?,?,?,?,?,?,?,?,?)
       ON CONFLICT(booking_id) DO UPDATE SET transport=excluded.transport, eta=excluded.eta, driver_name=excluded.driver_name, plate=excluded.plate,
-      car_model=excluded.car_model, extra_vehicles=excluded.extra_vehicles, updated_at=excluded.updated_at`)
-      .run(bid, transport, eta, car ? (String(f.driver_name || '').trim().slice(0, 80) || b.guest_name) : null, plate,
-        car ? String(f.car_model || '').trim().slice(0, 60) || null : null, car ? Math.max(0, Math.min(3, Number(f.extra_vehicles) || 0)) : 0, now());
+      car_model=excluded.car_model, extra_vehicles=excluded.extra_vehicles, vehicles=excluded.vehicles, updated_at=excluded.updated_at`)
+      .run(bid, transport, eta, v0 ? v0.driver : null, v0 ? v0.plate : null, v0 ? `${v0.model} · ${v0.colour}` : null,
+        Math.max(0, vehicles.length - 1), car ? JSON.stringify(vehicles) : null, now());
     if (!b.rules_agreed_at) db.prepare('UPDATE bookings SET rules_agreed_at=?, rules_version=?, updated_at=? WHERE id=?').run(now(), 'v1', now(), bid);
-    audit(db, 'guest:' + b.ref, 'arrival.save', 'booking', bid, null, { transport, eta });
+    audit(db, 'guest:' + b.ref, 'arrival.save', 'booking', bid, null, { transport, eta, cars: vehicles.length });
     return view(db, cfg, tok);
   });
 }
 
-module.exports = { resolve, view, saveArrival, galleryFor, contentFor };
+module.exports = { resolve, view, saveArrival, galleryFor, contentFor, arrivalRow };

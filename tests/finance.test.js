@@ -31,7 +31,7 @@ async function call(method, url, body, headers = {}) {
 const host = (m, u, b, x = {}) => call(m, u, b, { cookie: H.cookie, 'x-csrf': H.csrf, ...x });
 const tok = (l) => l.split('/g/')[1];
 const myt = (n) => new Date(Date.now() + 8 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
-const ALL = { aircond_off: true, lights_off: true, rubbish: true, dishes: true, belongings: true, windows_doors: true, key_returned: true };
+const ALL = { aircond_off: true, lights_off: true, rubbish: true, towels: true, sheets: true, dishes: true, belongings: true, windows_doors: true, key_returned: true };
 const BANK = { kind: 'bank', bank_name: 'Maybank', holder: 'Demo Guest', account: '1122 3344 5566' };
 let n = 0;
 const docsOf = (bid) => app.db.prepare('SELECT doc_type, serial, audience, payload_json FROM documents WHERE booking_id=? ORDER BY serial').all(bid);
