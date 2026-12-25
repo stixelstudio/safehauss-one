@@ -86,6 +86,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('CAL-month-1440', (await p.$$eval('.calm .md', x => x.length)) >= 28 && (await p.$$eval('.calm .md', x => x.length)) % 7 === 0, 'whole month in week rows');
   await p.screenshot({ path: `${SHOTS}/host-calendar-1440.png` });
   check('CAL-lanes-all', (await p.getAttribute('.calm', 'data-lanes')) === '3', 'All homestays: a lane per room');
+  const eh = await p.$$eval('.mp[title*="KK Entire Home"]', x => x.map(e => e.querySelector('i').textContent));
+  check('CAL-entire-home', eh.length >= 1 && eh.every(t => t === 'EH') && /EH\s*KK Entire Home/.test(await p.textContent('.legend')), 'KK Entire Home shown once with its own EH tag: ' + eh.join(','));
   await p.click('.chip >> text=Kajang 2'); await p.waitForSelector('.calm[data-lanes="1"]');
   check('CAL-filter', !(await p.textContent('.legend')).includes('KK Room'), 'filter shows one homestay');
   await p.click('.mp:not(.blk) >> nth=0'); await p.waitForSelector('.sheet >> text=Payable to host');

@@ -214,6 +214,7 @@ async function bookingsView() {
 const RES_UNIT = { 'res-kj': 'kj-entire', 'res-kk-r1': 'kk-room1', 'res-kk-r2': 'kk-room2' };
 const RES_LABEL = { 'res-kj': 'Kajang 2', 'res-kk-r1': 'KK Room 1', 'res-kk-r2': 'KK Room 2' };
 const RES_TAG = { 'res-kj': 'K2', 'res-kk-r1': 'R1', 'res-kk-r2': 'R2' };
+const WHOLE = { 'kk-entire': ['EH', 'KK Entire Home'] }; // a whole-home booking holds both rooms: show it once, with its own tag
 const monday = (x) => SH.addDays(x, -((new Date(x + 'T00:00:00Z').getUTCDay() + 6) % 7));
 const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 async function calendarView() {
@@ -247,6 +248,8 @@ async function calendarView() {
       if (prev && prev.k === k && SH.addDays(prev.lastNight, 1) === x.night) prev.lastNight = x.night; else out.push({ k, x, ci: x.night, lastNight: x.night }); });
     return out.map(o => ({ ...o, co: SH.addDays(o.lastNight, 1) }));
   });
+  const seen = new Set();
+  stays.forEach((list, li) => { stays[li] = list.filter(st => { if (!WHOLE[st.x.unit_id]) return true; const k = st.k + '|' + st.ci; if (seen.has(k)) return false; seen.add(k); return true; }); });
   let html = `<div class="cm-wd">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(w => `<div>${w[0]}<span>${w.slice(1)}</span></div>`).join('')}</div>`;
   for (let w = 0; w < weeks; w++) {
     const ws = SH.addDays(gridStart, w * 7);
@@ -266,16 +269,16 @@ async function calendarView() {
     const laneEnd = [];
     items.sort((a, b) => a.start - b.start || a.li - b.li).forEach(it => {
       let k = laneEnd.findIndex(e => e <= it.start); if (k < 0) { k = laneEnd.length; laneEnd.push(0); } laneEnd[k] = it.end;
-      const st = it.st, tag = multi ? `<i>${RES_TAG[res[it.li].id] || ''}</i>` : '';
+      const st = it.st, w = WHOLE[st.x.unit_id], tag = multi || w ? `<i class="${w ? 'eh' : ''}">${w ? w[0] : RES_TAG[res[it.li].id] || ''}</i>` : '';
       const cls = `${it.l ? 'l' : ''} ${it.r ? 'r' : ''}`, pos = `data-col="${it.start}" data-span="${it.end - it.start}" data-row="${k + 2}"`;
       if (st.x.block) pills += `<button class="mp blk ${cls}" ${pos} data-blk="${esc(st.x.block)}">${tag}Blocked</button>`;
-      else pills += `<button class="mp ${st.x.source === 'direct' ? 'direct' : 'ota'} ${cls}" ${pos} data-bk="${esc(st.x.booking_id)}" title="${esc(st.x.guest + ' · ' + st.x.ref + ' · ' + (RES_LABEL[res[it.li].id] || ''))}">${tag}<span>${esc(st.x.guest.replace(/^Demo /, ''))}</span></button>`;
+      else pills += `<button class="mp ${st.x.source === 'direct' ? 'direct' : 'ota'} ${cls}" ${pos} data-bk="${esc(st.x.booking_id)}" title="${esc(st.x.guest + ' · ' + st.x.ref + ' · ' + (w ? w[1] : RES_LABEL[res[it.li].id] || ''))}">${tag}<span>${esc(st.x.guest.replace(/^Demo /, ''))}</span></button>`;
     });
     html += `<div class="cm-wk" data-l="${Math.max(1, laneEnd.length)}">${cells}${pills}</div>`;
   }
   const v = document.getElementById('calv');
   v.innerHTML = `<div class="calm" data-lanes="${lanes}">${html}</div>
-    <div class="legend">${multi ? res.map(r => `<span><b class="tag">${RES_TAG[r.id]}</b>${esc(RES_LABEL[r.id] || r.name)}</span>`).join('') : ''}<span><i class="lg-d"></i>Direct</span><span><i class="lg-o"></i>Agoda / Airbnb</span><span><i class="lg-b"></i>Blocked</span>${prop !== 'kajang2' ? '<span>KK Entire Home shows on R1 and R2</span>' : ''}</div>`;
+    <div class="legend">${multi ? res.map(r => `<span><b class="tag">${RES_TAG[r.id]}</b>${esc(RES_LABEL[r.id] || r.name)}</span>`).join('') : ''}${res.some(r => r.property_id === 'suterabay') ? '<span><b class="tag eh">EH</b>KK Entire Home (Room 1 + Room 2)</span>' : ''}<span><i class="lg-d"></i>Direct</span><span><i class="lg-o"></i>Agoda / Airbnb</span><span><i class="lg-b"></i>Blocked</span></div>`;
   // positions through the DOM (the page's security policy blocks inline style attributes)
   const box = v.querySelector('.calm');
   v.querySelectorAll('.cm-wk').forEach(wk => wk.style.setProperty('--l', wk.dataset.l));

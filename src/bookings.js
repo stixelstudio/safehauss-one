@@ -311,7 +311,7 @@ function releaseBlock(db, actor, blockId) {
 // Calendar grid: per resource per night who holds it.
 function calendar(db, { from, to, property }) {
   if (!isDate(from) || !isDate(to)) throw bad('from/to required');
-  const rows = db.prepare(`SELECT rn.resource_id, r.name resource, r.property_id, rn.night, b.ref, b.id booking_id, u.name unit, g.name guest, b.source, bl.reason block
+  const rows = db.prepare(`SELECT rn.resource_id, r.name resource, r.property_id, rn.night, b.ref, b.id booking_id, b.unit_id, u.name unit, g.name guest, b.source, bl.reason block
     FROM resource_nights rn JOIN resources r ON r.id=rn.resource_id LEFT JOIN bookings b ON b.id=rn.booking_id LEFT JOIN units u ON u.id=b.unit_id
     LEFT JOIN guests g ON g.id=b.guest_id LEFT JOIN blocks bl ON bl.id=rn.block_id
     WHERE rn.night>=? AND rn.night<? ${property ? 'AND r.property_id=?' : ''} ORDER BY rn.night`).all(...[from, to, property].filter(Boolean));

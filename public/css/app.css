@@ -355,3 +355,5 @@ details.acc[open] > summary { margin-bottom: .75rem; border-bottom: 1px dashed v
 }
 /* desktop side menu fits under the staging banner (New booking button stays visible) */
 .staging + .shell .side { height: calc(100vh - 27px); }
+
+.mp i.eh, .legend .tag.eh { background: var(--mocha-900); color: var(--paper); }
