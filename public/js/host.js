@@ -49,7 +49,7 @@ async function boot() {
   try { const me = await api('GET', '/api/host/me'); SH.csrf = me.csrf; S.user = me.user; await loadUnits(); route(); }
   catch (e) { if (e.status === 401) loginView(); else app.innerHTML = `<div class="login"><div class="card err">${esc(e.message)}</div></div>`; }
 }
-async function loadUnits() { const u = await api('GET', '/api/host/units'); S.units = u.units; S.policies = u.policies; }
+async function loadUnits() { const u = await api('GET', '/api/host/units'); S.units = u.units; S.policies = u.policies; S.otaDep = u.ota_missing_deposit || []; }
 function loginView(msg) {
   app.innerHTML = `${S.staging ? '<div class="staging">STAGING · demo data only</div>' : ''}
   <main class="login"><form class="card stack" id="lf" autocomplete="off">
@@ -743,7 +743,11 @@ function moreView() {
     <span class="sw"><input type="checkbox" role="switch" data-pol="${esc(p.property_id + '/' + p.source)}" ${p.allow_offplatform ? 'checked' : ''}><i aria-hidden="true"></i><b>${p.allow_offplatform ? 'ON' : 'OFF'}</b></span></label>`).join('');
   shell('more', 'More', `${hint('more', 'Settings: payment details guests see, door codes, and your host code.')}<div class="cols"><div class="card stack"><h2>Signed in</h2><p>${esc(S.user.name)} · <span class="pill">${esc(S.user.role)}</span></p>
     <button class="btn btn-line" id="chg">Change host code</button><button class="btn btn-line" id="lo">Log out</button></div>
-    <div class="card stack"><h2>Charges by source</h2><p class="small muted"><b>ON:</b> Agoda / Airbnb guests pay the refundable deposit and any extra charges (late checkout, extra car…) in their guest link. The room price is still paid on the platform. <b>OFF:</b> nothing is collected here. Direct bookings always pay here.</p>${pol}</div>
+    <div class="card stack"><h2>Charges by source</h2><p class="small muted"><b>ON:</b> Agoda / Airbnb guests pay the refundable deposit and any extra charges (late checkout, extra car…) in their guest link. The room price is still paid on the platform. <b>OFF:</b> nothing is collected here. Direct bookings always pay here.</p>${pol}
+      ${(S.otaDep || []).length ? `<div class="note warn small stack" id="otadep"><b>${S.otaDep.length} Airbnb/Agoda booking${S.otaDep.length > 1 ? 's' : ''} made earlier ${S.otaDep.length > 1 ? 'have' : 'has'} no security deposit yet:</b>
+        <span>${S.otaDep.map(b => esc(`${b.guest} · ${b.ref} · in ${d(b.checkin_date)}`)).join('<br>')}</span>
+        <button class="btn btn-primary btn-sm" type="button" id="otadep-go">Add ${rm(S.otaDep[0].amount_sen)} deposit to ${S.otaDep.length > 1 ? 'all ' + S.otaDep.length : 'it'}</button>
+        <span class="small">Due before check-in. Each guest sees it in their link and gets an updated invoice.</span></div>` : ''}</div>
     <div class="card stack"><h2>Properties</h2>${S.units.map(u => `<div class="money-line"><span>${esc(u.property)} · ${esc(u.name)}</span><span class="muted small">max ${u.max_guests}</span></div>`).join('')}</div>
     <div class="card stack"><h2>Payment details shown to guests</h2><p class="small muted">Shown only to guests with an amount due. ${S.staging ? '<b>Staging:</b> use DEMO details and a DEMO QR image only.' : ''}</p>
       <button class="btn btn-line" data-recv="kajang2">Kajang 2</button><button class="btn btn-line" data-recv="suterabay">Sutera Bay KK</button></div>
@@ -753,8 +757,10 @@ function moreView() {
   document.querySelectorAll('[data-recv]').forEach(b => b.onclick = () => receivingForm(b.dataset.recv));
   document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => secretsForm(b.dataset.sec));
   document.getElementById('chg').onclick = codeForm;
+  const od = document.getElementById('otadep-go');
+  if (od) od.onclick = () => busy(od, async () => { try { const r = await api('POST', '/api/host/ota-deposits'); toast(`Deposit added to ${r.added} booking${r.added === 1 ? '' : 's'}`); await loadUnits(); moreView(); } catch (e) { toast(e.message, true); } });
   document.querySelectorAll('[data-pol]').forEach(cb => cb.onchange = async () => {
-    try { const r = await api('POST', '/api/host/policies/' + cb.dataset.pol, { allow: cb.checked }); S.policies = r.policies; cb.parentElement.querySelector('b').textContent = cb.checked ? 'ON' : 'OFF';
+    try { const r = await api('POST', '/api/host/policies/' + cb.dataset.pol, { allow: cb.checked }); S.policies = r.policies; loadUnits().then(() => moreView()).catch(() => {}); cb.parentElement.querySelector('b').textContent = cb.checked ? 'ON' : 'OFF';
       toast(cb.checked ? 'ON — deposit and extra charges are collected in the guest link' : 'OFF — nothing collected in the guest link'); }
     catch (e) { cb.checked = !cb.checked; toast(e.message, true); }
   });

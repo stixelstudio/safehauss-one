@@ -301,3 +301,20 @@ test('T01 early check-in / late checkout requests: host approves, fees by rate, 
   const pol = await host('POST', '/api/host/policies/kajang2/agoda', { allow: false });
   assert.ok(!pol.json.policies.find(p => p.property_id === 'kajang2' && p.source === 'agoda').allow_offplatform);
 });
+
+test('T02 Agoda/Airbnb booked while deposits were OFF → host adds the RM100 deposit before check-in, once', async () => {
+  assert.equal((await host('POST', '/api/host/policies/suterabay/airbnb', { allow: false })).status, 200);
+  const o = await book({ unit_id: 'kk-room1', source: 'airbnb', checkin_date: myt(70), checkout_date: myt(72) });
+  assert.equal((await call('GET', '/api/g/' + tok(o.share.link))).json.payment.due_sen, 0);
+  await host('POST', '/api/host/policies/suterabay/airbnb', { allow: true });
+  let u = (await host('GET', '/api/host/units')).json;
+  assert.ok(u.ota_missing_deposit.some(b => b.id === o.id));
+  const r = await host('POST', '/api/host/ota-deposits');
+  assert.ok(r.json.bookings.includes(o.booking ? o.booking.ref : app.db.prepare('SELECT ref FROM bookings WHERE id=?').get(o.id).ref));
+  const g = (await call('GET', '/api/g/' + tok(o.share.link))).json;
+  assert.equal(g.payment.due_sen, 10000); assert.ok(g.payment.lines.some(l => l.kind === 'deposit'));
+  assert.ok(docsOf(o.id).some(d => d.doc_type === 'INV'), 'updated invoice issued');
+  u = (await host('GET', '/api/host/units')).json;
+  assert.ok(!u.ota_missing_deposit.some(b => b.id === o.id), 'not added twice');
+  await host('POST', '/api/host/policies/suterabay/airbnb', { allow: false });
+});

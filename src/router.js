@@ -87,8 +87,9 @@ function createRouter(cfg, dbIn) {
     ['GET', /^\/api\/host\/units$/, (req) => {
       hostSession(req, { mutate: false });
       return { units: db.prepare('SELECT u.id, u.name, u.max_guests, u.property_id, p.name property, p.checkin_time, p.checkout_time, p.deposit_default_sen FROM units u JOIN properties p ON p.id=u.property_id WHERE u.active=1 ORDER BY p.id, u.id').all(),
-        policies: db.prepare('SELECT property_id, source, allow_offplatform, policy_verified_at FROM source_policies').all() };
+        policies: db.prepare('SELECT property_id, source, allow_offplatform, policy_verified_at FROM source_policies').all(), ota_missing_deposit: B.otaMissingDeposit(db) };
     }],
+    ['POST', /^\/api\/host\/ota-deposits$/, (req) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'finance.write'); return B.addOtaDeposits(db, cfg, s.actor); }],
     // Owner switch: let Agoda/Airbnb guests pay the deposit and extra charges here (accommodation stays on the platform).
     ['POST', /^\/api\/host\/policies\/(kajang2|suterabay)\/(agoda|airbnb)$/, (req, m) => {
       const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'finance.write');

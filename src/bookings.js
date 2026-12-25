@@ -319,4 +319,27 @@ function calendar(db, { from, to, property }) {
   return { from, to, resources, nights: rows };
 }
 
-module.exports = { create, share, hostView, list, money, row, updateStay, setStatus, revokeLink, reissueLink, createBlock, releaseBlock, calendar, NEW_SOURCES, activeGuestToken, fmtDate, fmtTime };
+// Agoda/Airbnb bookings made while deposits were OFF: add the property's refundable deposit (RM100) before check-in.
+function otaMissingDeposit(db) {
+  const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  return db.prepare(`SELECT b.id, b.ref, b.source, b.checkin_date, g.name guest, p.deposit_default_sen amount_sen FROM bookings b
+    JOIN guests g ON g.id=b.guest_id JOIN properties p ON p.id=b.property_id
+    JOIN source_policies sp ON sp.property_id=b.property_id AND sp.source=b.source AND sp.allow_offplatform=1
+    WHERE b.source IN ('agoda','airbnb') AND b.status='confirmed' AND b.guest_status IN ('preparing','ready') AND b.checkin_date>=?
+      AND NOT EXISTS (SELECT 1 FROM charges c WHERE c.booking_id=b.id AND c.kind='deposit' AND c.voided_at IS NULL)
+    ORDER BY b.checkin_date`).all(today);
+}
+function addOtaDeposits(db, cfg, actor) {
+  const list = otaMissingDeposit(db);
+  return tx(db, () => {
+    for (const b of list) {
+      if (!(b.amount_sen > 0)) continue;
+      db.prepare('INSERT INTO charges (id, booking_id, kind, description, amount_sen, due_date, created_at) VALUES (?,?,?,?,?,?,?)').run(id('chg'), b.id, 'deposit', 'Refundable security deposit', b.amount_sen, b.checkin_date, now());
+      db.prepare('UPDATE bookings SET version=version+1, updated_at=? WHERE id=?').run(now(), b.id);
+      audit(db, actor, 'deposit.backfill', 'booking', b.id, null, { amount_sen: b.amount_sen, source: b.source });
+      docs.issueInvoice(db, cfg, b.id, actor);
+    }
+    return { added: list.length, bookings: list.map(b => b.ref) };
+  });
+}
+module.exports = { otaMissingDeposit, addOtaDeposits, create, share, hostView, list, money, row, updateStay, setStatus, revokeLink, reissueLink, createBlock, releaseBlock, calendar, NEW_SOURCES, activeGuestToken, fmtDate, fmtTime };
