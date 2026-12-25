@@ -118,6 +118,8 @@ Object.assign(TX.en, {
   due_left: 'Balance to pay', paid_all: 'Fully paid', pay_ota: 'Your stay is paid through the booking platform. Only the refundable security deposit is paid here.',
   pp_choose: 'Choose how much to pay now', pp_lock: 'Deposit only', pp_lock_d: 'Locks your dates. The balance {bal} must be paid before check-in ({date}).', pp_full: 'Full payment', pp_full_d: 'Everything settled now — nothing more to pay before check-in.',
   pp_balance: 'Balance {bal} must be paid before check-in ({date}). Access codes open only when it is fully paid.',
+  wz_back: 'Back', wz_next: 'Next step', wz_finish: 'Done', wz_again: 'Start again', wz_complete: 'All steps done', wz_done: 'All steps done — you are ready. Tap any step again with Back if you need it.',
+  qr_none: 'DuitNow QR is not available yet for this booking.', qr_none_bank: 'Please use Bank transfer for now — tap it above.', qr_none_wa: 'Please WhatsApp your host for payment details.',
   pm_choose: 'Choose how to pay', pm_qr: 'DuitNow QR', pm_bank: 'Bank transfer', qr_scan: 'Scan with your banking app and pay', qr_tip: 'Tip: screenshot this QR, then open it from your banking app’s “Scan QR” gallery.',
   amount_now: 'Amount to pay', upload: 'Upload your receipt', file_tip: 'Tap to choose a screenshot or PDF', file_need: 'Please choose your receipt file first.',
   swipe: 'Swipe the photos → tap one to enlarge', step_n: 'Step', stepof: 'Step {n} of {m}', vid_step: 'Watch this step on video', vid_full: 'Not sure? Watch the full video',
@@ -140,6 +142,8 @@ Object.assign(TX.ms, {
   due_left: 'Baki perlu dibayar', paid_all: 'Sudah dibayar penuh', pay_ota: 'Penginapan anda dibayar melalui platform tempahan. Hanya deposit keselamatan (dipulangkan) dibayar di sini.',
   pp_choose: 'Pilih jumlah bayaran sekarang', pp_lock: 'Deposit sahaja', pp_lock_d: 'Kunci tarikh anda. Baki {bal} wajib dibayar sebelum check-in ({date}).', pp_full: 'Bayaran penuh', pp_full_d: 'Semua selesai sekarang — tiada bayaran lagi sebelum check-in.',
   pp_balance: 'Baki {bal} wajib dibayar sebelum check-in ({date}). Kod akses hanya dibuka selepas bayaran penuh.',
+  wz_back: 'Kembali', wz_next: 'Langkah seterusnya', wz_finish: 'Selesai', wz_again: 'Mula semula', wz_complete: 'Semua langkah selesai', wz_done: 'Semua langkah selesai — anda sudah sedia. Tekan Kembali jika perlu lihat semula.',
+  qr_none: 'QR DuitNow belum tersedia untuk tempahan ini.', qr_none_bank: 'Sila guna Pindahan bank buat masa ini — tekan di atas.', qr_none_wa: 'Sila WhatsApp host untuk butiran bayaran.',
   pm_choose: 'Pilih cara bayaran', pm_qr: 'QR DuitNow', pm_bank: 'Pindahan bank', qr_scan: 'Imbas dengan aplikasi bank dan bayar', qr_tip: 'Tip: ambil tangkapan skrin QR ini, kemudian buka dari galeri “Scan QR” dalam aplikasi bank.',
   amount_now: 'Jumlah perlu dibayar', upload: 'Muat naik resit anda', file_tip: 'Tekan untuk pilih tangkapan skrin atau PDF', file_need: 'Sila pilih fail resit dahulu.',
   swipe: 'Leret gambar → tekan untuk besarkan', step_n: 'Langkah', stepof: 'Langkah {n} daripada {m}', vid_step: 'Tonton langkah ini dalam video', vid_full: 'Kurang faham? Tonton video penuh',
@@ -295,7 +299,7 @@ function payHtml() {
     if (p.lines.some(l => l.kind === 'deposit')) h += `<p class="small muted">${esc(t.deposit_note)}</p>`;
     if (b.is_platform && p.due_sen) h += `<div class="note info small">${esc(t.pay_ota)}</div>`;
     if (p.under_review) h += `<div class="note ok">${esc(t.na_payment_review[1])}</div>`;
-    else if (p.due_sen && p.receiving && (p.receiving.account || p.receiving.has_qr)) h += payFlow(p);
+    else if (p.due_sen && p.receiving) h += payFlow(p);
     else if (p.due_sen) h += `<div class="note warn small">${esc(t.pay_soon)}</div>`;
   }
   if (p.proofs && p.proofs.length) h += `<h3 class="mt">${esc(t.proofs)}</h3>` + p.proofs.map(x => `<div class="money-line"><span>${esc(x.created_at)} · ${rm(x.amount_sen)}${x.note ? `<br><span class="small">${esc(x.note)}</span>` : ''}</span>
@@ -307,7 +311,7 @@ function payAmount() { const p = V.payment, pl = p.plan; return payPick === 'loc
 function payFlow(p) {
   const t = T(), r = p.receiving, pl = p.plan, by = pl ? dfmt(pl.balance_by, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
   if (!payPick) payPick = pl && pl.lock_sen ? 'lock' : 'full';
-  if (!payMethod || (payMethod === 'qr' && !r.has_qr) || (payMethod === 'bank' && !r.account)) payMethod = r.has_qr ? 'qr' : 'bank';
+  if (!payMethod || (payMethod === 'bank' && !r.account)) payMethod = r.has_qr || !r.account ? 'qr' : 'bank';
   const amt = payAmount();
   let n = 0; const step = (title) => `<h3 class="ar-h"><span class="num">${++n}</span>${esc(title)}</h3>`;
   let h = '';
@@ -317,11 +321,12 @@ function payFlow(p) {
       ${card('lock', t.pp_lock, pl.lock_sen, t.pp_lock_d.replace('{bal}', rm(pl.full_sen - pl.lock_sen)).replace('{date}', by))}
       ${card('full', t.pp_full, pl.full_sen, t.pp_full_d)}</div></section>`;
   } else if (pl && V.payment.received_sen > 0) h += `<div class="note warn small">${esc(t.pp_balance.replace('{bal}', rm(pl.full_sen)).replace('{date}', by))}</div>`;
-  const methods = [r.has_qr && ['qr', t.pm_qr], r.account && ['bank', t.pm_bank]].filter(Boolean);
+  const methods = [['qr', t.pm_qr], r.account && ['bank', t.pm_bank]].filter(Boolean);
   h += `<section class="pay-step">${step(t.pm_choose)}
     ${methods.length > 1 ? `<div class="seg" role="radiogroup">${methods.map(([v, l]) => `<label><input type="radio" name="pm" value="${v}" ${payMethod === v ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>` : ''}
     ${r.has_qr ? `<div class="paybox ${payMethod === 'qr' ? '' : 'hidden'}" data-pm="qr"><img class="payqr" data-api-src="${gurl('file/payqr')}" alt="${esc(t.qr_alt)}" width="260" height="260">
-      <p class="center"><b>${esc(t.qr_scan)}</b> <b class="mono" data-amt>${rm(amt)}</b></p><p class="small muted center">${esc(t.qr_tip)}</p></div>` : ''}
+      <p class="center"><b>${esc(t.qr_scan)}</b> <b class="mono" data-amt>${rm(amt)}</b></p><p class="small muted center">${esc(t.qr_tip)}</p></div>`
+      : `<div class="paybox ${payMethod === 'qr' ? '' : 'hidden'}" data-pm="qr"><div class="qr-none"><span aria-hidden="true">🔳</span><p><b>${esc(t.qr_none)}</b><br><span class="small">${esc(r.account ? t.qr_none_bank : t.qr_none_wa)}</span></p></div></div>`}
     ${r.account ? `<div class="paybox ${payMethod === 'bank' ? '' : 'hidden'}" data-pm="bank">${payRow(t.bank, r.bank_name || '')}${payRow(t.holder, r.holder || '')}${payRow(t.acct, r.account || '', true)}
       <div class="pr"><span>${esc(t.amount_now)}</span><b class="mono" data-amt>${rm(amt)}</b><button type="button" class="btn btn-soft btn-sm" data-copy-amt>${esc(t.copy)}</button></div></div>` : ''}</section>
     <form id="pf" class="pay-step stack" novalidate>${step(t.upload)}
@@ -356,16 +361,56 @@ function strip(route) {
   return `<div class="strip" role="list">${route.map(r => `<button type="button" role="listitem" class="sp ${r.bad ? 'bad' : ''}" data-zoom="${esc(r.img)}" data-cap="${esc(L(r.t))}">
     <img src="${esc(thumbOf(r.img))}" alt="" loading="lazy" width="640" height="480"><span class="sp-n">${r.bad ? '✕' : esc(r.n == null ? '' : String(r.n))}</span><span class="sp-t">${esc(L(r.t))}</span></button>`).join('')}</div>`;
 }
-function stepCards(steps, fullVid) {
+// Step-by-step guide as a pager: one step at a time, left → right, Next / Back, progress bar on top.
+const WZ = {}, WZD = {};
+function stepCards(steps, fullVid, key = 'g') {
   const t = T(), m = steps.length;
-  return `<ol class="gsteps">${steps.map((s, i) => {
+  if (!m) return '';
+  const cur = Math.min(WZ[key] || 0, m - 1), done = !!WZD[key];
+  return `<div class="wiz ${done ? 'done' : ''}" data-wiz="${esc(key)}" data-n="${m}">
+    <div class="wiz-top"><div class="wiz-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${m}" aria-valuenow="${cur + 1}"><i></i></div>
+      <span class="wiz-c small"></span></div>
+    <ol class="gsteps wiz-track">${steps.map((s, i) => {
     const title = L(s.t) || `${t.step_n} ${i + 1}`, main = s.img || s.ig, vid = s.video || fullVid;
-    return `<li class="gstep"><div class="gs-h"><span class="num">${i + 1}</span><div><small>${esc(t.stepof.replace('{n}', i + 1).replace('{m}', m))}</small><h3>${esc(title)}</h3></div></div>
-      ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="lazy" width="1280" height="960"></button>` : ''}
+    return `<li class="gstep ${i === cur ? 'on' : ''}" data-i="${i}" aria-hidden="${i !== cur}"><div class="gs-h"><span class="num">${i + 1}</span><div><small>${esc(t.stepof.replace('{n}', i + 1).replace('{m}', m))}</small><h3>${esc(title)}</h3></div></div>
+      ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="${Math.abs(i - cur) <= 1 ? 'eager' : 'lazy'}" width="1280" height="960"></button>` : ''}
       <p>${esc(L(s.d) || (s.en || s.ms ? L(s) : ''))}</p>
       ${(s.route || []).length ? `<p class="small muted swipe">${esc(t.swipe)}</p>${strip(s.route)}` : ''}
       ${vid ? `<button type="button" class="btn btn-soft btn-sm vbtn" data-vid="${esc(vid)}" data-vt="${esc(title)}">${icon('play')} ${esc(s.video ? t.vid_step : t.vid_full)}</button>` : ''}</li>`;
-  }).join('')}</ol>`;
+  }).join('')}</ol>
+    <div class="wiz-done note ok">${esc(t.wz_done)}</div>
+    <div class="wiz-nav"><button type="button" class="btn btn-line" data-wprev>‹ ${esc(t.wz_back)}</button><button type="button" class="btn btn-primary" data-wnext></button></div></div>`;
+}
+function wireWiz(root) {
+  root.querySelectorAll('[data-wiz]').forEach(w => {
+    const key = w.dataset.wiz, n = Number(w.dataset.n), t = T();
+    const items = [...w.querySelectorAll('.gstep')], bar = w.querySelector('.wiz-bar'), nx = w.querySelector('[data-wnext]'), pv = w.querySelector('[data-wprev]');
+    const draw = (dir) => {
+      const i = Math.min(WZ[key] || 0, n - 1), done = !!WZD[key];
+      items.forEach((li, k) => { li.classList.toggle('on', k === i); li.setAttribute('aria-hidden', String(k !== i)); li.classList.remove('in-l', 'in-r'); });
+      if (dir) items[i].classList.add(dir > 0 ? 'in-r' : 'in-l');
+      [i + 1].forEach(k => items[k] && items[k].querySelectorAll('img[loading=lazy]').forEach(im => { im.loading = 'eager'; }));
+      bar.querySelector('i').style.width = (done ? 100 : ((i + 1) / n) * 100) + '%';
+      bar.setAttribute('aria-valuenow', String(i + 1));
+      w.querySelector('.wiz-c').textContent = done ? t.wz_complete : t.stepof.replace('{n}', i + 1).replace('{m}', n);
+      w.classList.toggle('done', done);
+      pv.disabled = i === 0;
+      nx.textContent = i === n - 1 ? (done ? t.wz_again : t.wz_finish + ' ✓') : t.wz_next + ' ›';
+    };
+    const go = (d) => {
+      const i = WZ[key] || 0;
+      if (d > 0 && i === n - 1) { if (WZD[key]) { WZD[key] = false; WZ[key] = 0; draw(-1); } else { WZD[key] = true; draw(); } }
+      else { const j = Math.max(0, Math.min(n - 1, i + d)); if (j === i) return; WZ[key] = j; draw(d); }
+      const y = w.getBoundingClientRect().top + window.scrollY - 76;
+      if (w.getBoundingClientRect().top < 60) window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    nx.onclick = () => go(1); pv.onclick = () => go(-1);
+    let sx = null, sy = 0;
+    const track = w.querySelector('.wiz-track');
+    track.addEventListener('touchstart', (e) => { if (e.target.closest('.strip')) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    track.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 60 && Math.abs(dy) < 50) go(dx < 0 ? 1 : -1); }, { passive: true });
+    draw();
+  });
 }
 // a step without its own title: the first photo's caption, else the first sentence
 function shortTitle(x) {
@@ -386,14 +431,14 @@ function checkinHtml() {
     const fv = fullVideo(mode);
     if (fv) h += `<div class="fullvid"><p class="small"><b>${esc(t.vid_top)}</b> ${esc(t.vid_top_d)}</p>${videoCard(fv.id, L(fv), fv.poster)}</div>`;
     if (mode === 'ehailing' && c.ehailing) h += `<div class="note info small">${esc(L(c.ehailing))}</div>`;
-    h += stepCards(mode === 'car' ? (c.checkinSteps || []) : (c.ehailingSteps || []), fv && fv.id);
+    h += stepCards(mode === 'car' ? (c.checkinSteps || []) : (c.ehailingSteps || []), fv && fv.id, 'in-' + mode);
     const extra = mode === 'car' ? c.tutorials.filter(v => v.group === 'arrive' && v.mode === 'car' && (!fv || v.id !== fv.id)) : [];
     if (extra.length) h += `<h3>${esc(t.video)}</h3><div class="stack">${extra.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
   } else {
     const fv = fullVideo('all');
     if ((c.checkinSummary || []).length) h += `<div class="park"><div class="park-h"><span aria-hidden="true">🧭</span><b>${esc(t.overview)}</b></div><ul class="ticks">${c.checkinSummary.map(x => `<li>${esc(L(x))}</li>`).join('')}</ul></div>`;
     if (fv) h += `<div class="fullvid">${videoCard(fv.id, L(fv), fv.poster)}</div>`;
-    h += stepCards(c.checkinSteps || [], fv && fv.id);
+    h += stepCards(c.checkinSteps || [], fv && fv.id, 'in');
     if (c.ehailing) h += `<p class="small muted">${esc(L(c.ehailing))}</p>`;
   }
   return `<div class="stack">${h}</div>`;
@@ -477,7 +522,7 @@ function outHtml() {
   }
   if ((c.checkoutBefore || []).length) h += `<details class="more"><summary>${esc(t.full_list)} (${c.checkoutBefore.length})</summary><ul class="ticks">${c.checkoutBefore.map(x => `<li>${esc(L(x))}</li>`).join('')}</ul></details>`;
   const ov = c.tutorials.find(v => v.group === 'checkout');
-  if ((c.checkoutRoute || []).length) h += `<h3 class="rh">🔑 ${esc(t.route)}</h3>${ov ? `<div class="fullvid">${videoCard(ov.id, L(ov), ov.poster)}</div>` : ''}${stepCards(c.checkoutRoute.map(x => ({ t: shortTitle(x), d: x, route: x.route, ig: x.ig })), ov && ov.id)}`;
+  if ((c.checkoutRoute || []).length) h += `<h3 class="rh">🔑 ${esc(t.route)}</h3>${ov ? `<div class="fullvid">${videoCard(ov.id, L(ov), ov.poster)}</div>` : ''}${stepCards(c.checkoutRoute.map(x => ({ t: shortTitle(x), d: x, route: x.route, ig: x.ig })), ov && ov.id, 'out')}`;
   const more = c.tutorials.filter(v => v.group === 'checkout' && (!ov || v.id !== ov.id));
   if (more.length) h += `<div class="stack">${more.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
   if (!co.done) {
@@ -612,6 +657,7 @@ function wire() {
     const f = el.querySelector('input, button.btn'); f && setTimeout(() => f.focus({ preventScroll: true }), 300);
   });
   app.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { ciMode = b.dataset.ci; rerender('in'); });
+  wireWiz(app);
   app.querySelectorAll('[data-vid]').forEach(b => b.onclick = () => videoSheet(b.dataset.vid, b.dataset.vt || ''));
   app.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => zoom(b.dataset.zoom, b.dataset.cap || ''));
   app.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => lightbox(Number(b.dataset.ph)));
