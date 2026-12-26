@@ -1007,6 +1007,43 @@ function createdHtml(r) {
     ${r.money.due_sen ? ` · guest pays ${rm(r.money.due_sen)}` : ' · nothing to pay host'}${r.invoice ? ` · invoice ${esc(r.invoice)}` : ''}</div>
     ${shareHtml(r.share)}<button class="btn btn-line btn-block" id="done">Done</button></div>`;
 }
+// Manual WhatsApp to the guest: checkout reminder and refund-transferred note (you press send).
+const CO_TODO = {
+  kajang2: ['🗑️ Wet & food waste tied and taken to the Refuse Room (middle door of three)', '🛏️ Sheets stay on the bed · used towels folded on the living-room table', '🍽️ Dishes washed · fridge emptied', '❄️ Aircond, fans, lights, water heater & TV OFF', '🚪 Close the door firmly — it locks by itself'],
+  suterabay: ['🗑️ All rubbish tied and thrown in the permitted area (never the corridor)', '🍽️ Dishes washed · sink empty', '❄️ Lights, aircond, taps & appliances OFF · windows closed', '🔑 Keep ALL cards & keys until you finish with the lift, then return them to the mailbox'],
+};
+function guestMsgs(b) {
+  const first = String(b.guest.name || '').trim().split(/\s+/)[0] || 'there';
+  const link = b.share && b.share.link, day = d(b.checkout_date, { weekday: 'short', day: 'numeric', month: 'short' }), out = [];
+  if (b.status.booking === 'confirmed' && b.status.guest !== 'checked_out') out.push(['co', '🧳 Checkout reminder', [
+    `Hi ${first}! 👋 Hope you're enjoying your stay at SafeHauss 🏡`,
+    `🧳 Friendly reminder: check-out is ${day}, by ${t(b.checkout_time)}.`, '', 'Before you leave ✅', ...(CO_TODO[b.property_id] || []),
+    '💬 Anything broken or stained? Just WhatsApp us before you go — no stress 😊', '',
+    `📲 Then tap “Check out” in your stay link${(b.money.charges || []).some(c => c.kind === 'deposit') ? ' and add your refund details for the deposit' : ''}:`, link || '(stay link)', '',
+    'Need a little more time? Ask for late checkout in the link 🕐', '',
+    `— Peringatan mesra: check-out ${day} sebelum ${t(b.checkout_time)}. Sila ikut senarai di atas, kemudian tekan “Check out” dalam link anda. Terima kasih! 🙏`].join('\n')]);
+  const r = b.refund;
+  if (r && r.refunded_sen > 0) {
+    const last = (r.attempts || []).filter(a => a.status === 'transferred').slice(-1)[0];
+    const ded = (r.deductions || []).reduce((a, x) => a + x.amount_sen, 0);
+    out.push(['rf', '💸 Refund transferred', [
+      `Hi ${first}! 😊 Thank you for staying with SafeHauss 🏡`,
+      `✅ Your deposit refund of ${rm(r.refunded_sen)} has been transferred${last && last.bank_ref ? ` (ref ${last.bank_ref})` : ''}.`,
+      ded ? `🧾 Deduction ${rm(ded)}: ${(r.deductions || []).map(x => x.reason).join(', ')} — details & photos are in your stay link.` : '🧾 No deductions — thank you for taking such good care of the home! 🙌',
+      '🏦 It usually shows in your account within 1 working day (DuitNow is instant).',
+      `📄 Your refund receipt is in your stay link under Payment${link ? ':\n' + link : '.'}`, '',
+      'Hope to host you again soon! ⭐ A review means a lot to us 🙏', '',
+      `— Refund deposit ${rm(r.refunded_sen)} telah dipindahkan. Resit ada dalam link anda. Terima kasih kerana menginap di SafeHauss! 🙏`].join('\n')]);
+  }
+  return out;
+}
+function guestMsgHtml(b) {
+  const ph = String(b.guest.phone || '').replace(/\D/g, ''), m = guestMsgs(b);
+  if (!m.length) return '';
+  return `<div class="card stack"><h3>💬 WhatsApp the guest</h3>${m.map(([k, label, text]) => `<details class="acc"><summary><b class="grow">${esc(label)}</b>${icon('chev')}</summary><div class="stack">
+    <div class="share-box">${esc(text)}</div><div class="grid2">${ph ? `<a class="btn btn-wa" href="https://wa.me/${esc(ph)}?text=${esc(encodeURIComponent(text))}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a>` : '<span></span>'}<button class="btn btn-soft" type="button" data-gmc="${esc(k)}">Copy message</button></div></div></details>`).join('')}
+    <p class="small muted">WhatsApp opens with the message ready; you press send yourself.</p></div>`;
+}
 function shareHtml(s) {
   if (!s || !s.link) return '<div class="note warn">Guest link is revoked. Reissue it from the booking.</div>';
   return `<h3>Send to guest</h3><div class="share-box" id="stext">${esc(s.text)}</div>
@@ -1045,6 +1082,7 @@ async function bookingDetail(id) {
   sh.setTitle(`${b.guest.name} · ${b.ref}`); sh.el.innerHTML = `<div class="stack">
     <div class="row">${pills}</div>
     ${trHtml}
+    ${guestMsgHtml(b)}
     <div class="card stack"><div class="grid2"><div><div class="small muted">Room</div><b>${esc(b.unit)}</b></div><div><div class="small muted">Source</div><b class="src">${esc(SRC[b.source])}</b>${b.platform_ref ? ' · ' + esc(b.platform_ref) : ''}</div>
       <div><div class="small muted">Check-in</div><b>${esc(d(b.checkin_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkin_time))}</div>
       <div><div class="small muted">Check-out</div><b>${esc(d(b.checkout_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkout_time))}</div>
@@ -1069,6 +1107,7 @@ async function bookingDetail(id) {
       <p class="small muted">Revoke only if the link was shared with the wrong person. The old link stops working.</p></div></details>` : ''}
   </div>`;
   wireShare(sh.el, b.share);
+  sh.el.querySelectorAll('[data-gmc]').forEach(x => x.onclick = async () => { const m = guestMsgs(b).find(g => g[0] === x.dataset.gmc); toast(m && await copy(m[2]) ? 'Copied' : 'Copy failed', !m); });
   wireTurn(sh, b);
   sh.el.querySelectorAll('[data-proof]').forEach(x => x.onclick = () => { sh.close(); reviewProof(x.dataset.proof); });
   sh.el.querySelectorAll('[data-treq]').forEach(x => x.onclick = () => { sh.close(); timeSheet(x.dataset.treq); });

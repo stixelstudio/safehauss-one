@@ -371,6 +371,11 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hp.waitForSelector('.toast:has-text("Refund recorded")');
   const rt = await hp.textContent('.toast');
   check('R01-ui', /SH-RF-/.test(rt) && /SH-DS-/.test(rt) && /SH-PV-/.test(rt), rt);
+  await hp.waitForSelector('summary:has-text("Refund transferred")');
+  await hp.click('summary:has-text("Refund transferred")');
+  { const box = await hp.locator('details:has(summary:has-text("Refund transferred")) .share-box').textContent();
+    const href = await hp.getAttribute('details:has(summary:has-text("Refund transferred")) a.btn-wa', 'href');
+    check('R-ui-wa', box.includes('RM90.00') && box.includes('DEMO-OUT-0001') && /Deduction/.test(box) && /^https:\/\/wa\.me\/\d+\?text=/.test(href || ''), 'refund-transferred WhatsApp message ready with amount, bank ref and deduction'); }
   await g3.reload(); await g3.waitForSelector('.next');
   await g3.evaluate(() => { document.getElementById('s-out').open = true; document.getElementById('s-pay').open = true; });
   const rc2 = await g3.textContent('#rcard');
