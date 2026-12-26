@@ -114,7 +114,7 @@ textarea { min-height: 80px; resize: vertical; }
 .bk .date small { font-size: .72rem; font-weight: 700; color: var(--ink-3); text-transform: uppercase; }
 .bk .who { font-weight: 750; color: var(--mocha-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .src { text-transform: capitalize; }
-.fab { position: fixed; right: 1rem; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 31; box-shadow: var(--shadow); }
+.fab { flex: none; } /* in the sticky top bar: never covers a card */
 @media (min-width: 1024px) { .fab { display: none; } }
 .money-line { display: flex; justify-content: space-between; gap: .5rem; padding: .35rem 0; border-bottom: 1px dashed var(--line); }
 .money-line:last-child { border-bottom: 0; }
@@ -304,8 +304,6 @@ body.loading::before { content: ''; position: fixed; top: 0; left: 0; right: 0; 
 /* header stays readable while scrolling; content never hides under the phone status bar */
 .topbar { position: sticky; top: 0; z-index: 20; background: var(--ivory); padding: calc(.5rem + env(safe-area-inset-top)) 0 .5rem; margin-bottom: .75rem; }
 @media (max-width: 1023px) {
-  .main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); } /* last card scrolls above the New booking button */
-  .fab { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 /* section tabs: one swipeable row on phones instead of 2–3 wrapped rows */
 @media (max-width: 767px) {
@@ -743,3 +741,17 @@ button.codelock svg { width: 18px; height: 18px; flex: none; }
 .kpi-host b { color: #a61b1b; }
 .acc.acc-sug { border-color: var(--mocha-900); box-shadow: 0 0 0 3px var(--sand-100); }
 .sug { display: block; font-size: .72rem; font-weight: 800; color: var(--sage-700); text-transform: uppercase; letter-spacing: .04em; margin-bottom: .1rem; }
+/* overnight parking form: show "loading" until the image is in, a clear message if it never comes */
+.vform-box { position: relative; min-height: 180px; border-radius: var(--r-md, 12px); border: 1px solid var(--line); background: var(--sand-50); display: grid; place-items: center; overflow: hidden; }
+.vform-box .vform { border: 0; border-radius: 0; display: none; }
+.vform-box .vform.img-ok { display: block; }
+.vform-box:has(.img-ok) { min-height: 0; background: #fff; }
+.vf-load, .vf-err { padding: 1rem; text-align: center; font-weight: 700; color: var(--ink-2); font-size: .9rem; }
+.vf-err { display: none; color: var(--warn-fg); }
+.vform-box:has(.img-ok) .vf-load, .vform-box:has(.img-missing) .vf-load { display: none; }
+.vform-box:has(.img-missing) .vf-err { display: block; }
+.bstat { display: flex; align-items: flex-start; gap: .6rem; flex-wrap: wrap; padding: .7rem .8rem; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--paper); font-weight: 650; }
+.bstat > span:last-child { flex: 1; min-width: 12rem; }
+.bstat-host { border-color: #f2b8b5; background: #fff7f6; } .bstat-guest { border-color: var(--warn-line); background: #fffbef; } .bstat-ok { border-color: var(--ok-line); background: #f5fbf7; }
+details.st-more { margin-top: .4rem; } details.st-more > summary { font-size: .8rem; color: var(--ink-2); cursor: pointer; }
+details.st-more .row { flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }

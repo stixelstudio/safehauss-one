@@ -105,10 +105,10 @@ function shell(active, title, body, actions = '') {
   <div class="shell">
     <aside class="side"><img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="150" height="62"><nav class="nav">${nav}</nav>
       <div class="grow"></div><button class="btn btn-primary" data-act="new">${icon('plus')} New booking</button></aside>
-    <main class="main"><div class="topbar"><img class="mobile-logo" src="assets/brand/safehauss-mark.png" alt="" width="18" height="30"><h1 class="grow">${title}</h1>${actions}</div><div id="view">${body}</div></main>
+    <main class="main"><div class="topbar"><img class="mobile-logo" src="assets/brand/safehauss-mark.png" alt="" width="18" height="30"><h1 class="grow">${title}</h1>${actions}${['today', 'bookings', 'calendar'].includes(active) ? `<button class="btn btn-primary btn-sm fab" data-act="new">${icon('plus')} New booking</button>` : ''}</div><div id="view">${body}</div></main>
   </div>
   <nav class="bottom-nav" aria-label="Main">${nav}</nav>
-  ${['today', 'bookings', 'calendar'].includes(active) ? `<button class="btn btn-primary fab" data-act="new">${icon('plus')} New booking</button>` : ''}`;
+`;
   app.querySelectorAll('[data-act="new"]').forEach(b => b.onclick = () => bookingForm());
   const on = app.querySelector('.tabs [aria-pressed="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
@@ -1122,13 +1122,36 @@ async function shareSheet(id) {
 
 // ---------- Booking detail ----------
 const pillCls = { checked_out: 'info', transferred: 'ok', zero: 'ok', awaiting_inspection: 'info', awaiting_details: 'warn', under_review: 'warn', ready: 'warn', failed: 'bad', disputed: 'bad', released: 'ok', authorized: 'info', paid: 'ok', not_required: 'ok', unpaid: 'warn', partial: 'warn', overpaid: 'info', confirmed: 'ok', cancelled: 'bad', no_show: 'bad', revoked: 'bad', pending: '', preparing: '' };
+// One plain status for the booking screen: whose turn it is and why (same colours as Today).
+function bookingStatus(b) {
+  const st = b.status, me = [], them = [];
+  if (st.booking !== 'confirmed') return `<div class="bstat"><span class="pill ${pillCls[st.booking] || ''}">${esc(st.booking.replace(/_/g, ' '))}</span></div>`;
+  if ((b.time_requests || []).some(r => r.status === 'pending')) me.push('answer the time request');
+  if ((b.proofs || []).some(p => ['pending', 'under_review', 'duplicate_hold'].includes(p.status))) me.push('check the payment proof');
+  if (b.property_id === 'kajang2' && b.arrival && b.arrival.transport === 'car' && !b.visitor_qr && st.guest !== 'checked_out') me.push('upload the overnight parking form');
+  if (st.guest === 'checked_out') {
+    if (['pending', 'in_progress'].includes(st.inspection)) me.push('get the unit inspected');
+    else if (['awaiting_inspection', 'disputed'].includes(st.refund)) me.push('inspect & decide the refund');
+    else if (['under_review', 'ready', 'failed'].includes(st.refund)) me.push(st.refund === 'under_review' ? 'verify the refund recipient' : 'transfer the refund');
+    if (st.refund === 'awaiting_details') them.push('give refund details');
+  } else {
+    if (!b.arrival) them.push('fill in arrival details');
+    if (b.money.due_sen > 0) them.push('pay ' + rm(b.money.due_sen));
+  }
+  const k = me.length ? 'host' : them.length ? 'guest' : 'ok';
+  const txt = me.length ? 'You need to ' + me.join(', ') + '.' : them.length ? 'Guest still needs to ' + them.join(' and ') + '.' : st.guest === 'checked_out' ? 'Stay closed — nothing left to do.' : st.guest === 'checked_in' ? 'Guest is staying — nothing needed.' : 'Booked, paid and ready.';
+  return `<div class="bstat bstat-${k}">${tierChip(k)}<span>${esc(txt)}</span></div>`;
+}
 async function bookingDetail(id) {
   const sh = sheet('Booking', LOADING);
   let b; try { b = await api('GET', '/api/host/bookings/' + id); } catch (e) { sh.close(); if (!handle401(e)) toast(e.message, true); return; }
   if (!document.body.contains(sh.el)) return; // closed while loading
   const st = b.status;
-  const pills = [['Booking', st.booking], ['Payment', st.payment], ['Guest', st.guest], ['Access', st.access], ...(st.refund ? [['Refund', st.refund]] : [])]
+  const out = st.guest === 'checked_out';
+  // the technical states, kept one tap away; refund only matters once the guest has left
+  const raw = [['Booking', st.booking], ['Payment', st.payment], ['Guest', st.guest], ['Access', st.access], ...(st.refund && out ? [['Refund', st.refund]] : [])]
     .map(([k, v]) => `<span class="pill ${pillCls[v] || ''}">${k}: ${esc(String(v).replace(/_/g, ' '))}</span>`).join(' ');
+  const pills = `${bookingStatus(b)}<details class="more st-more"><summary>Status details</summary><div class="row">${raw}</div></details>`;
   const lines = b.money.charges.map(c => `<div class="money-line"><span>${esc(c.description)}${c.kind === 'deposit' ? ' <span class="pill info">refundable</span>' : ''}</span><span class="mono">${rm(c.amount_sen)}</span></div>`).join('')
     || '<p class="small muted">No charges payable to host.</p>';
   const active = st.booking === 'confirmed';
@@ -1138,7 +1161,7 @@ async function bookingDetail(id) {
         ${r.status === 'pending' ? `<button class="btn btn-primary btn-sm" data-treq="${esc(r.id)}">Approve / decline</button>` : `<span class="pill ${r.status === 'approved' ? 'ok' : ''}">${esc(r.status)}</span>`}</div>`).join('')}
       ${trPend.length ? '<p class="small muted">Waiting for your answer. The guest sees it straight away; then reply on WhatsApp.</p>' : ''}</div>` : '';
   sh.setTitle(`${b.guest.name} · ${b.ref}`); sh.el.innerHTML = `<div class="stack">
-    <div class="row">${pills}</div>
+    <div class="bstat-wrap">${pills}</div>
     ${trHtml}
     ${guestMsgHtml(b)}
     <div class="card stack"><div class="grid2"><div><div class="small muted">Room</div><b>${esc(b.unit)}</b></div><div><div class="small muted">Source</div><b class="src">${esc(SRC[b.source])}</b>${b.platform_ref ? ' · ' + esc(b.platform_ref) : ''}</div>

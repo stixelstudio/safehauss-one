@@ -102,7 +102,7 @@ Object.assign(TX.en, {
   docs_flow: '🧾 Invoice: from booking · 💳 Receipt: after the host confirms your payment · 💸 Refund receipt + deposit statement: after the refund is sent',
   acc_title: 'Your access codes', acc_wait: 'Your codes appear here from {time} on check-in day, once these are done:', acc_auth: 'All set. Your codes appear here from {time}.',
   acc_end: 'Access has ended for this stay.', why: { arrival: 'Arrival details + house rules', payment: 'Payment confirmed by host' }, acc_keep: 'Keep these private. Do not forward screenshots.',
-  vq_title: 'Overnight Visitor Parking Form', vq_wait: 'Your host will add the approved parking form for your car here before arrival (also sent on WhatsApp).', vq_show: 'Show this form to the guard the first time you drive in. Keep it on your dashboard if the guard asks.', vq_open: 'Open full form',
+  vq_title: 'Overnight Visitor Parking Form', vq_wait: 'Your host will add the approved parking form for your car here before arrival (also sent on WhatsApp).', vq_show: 'Show this form to the guard the first time you drive in. Keep it on your dashboard if the guard asks.', vq_open: 'Open full form', vq_loading: 'Loading the form…', vq_err: 'The form could not be shown here. Tap Open full form below, or WhatsApp your host.',
 });
 Object.assign(TX.ms, {
   bank: 'Bank', holder: 'Nama akaun', acct: 'Nombor akaun', copy: 'Salin', copied: 'Disalin', qr_alt: 'QR DuitNow host anda',
@@ -113,7 +113,7 @@ Object.assign(TX.ms, {
   docs_flow: '🧾 Invois: sejak tempahan · 💳 Resit: selepas host sahkan bayaran · 💸 Resit refund + penyata deposit: selepas refund dihantar',
   acc_title: 'Kod akses anda', acc_wait: 'Kod anda dipaparkan di sini mulai {time} pada hari check-in, selepas perkara ini selesai:', acc_auth: 'Semua sudah sedia. Kod anda dipaparkan di sini mulai {time}.',
   acc_end: 'Akses untuk penginapan ini telah tamat.', why: { arrival: 'Butiran ketibaan + peraturan rumah', payment: 'Bayaran disahkan host' }, acc_keep: 'Rahsiakan kod ini. Jangan kongsi tangkapan skrin.',
-  vq_title: 'Borang Parking Pelawat Overnight', vq_wait: 'Host akan letak borang parking yang diluluskan untuk kereta anda di sini sebelum ketibaan (juga dihantar melalui WhatsApp).', vq_show: 'Tunjuk borang ini kepada guard kali pertama anda masuk. Letak di dashboard kereta jika guard minta.', vq_open: 'Buka borang penuh',
+  vq_title: 'Borang Parking Pelawat Overnight', vq_wait: 'Host akan letak borang parking yang diluluskan untuk kereta anda di sini sebelum ketibaan (juga dihantar melalui WhatsApp).', vq_show: 'Tunjuk borang ini kepada guard kali pertama anda masuk. Letak di dashboard kereta jika guard minta.', vq_open: 'Buka borang penuh', vq_loading: 'Memuatkan borang…', vq_err: 'Borang tidak dapat dipaparkan di sini. Tekan Buka borang penuh di bawah, atau WhatsApp host.',
 });
 Object.assign(TX.en, {
   na_refund_details: ['Where should we send your refund?', 'Add your bank account or your own DuitNow QR.', 'Add refund details'],
@@ -746,7 +746,7 @@ function accessHtml() {
 function visitorHtml() {
   const t = T(), v = V.visitor_qr;
   if (!v) return '';
-  return v.available ? `<div class="card stack"><h3>${esc(t.vq_title)}</h3>${v.pdf ? '' : `<img class="vform" data-api-src="${gurl('file/visitor-qr')}" alt="${esc(t.vq_title)}" width="600" height="848">`}<p class="small muted">${esc(t.vq_show)}</p><a class="btn btn-line btn-block" href="#" data-api-href="${gurl('file/visitor-qr')}" target="_blank" rel="noopener">${esc(t.vq_open)}</a></div>`
+  return v.available ? `<div class="card stack"><h3>${esc(t.vq_title)}</h3>${v.pdf ? '' : `<div class="vform-box"><img class="vform" data-api-src="${gurl('file/visitor-qr')}" alt="${esc(t.vq_title)}" width="600" height="848"><span class="vf-load">${esc(t.vq_loading)}</span><span class="vf-err">${esc(t.vq_err)}</span></div>`}<p class="small muted">${esc(t.vq_show)}</p><a class="btn btn-line btn-block" href="#" data-api-href="${gurl('file/visitor-qr')}" target="_blank" rel="noopener">${esc(t.vq_open)}</a></div>`
     : `<div class="note info small"><b>${esc(t.vq_title)}:</b> ${esc(t.vq_wait)}</div>`;
 }
 // Emoji for each guide / facility item, from its title first, then its icon name.

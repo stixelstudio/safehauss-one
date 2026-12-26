@@ -66,8 +66,11 @@ SH.hydrate = (root = document) => {
   root.querySelectorAll('img[data-api-src]:not([data-ld])').forEach(img => {
     img.setAttribute('data-ld', '1');
     const u = img.getAttribute('data-api-src');
-    const p = blobCache.get(u) || SH.fetchBlob(u).then(x => URL.createObjectURL(x.blob));
+    // a busy backend can drop one of several parallel requests: try again twice before giving up
+    const get = (n) => SH.fetchBlob(u).catch(e => n > 0 && !(e && e.status === 404) ? new Promise(r => setTimeout(r, 1200 * (3 - n))).then(() => get(n - 1)) : Promise.reject(e));
+    const p = blobCache.get(u) || get(2).then(x => URL.createObjectURL(x.blob));
     blobCache.set(u, p);
+    img.addEventListener('load', () => img.classList.add('img-ok'), { once: true });
     p.then(src => { img.src = src; }, () => { blobCache.delete(u); img.alt = (img.alt ? img.alt + ' — ' : '') + 'not available'; img.classList.add('img-missing'); });
   });
 };
