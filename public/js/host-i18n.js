@@ -264,7 +264,7 @@
     'DuitNow QR image': 'Gambar QR DuitNow', 'Mailbox number': 'Nombor peti surat', 'Mailbox PIN': 'PIN peti surat', 'Door PIN': 'PIN pintu',
     'Your parking bay (Level 5)': 'Petak parking anda (Aras 5)', 'Wi-Fi name': 'Nama Wi-Fi', 'Wi-Fi password': 'Kata laluan Wi-Fi', 'Go live': 'Go live',
     'A backup copy of the database is saved first (Drive › 99 Backups & Previous Versions).': 'Salinan backup pangkalan data disimpan dahulu (Drive › 99 Backups & Previous Versions).',
-    'preparing': 'bersiap',
+    'preparing': 'bersiap', '👁 See what the guest sees': '👁 Lihat paparan tetamu',
     'Agoda / Airbnb guests pay the refundable deposit and any extra charges (late checkout, extra car…) in their guest link. The room price is still paid on the platform.': 'Tetamu Agoda / Airbnb bayar deposit boleh dipulangkan dan caj tambahan (checkout lewat, kereta tambahan…) dalam link tetamu. Harga bilik masih dibayar di platform.', 'Language / Bahasa': 'Bahasa / Language',
   }));
 

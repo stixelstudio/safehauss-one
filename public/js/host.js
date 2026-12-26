@@ -1126,6 +1126,8 @@ async function shareSheet(id) {
 // ---------- Booking detail ----------
 const pillCls = { checked_out: 'info', transferred: 'ok', zero: 'ok', awaiting_inspection: 'info', awaiting_details: 'warn', under_review: 'warn', ready: 'warn', failed: 'bad', disputed: 'bad', released: 'ok', authorized: 'info', paid: 'ok', not_required: 'ok', unpaid: 'warn', partial: 'warn', overpaid: 'info', confirmed: 'ok', cancelled: 'bad', no_show: 'bad', revoked: 'bad', pending: '', preparing: '' };
 // One plain status for the booking screen: whose turn it is and why (same colours as Today).
+// The guest's own page, opened read-only (?preview=1): nothing the host taps there is sent.
+const previewLink = (link) => { try { const u = new URL(link, location.href); u.searchParams.set('preview', '1'); return u.toString(); } catch (e) { return link; } };
 function bookingStatus(b) {
   const st = b.status, me = [], them = [];
   if (st.booking !== 'confirmed') return `<div class="bstat"><span class="pill ${pillCls[st.booking] || ''}">${esc(st.booking.replace(/_/g, ' '))}</span></div>`;
@@ -1178,6 +1180,7 @@ async function bookingDetail(id) {
       <div><div class="small muted">Check-out</div><b>${esc(d(b.checkout_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkout_time))}</div>
       <div><div class="small muted">Guests</div><b>${b.pax}</b></div><div><div class="small muted">WhatsApp</div><a href="https://wa.me/${esc(b.guest.phone.slice(1))}" target="_blank" rel="noopener noreferrer">${esc(b.guest.phone)}</a></div></div>
       <div class="grid2"><a class="btn btn-wa" href="https://wa.me/${esc(b.guest.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a><button class="btn btn-line" type="button" id="vcf">👤 Save contact</button></div>
+      ${b.share && b.share.link ? `<a class="btn btn-line btn-block btn-sm" id="gpv" href="${esc(previewLink(b.share.link))}" target="_blank" rel="noopener noreferrer">👁 See what the guest sees</a>` : ''}
       ${b.remarks ? `<div class="note info small">${esc(b.remarks)}</div>` : ''}</div>
 <div class="card"><h3>Payable to host</h3>${lines}<div class="money-line total"><span>Due now</span><span class="mono">${rm(b.money.due_sen)}</span></div>
       <p class="small muted">Booking value (internal${b.source !== 'direct' ? ', hidden from guest' : ''}): ${rm(b.internal_value_sen)}</p></div>

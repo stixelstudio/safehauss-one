@@ -1,7 +1,10 @@
 // Guest portal: one page, one Next Action, expandable sections, Gallery. No login.
 'use strict';
 (() => {
-const { esc, rm, icon, api, toast, busy, copy } = SH;
+const { esc, rm, icon, toast, busy, copy } = SH;
+// ?preview=1 — the host looking at the guest's page: everything shows, nothing is sent or changed.
+const PREVIEW = new URLSearchParams(location.search).has('preview');
+const api = (method, url, body, opt) => PREVIEW && method !== 'GET' ? Promise.reject(new Error(T().pv_blocked)) : SH.api(method, url, body, opt);
 const app = document.getElementById('app');
 window.addEventListener('hashchange', () => location.reload()); // another link opened in the same tab
 const token = (location.pathname + location.hash).split('/g/')[1] || '';
@@ -10,7 +13,7 @@ let lang = (() => { let s = null; try { s = localStorage.getItem('sh1_lang'); } 
 const open = new Set();
 
 const TX = {
-  en: { welcome: 'Welcome', checkin: 'Check-in', checkout: 'Check-out', guests: 'Guests', from: 'from', by: 'by', nights: 'nights', night: 'night',
+  en: { pv_banner: 'Host preview — this is what your guest sees. Read only: buttons here send nothing.', pv_blocked: 'Preview only — nothing was sent.', welcome: 'Welcome', checkin: 'Check-in', checkout: 'Check-out', guests: 'Guests', from: 'from', by: 'by', nights: 'nights', night: 'night',
     lk_access: 'Door PIN & Wi-Fi — locked', lk_out: 'Checkout form — locked', lk_open_at: 'Opens {time}', lk_after: 'Opens once these are done', lk_short: 'PIN opens {time} · see what is needed', lk_pay_wait: 'Payment — your host is checking it', lk_out_need: 'Check in first',
     ps_wait: 'Your host is checking your payment', ps_wait_p: 'This turns to ✓ by itself once confirmed — no need to send it again or message us.', ps_sent: 'You sent {rm} on {date}',
     ps_ok: 'Payment confirmed', ps_ok_p: 'Thank you! Your receipts are in My documents below.', ps_bad: 'Your receipt needs another look', ps_bad_p: 'Your host could not match this receipt to the bank credit.', ps_bad_s: 'Please upload the correct receipt below, or WhatsApp your host.',
@@ -51,7 +54,7 @@ const TX = {
     before: 'Before you leave', route: 'Returning the keys', outsoon: 'The checkout form (key photo and refund details) opens on your checkout day.',
     facnote: 'Facilities follow building-management rules.', help: 'Questions, early check-in, late checkout, extra parking or an issue in the home? Message your host.',
     wa: 'WhatsApp host', notfound: 'This link is not active', notfoundP: 'Please message your host on WhatsApp for your personal link.', lang: 'Language', allphotos: 'All' },
-  ms: { welcome: 'Selamat datang', checkin: 'Daftar masuk', checkout: 'Daftar keluar', guests: 'Tetamu', from: 'dari', by: 'sebelum', nights: 'malam', night: 'malam',
+  ms: { pv_banner: 'Pratonton host — ini paparan yang tetamu nampak. Baca sahaja: butang di sini tidak menghantar apa-apa.', pv_blocked: 'Pratonton sahaja — tiada apa dihantar.', welcome: 'Selamat datang', checkin: 'Daftar masuk', checkout: 'Daftar keluar', guests: 'Tetamu', from: 'dari', by: 'sebelum', nights: 'malam', night: 'malam',
     lk_access: 'PIN pintu & Wi-Fi — terkunci', lk_out: 'Borang checkout — terkunci', lk_open_at: 'Dibuka {time}', lk_after: 'Dibuka selepas perkara ini selesai', lk_short: 'PIN dibuka {time} · lihat apa perlu', lk_pay_wait: 'Bayaran — host sedang semak', lk_out_need: 'Check-in dahulu',
     ps_wait: 'Host sedang semak bayaran anda', ps_wait_p: 'Status ini bertukar ✓ sendiri bila disahkan — tak perlu hantar semula atau mesej kami.', ps_sent: 'Anda hantar {rm} pada {date}',
     ps_ok: 'Bayaran disahkan', ps_ok_p: 'Terima kasih! Resit ada dalam Dokumen saya di bawah.', ps_bad: 'Resit anda perlu disemak semula', ps_bad_p: 'Host tidak dapat padankan resit ini dengan duit masuk bank.', ps_bad_s: 'Sila upload resit yang betul di bawah, atau WhatsApp host.',
@@ -343,7 +346,7 @@ function render() {
     out: sec('out', 'out', t.sec_out, outHtml()),
   };
   const auto = autoStage(); if (!stage || auto !== autoStageWas) stage = auto; autoStageWas = auto;
-  app.innerHTML = `<div class="g has-bar">
+  app.innerHTML = `${PREVIEW ? `<div class="pv-bar" role="status">👁 ${esc(t.pv_banner)}</div>` : ''}<div class="g has-bar">
     <header class="g-top"><img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32">
       <div class="lang" role="group" aria-label="${esc(t.lang)}"><button data-l="en" aria-pressed="${lang === 'en'}">EN</button><button data-l="ms" aria-pressed="${lang === 'ms'}">BM</button></div></header>
     <div class="hero">${c.hero ? `<img src="${esc(c.hero)}" alt="${esc(c.name)}" width="1280" height="720" fetchpriority="high">` : ''}</div>

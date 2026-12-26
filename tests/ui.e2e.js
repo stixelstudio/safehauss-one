@@ -105,6 +105,12 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
     check('HOST-stages', tabs.join() === 'before,arrive,stay,out' && vis === 1 && outVis.join() === 'out' && await p.isVisible('.sheet .bstat'),
       'booking screen: 4 stage tabs, one shown at a time; cancel needs the booking code typed (wrong code changes nothing)');
     await p.click('.sheet [data-bst=before]'); }
+  { const href = await p.getAttribute('.sheet #gpv', 'href');
+    const pv = await browser.newPage(); const posts = []; pv.on('request', r => { if (r.method() !== 'GET' && /\/api\//.test(r.url())) posts.push(r.url()); });
+    await pv.goto(href); await pv.waitForSelector('.next'); const bar = await pv.textContent('.pv-bar');
+    await pv.evaluate(() => { SHG.show('arrival'); const fm = document.querySelector('#s-arrival form'); if (fm) fm.requestSubmit(); }); await pv.waitForTimeout(600);
+    check('HOST-preview', /preview|pratonton/i.test(bar) && /[?&]preview=1/.test(href) && posts.length === 0, 'host opens the guest page read-only: banner shown, nothing sent (' + posts.length + ' writes)');
+    await pv.close(); }
   { await p.keyboard.press('Escape'); await p.evaluate(() => localStorage.setItem('sh1_hlang', 'ms')); await p.reload(); await p.waitForSelector('.bk');
     const nav = await p.textContent('.bottom-nav'), top = await p.textContent('.topbar');
     await p.click('.bk >> nth=0'); await p.waitForSelector('.sheet .bst'); const tabs = await p.textContent('.sheet .bst'), wa = await p.$$eval('.sheet .share-box', e => e.length);
