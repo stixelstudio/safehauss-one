@@ -612,11 +612,11 @@ const RULE_KEY = new Set(['nosmoke', 'trash', 'bath', 'alert', 'users', 'clock']
 function careHtml() {
   const t = T(), c = V.content.care;
   if (!c || !(c.items || []).length) return '';
-  const pics = (x) => { const imgs = (x.img || []).filter(Boolean); return imgs.length ? `<div class="care-pics">${imgs.map(src => `<button type="button" class="cp ${x.good ? 'ok' : 'bad'}" data-zoom="${esc(src)}" data-cap="${esc(L(x.t))}">
-    <img src="${esc(thumbOf(src))}" alt="" loading="lazy" width="640" height="480"><span class="cp-n" aria-hidden="true">${x.good ? '✓' : '✕'}</span></button>`).join('')}</div>` : ''; };
+  const pics = (x) => { const imgs = (x.img || []).filter(Boolean); return imgs.length ? `<div class="care-pics">${imgs.map(src => `<button type="button" class="cp ${x.lock ? 'lock' : x.good ? 'ok' : 'bad'}" data-zoom="${esc(src)}" data-cap="${esc(L(x.t))}">
+    <img src="${esc(thumbOf(src))}" alt="" loading="lazy" width="640" height="480"><span class="cp-n" aria-hidden="true">${x.lock ? '🔒' : x.good ? '✓' : '✕'}</span></button>`).join('')}</div>` : ''; };
   return `<h3 class="rh">🏠 ${esc(t.care_h)}</h3>${c.intro ? `<p class="small">${esc(L(c.intro))}</p>` : ''}
     ${(c.items || []).some(x => (x.img || []).length) ? `<p class="small"><b>✕ ${esc(t.care_ex)}</b></p>` : ''}
-    <div class="care">${c.items.map(x => `<div class="care-i"><div class="tip"><span class="tip-e" aria-hidden="true">${RULE_E[x.ic] || '•'}</span><div><b>${esc(L(x.t))}</b><div class="small">${esc(L(x.d))}</div></div></div>${pics(x)}</div>`).join('')}</div>
+    <div class="care">${c.items.map(x => `<div class="care-i ${x.lock ? 'lock' : ''}"><div class="tip"><span class="tip-e" aria-hidden="true">${x.lock ? '🔒' : (RULE_E[x.ic] || '•')}</span><div><b>${esc(L(x.t))}</b><div class="small">${esc(L(x.d))}</div></div></div>${pics(x)}</div>`).join('')}</div>
     ${c.deposit ? `<div class="note warn small">⚠️ ${esc(L(c.deposit))}</div>` : ''}`;
 }
 function rulesHtml() {

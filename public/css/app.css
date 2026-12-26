@@ -594,3 +594,5 @@ fieldset.tm > legend + * { clear: both; }
 .cp.ok { border-color: var(--ok-line, var(--line)); }
 .cp-n { position: absolute; right: .35rem; bottom: .35rem; width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; font-size: .75rem; font-weight: 800; color: var(--paper); background: var(--bad-fg); }
 .cp.ok .cp-n { background: var(--ok-fg, var(--mocha-900)); }
+.cp.lock { border-color: var(--warn-line, var(--line)); } .cp.lock .cp-n { background: var(--paper); font-size: .8rem; }
+.care-i.lock { background: var(--warn-bg); border: 1px solid var(--warn-line); }

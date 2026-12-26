@@ -1197,12 +1197,12 @@
    {
     "ic": "lock",
     "t": {
-     "en": "Housekeeping-only areas",
-     "ms": "Kawasan housekeeping sahaja"
+     "en": "Host & housekeeping-only areas",
+     "ms": "Kawasan host & housekeeping sahaja"
     },
     "d": {
-     "en": "The mop and cleaning area, the cabinet under the TV and the drawers in the master-bedroom wardrobe are for housekeeping only. Please don’t store your things there. Hangers and the iron are for you to use.",
-     "ms": "Kawasan mop dan barang pencuci, kabinet bawah TV dan laci almari bilik utama adalah untuk housekeeping sahaja. Sila jangan simpan barang anda di situ. Penyangkut baju dan seterika boleh digunakan."
+     "en": "The mop and cleaning area, the cabinet under the TV and the drawers in the master-bedroom wardrobe are for host & housekeeping only. Please don’t open them, use the items inside or store your things there without the host’s permission. Hangers and the iron are for you to use.",
+     "ms": "Kawasan mop dan barang pencuci, kabinet bawah TV dan laci almari bilik utama adalah untuk host & housekeeping sahaja. Sila jangan buka, guna barang di dalamnya atau simpan barang anda di situ tanpa izin host. Penyangkut baju dan seterika boleh digunakan."
     },
     "img": [
      "assets/guide/kj-hk-tools.jpg",
@@ -1680,20 +1680,21 @@
      ]
     },
     {
-     "ic": "broom",
+     "ic": "lock",
+     "lock": true,
      "t": {
-      "en": "Housekeeping tools",
-      "ms": "Alat housekeeping"
+      "en": "Host & housekeeping only — please don’t open",
+      "ms": "Host & housekeeping sahaja — sila jangan buka"
      },
      "d": {
-      "en": "The mop, vacuum, cloths and trolley are for housekeeping. If you use them, clean them and put them back neatly where you found them.",
-      "ms": "Mop, vakum, kain lap dan troli disediakan untuk housekeeping. Jika anda gunakan, bersihkan dan simpan semula dengan kemas di tempat asal."
+      "en": "These areas are only for the host and housekeeping: the mop and cleaning-tools corner, the cabinet under the TV and the drawers in the master-bedroom wardrobe. Please don’t open them, take or use the items inside, or store your things there without asking the host first. Need something (extra towel, mop for a spill)? WhatsApp the host. Hangers and the iron are for you to use.",
+      "ms": "Kawasan ini untuk host dan housekeeping sahaja: sudut mop dan alat pencuci, kabinet bawah TV dan laci almari bilik utama. Sila jangan buka, ambil atau guna barang di dalamnya, atau simpan barang anda di situ tanpa kebenaran host. Perlukan sesuatu (tuala tambahan, mop untuk tumpahan)? WhatsApp host. Penyangkut baju dan seterika boleh digunakan."
      },
      "img": [
       "assets/guide/kj-hk-tools.jpg",
-      "assets/guide/kj-care-tools.jpg"
-     ],
-     "good": true
+      "assets/guide/kj-hk-tv.jpg",
+      "assets/guide/kj-hk-wardrobe.jpg"
+     ]
     },
     {
      "ic": "alert",
@@ -1984,8 +1985,8 @@
     "ms": "Kemas semula tilam, bantal, selimut, perabot dan remote ke tempat asal."
    },
    {
-    "en": "Used the mop, vacuum or cloths? Put them back neatly.",
-    "ms": "Guna mop, vakum atau kain lap? Simpan semula dengan kemas."
+    "en": "Used the mop, vacuum or cloths with the host’s OK? Put them back neatly.",
+    "ms": "Guna mop, vakum atau kain lap dengan izin host? Simpan semula dengan kemas."
    },
    {
     "en": "Anything broken or stained? WhatsApp the host before you leave.",
@@ -2287,8 +2288,8 @@
    },
    {
     "ic": "broom",
-    "en": "Used the mop, vacuum or cloths? Clean them and put them back neatly",
-    "ms": "Guna mop, vakum atau kain lap? Bersihkan dan simpan semula dengan kemas"
+    "en": "Mop, vacuum, cloths and the TV / wardrobe drawers are for host & housekeeping only — ask the host before using. If allowed, clean and put back neatly",
+    "ms": "Mop, vakum, kain lap serta kabinet TV / laci almari untuk host & housekeeping sahaja — minta izin host dahulu. Jika dibenarkan, bersihkan dan simpan semula dengan kemas"
    },
    {
     "ic": "alert",
@@ -2980,10 +2981,7 @@
      "d": {
       "en": "Tie ALL food waste, drinks and takeaway bags and throw them in the building rubbish area. Do not keep them in the room overnight or leave them in the corridor — ants and smells come quickly.",
       "ms": "Ikat SEMUA sisa makanan, minuman dan bungkusan takeaway dan buang di tempat sampah bangunan. Jangan simpan dalam bilik semalaman atau tinggal di koridor — cepat bersemut dan berbau."
-     },
-     "img": [
-      "assets/guide/kj-care-food.jpg"
-     ]
+     }
     },
     {
      "ic": "bath",
@@ -2994,11 +2992,7 @@
      "d": {
       "en": "Sheets stay on the bed; fold used towels on the bed or table. NEVER leave them in the bathroom or on a wet floor — they turn yellow and smell musty.",
       "ms": "Cadar biar atas katil; lipat tuala kotor atas katil atau meja. JANGAN tinggal dalam bilik air atau atas lantai basah — ia jadi kuning dan berbau hapak."
-     },
-     "img": [
-      "assets/guide/kj-care-linen-bath.jpg",
-      "assets/guide/kj-care-sheet.jpg"
-     ]
+     }
     },
     {
      "ic": "bed",
@@ -3009,11 +3003,7 @@
      "d": {
       "en": "Put pillows, blankets and any moved furniture back where they were. Please do not move beds between rooms.",
       "ms": "Kembalikan bantal, selimut dan perabot yang dialih ke tempat asal. Sila jangan alih katil antara bilik."
-     },
-     "img": [
-      "assets/guide/kj-care-bedroom.jpg",
-      "assets/guide/kj-care-living.jpg"
-     ]
+     }
     },
     {
      "ic": "cook",
