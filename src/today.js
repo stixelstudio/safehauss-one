@@ -25,7 +25,7 @@ function today(db, cfg, { date } = {}) {
     if (v.checkin_date > addDays(d, 7) || v.checkout_date <= d || v.status.guest === 'checked_out') continue;
     const needs = [];
     const vq = v.property_id === 'kajang2' && v.arrival && v.arrival.transport === 'car' && !v.visitor_qr && v.checkin_date <= addDays(d, 3);
-    if (vq) needs.push({ kind: 'visitor_qr', label: 'Upload management Visitor QR' });
+    if (vq) needs.push({ kind: 'visitor_qr', label: 'Upload overnight parking form' });
     if (!hasArrival.get(v.id)) needs.push({ kind: 'arrival_missing', label: 'Arrival details not filled' });
     if (v.money.due_sen > 0) needs.push({ kind: 'payment_due', label: 'Payment due', amount_sen: v.money.due_sen });
     if (!needs.length) continue;

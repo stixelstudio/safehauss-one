@@ -301,7 +301,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hp.waitForSelector('#vqf');
   await hp.setInputFiles('#vqf input[type=file]', demoVq);
   await hp.click('#vqf button[type=submit]');
-  await hp.waitForSelector('text=Visitor QR saved');
+  await hp.waitForSelector('text=Parking form saved');
   await hp.waitForSelector('#vqf .pill.ok');
   await hp.screenshot({ path: `${SHOTS}/host-detail-paid-1440.png` });
   await g3.reload(); await g3.waitForSelector('.next');
@@ -319,8 +319,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('A01-ui', mytHour >= 12 ? inTxt.includes('DEMO-00') && inTxt.includes('demo-password') : /from|mulai/.test(inTxt), mytHour >= 12 ? 'codes released after payment + arrival (after 12:00 MYT)' : 'codes scheduled for 12:00 MYT');
   { const big = await g3.$$eval('#s-in .codebig .cb b', e => e.map(x => x.textContent)), lock = await g3.$$('#s-in .codelock');
     check('A01-step-pin', mytHour >= 12 ? big.includes('0000') : lock.length >= 1, mytHour >= 12 ? 'mailbox step shows the PIN big: ' + big.join(',') : 'mailbox step shows a locked PIN placeholder'); }
-  const vqOk = await g3.evaluate(async () => { const i = [...document.querySelectorAll('#s-in .payqr')][0]; if (!i) return false; await i.decode().catch(() => {}); return i.naturalWidth > 0; });
-  check('A02-ui', vqOk, 'guest sees the uploaded management Visitor QR');
+  const vqOk = await g3.evaluate(async () => { const i = [...document.querySelectorAll('#s-in .vform')][0]; if (!i) return false; await i.decode().catch(() => {}); return i.naturalWidth > 0; });
+  check('A02-ui', vqOk, 'guest sees the uploaded overnight parking form');
   await g3.evaluate(() => SHG.show('in')); await g3.waitForTimeout(150);
   await g3.screenshot({ path: `${SHOTS}/guest-access-390.png` });
   for (const w of [320, 1024]) { await g3.setViewportSize({ width: w, height: 800 }); check('UX01-pay-' + w, await noHScroll(g3), `pay/access sections fit at ${w}px`); }

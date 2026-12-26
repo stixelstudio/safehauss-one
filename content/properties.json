@@ -341,8 +341,8 @@
    },
    "points": [
     {
-     "en": "First arrival by car: show the Visitor QR (your host sends it on WhatsApp) at the guardhouse, Visitor lane.",
-     "ms": "Ketibaan pertama dengan kereta: tunjuk Visitor QR (host hantar melalui WhatsApp) di pondok guard, lorong Visitor."
+     "en": "First arrival by car: show the Overnight Visitor Parking Form (your host sends it on WhatsApp and here in the app) to the guard at the Visitor lane.",
+     "ms": "Ketibaan pertama dengan kereta: tunjuk Borang Parking Pelawat Overnight (host hantar melalui WhatsApp dan dalam app ini) kepada guard di lorong Visitor."
     },
     {
      "en": "Visitor parking (check-in and overnight extra car): Only use bays marked VISITOR, in the Block B area (the wall and pillar signs show B or A). Skip any VISITOR bay that has a RESERVED sign above it.",
@@ -361,8 +361,8 @@
      "ms": "Keluar dari mana-mana tingkat parking: ikut arah papan EXIT."
     },
     {
-     "en": "Save the Visitor QR from WhatsApp and this guide — signal can be weak in the car park and lift.",
-     "ms": "Simpan Visitor QR dari WhatsApp dan panduan ini — line telefon mungkin lemah di parking dan lif."
+     "en": "Save the parking form from WhatsApp and this guide — signal can be weak in the car park and lift.",
+     "ms": "Simpan borang parking dari WhatsApp dan panduan ini — line telefon mungkin lemah di parking dan lif."
     }
    ],
    "route": [
@@ -394,13 +394,13 @@
    ]
   },
   "visitorPassInfo": {
-   "en": "The Visitor QR is issued by building management through your host — not by this app. Your host needs: full name, plate number, car model and colour.",
-   "ms": "Visitor QR dikeluarkan oleh pengurusan bangunan melalui host — bukan oleh aplikasi ini. Host perlukan: nama penuh, nombor plat, jenis dan warna kereta."
+   "en": "Your host registers your car with building management and sends you the approved Overnight Visitor Parking Form (on WhatsApp and here in the app). Show it to the guard the first time you drive in. Your host needs: full name, plate number, car model and colour.",
+   "ms": "Host akan daftarkan kereta anda dengan pengurusan bangunan dan hantar Borang Parking Pelawat Overnight yang diluluskan (melalui WhatsApp dan dalam app ini). Tunjuk borang ini kepada guard kali pertama anda masuk. Host perlukan: nama penuh, nombor plat, jenis dan warna kereta."
   },
   "checkinSummary": [
    {
-    "en": "Show Visitor QR to the guard",
-    "ms": "Tunjuk Visitor QR kepada guard"
+    "en": "Show the parking form to the guard",
+    "ms": "Tunjuk borang parking kepada guard"
    },
    {
     "en": "Park in a VISITOR bay in Block B, never one marked RESERVED",
@@ -436,8 +436,8 @@
      "ms": "Pondok guard → parking Visitor"
     },
     "d": {
-     "en": "Use the VISITOR lane (RIGHT) and show the Visitor QR from the host. Park in a VISITOR bay at Block B, Level 1.",
-     "ms": "Guna lorong VISITOR (KANAN) dan tunjuk Visitor QR dari host. Parking di petak VISITOR Blok B, Tingkat 1."
+     "en": "Use the VISITOR lane (RIGHT) and show the parking form from the host. Park in a VISITOR bay at Block B, Level 1.",
+     "ms": "Guna lorong VISITOR (KANAN) dan tunjuk borang parking dari host. Parking di petak VISITOR Blok B, Tingkat 1."
     }
    },
    {
@@ -507,8 +507,8 @@
      "ms": "Sebelum bertolak"
     },
     "d": {
-     "en": "Confirm dates with host. Arrive after 3:00 PM unless early check-in is approved. Your host sends the Visitor QR on WhatsApp — keep it ready.",
-     "ms": "Sahkan tarikh dengan host. Tiba selepas 3:00 petang kecuali check-in awal diluluskan. Host akan hantar Visitor QR melalui WhatsApp — sediakan."
+     "en": "Confirm dates with host. Arrive after 3:00 PM unless early check-in is approved. Your host sends the Overnight Visitor Parking Form on WhatsApp — keep it ready.",
+     "ms": "Sahkan tarikh dengan host. Tiba selepas 3:00 petang kecuali check-in awal diluluskan. Host akan hantar Borang Parking Pelawat Overnight melalui WhatsApp — sediakan."
     },
     "img": "assets/guide/kj-gh-1-sign.jpg"
    },
@@ -518,8 +518,8 @@
      "ms": "Pondok guard · lorong Visitor"
     },
     "d": {
-     "en": "Arrive at Canopy Hills @ Residensi Rimbun. At the guardhouse there are two lanes: RIGHT (beside the guard) = VISITOR, LEFT = Resident (card only). Use the RIGHT VISITOR lane and show your Visitor QR.",
-     "ms": "Tiba di Canopy Hills @ Residensi Rimbun. Di pondok guard ada dua lorong: KANAN (sebelah guard) = VISITOR, KIRI = Resident (perlu kad). Guna lorong VISITOR di KANAN dan tunjuk Visitor QR."
+     "en": "Arrive at Canopy Hills @ Residensi Rimbun. At the guardhouse there are two lanes: RIGHT (beside the guard) = VISITOR, LEFT = Resident (card only). Use the RIGHT VISITOR lane and show your parking form to the guard.",
+     "ms": "Tiba di Canopy Hills @ Residensi Rimbun. Di pondok guard ada dua lorong: KANAN (sebelah guard) = VISITOR, KIRI = Resident (perlu kad). Guna lorong VISITOR di KANAN dan tunjuk borang parking kepada guard."
     },
     "video": "wiRI6faw5-A",
     "img": "assets/guide/kj-gh-2-visitor.jpg"
@@ -1952,8 +1952,8 @@
    }
   ],
   "ehailing": {
-   "en": "Get dropped off outside the residence entrance and follow the walking route to Block B. No vehicle QR needed — the host will guide you to the Mail Room.",
-   "ms": "Turun di luar pintu masuk residence dan ikut laluan pejalan kaki ke Blok B. Visitor QR kereta tidak diperlukan — host akan bantu panduan ke Mail Room."
+   "en": "Get dropped off outside the residence entrance and follow the walking route to Block B. No parking form needed — the host will guide you to the Mail Room.",
+   "ms": "Turun di luar pintu masuk residence dan ikut laluan pejalan kaki ke Blok B. Borang parking tidak diperlukan — host akan bantu panduan ke Mail Room."
   },
   "checkoutBefore": [
    {

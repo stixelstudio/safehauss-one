@@ -669,3 +669,4 @@ fieldset.tm > legend + * { clear: both; }
 .has-bar .wiz-nav { bottom: calc(76px + env(safe-area-inset-bottom)); }
 @media (min-width: 640px) { .gbar { max-width: 640px; margin: 0 auto; border-radius: 20px 20px 0 0; } }
 .yt-open { flex: none; min-height: 40px; }
+.vform { width: 100%; height: auto; border-radius: var(--r-md, 12px); border: 1px solid var(--line); background: #fff; }

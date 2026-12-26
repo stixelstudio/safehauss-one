@@ -111,7 +111,7 @@ function view(db, cfg, tok) {
     access: A.guestAccess(db, cfg, b),
     checkout: { items: R.CHECKLIST[b.property_id], done: b.guest_status === 'checked_out', open: b.status === 'confirmed' && todayMyt() >= b.checkin_date && b.guest_status !== 'checked_out' },
     refund: R.guestRefund(db, bid),
-    visitor_qr: b.property_id === 'kajang2' && arrival && arrival.transport === 'car' ? { available: !!A.visitorQr(db, bid) } : null,
+    visitor_qr: b.property_id === 'kajang2' && arrival && arrival.transport === 'car' ? (() => { const v = A.visitorQr(db, bid); const f = v && db.prepare('SELECT mime FROM files WHERE id=?').get(v.file_id); return { available: !!v, pdf: !!(f && /pdf/.test(f.mime)) }; })() : null,
     times: require('./times').guestTimes(db, b),
     arrival, next_action: nextAction(b, m, arrival, proofPending, todayMyt()),
     documents: docs.listForBooking(db, bid, 'guest').map(d => ({ serial: d.serial, type: d.doc_type, status: d.status, date: d.created_at.slice(0, 10) })),

@@ -34,7 +34,7 @@ const TX = {
     kkcar: 'Sutera Bay has paid parking inside the building (no reserved bay). No car details needed.',
     due: 'Due now', total: 'Total', received: 'Received', deposit_note: 'The deposit is refundable after checkout and inspection.',
     pay_none: 'Nothing to pay your host directly.', pay_platform: 'Your stay is paid through the booking platform.', pay_soon: 'Your host\'s DuitNow QR and bank details appear here (being set up in this staging version).',
-    docs: 'My documents', nodocs: 'No documents yet.', maps: 'Google Maps', waze: 'Waze', parking: 'Parking', visitor: 'Visitor QR',
+    docs: 'My documents', nodocs: 'No documents yet.', maps: 'Google Maps', waze: 'Waze', parking: 'Parking', visitor: 'Overnight parking form',
     quick: 'Quick guide', step: 'Step by step', codes: 'Your access codes appear here on check-in day, once your stay is ready.', video: 'Watch video',
     playvid: 'Play video', ytopen: 'Open on YouTube', tours: 'Video tour', cats: { tour: 'Video tour', inside: 'Inside the home', building: 'Building', facilities: 'Facilities', surrounding: 'Around the area' },
     viewall: 'View gallery', photos: 'photos', close: 'Close', prev: 'Previous photo', next: 'Next photo',
@@ -65,7 +65,7 @@ const TX = {
     kkcar: 'Sutera Bay ada parking berbayar dalam bangunan (tiada petak khas). Butiran kereta tidak diperlukan.',
     due: 'Perlu dibayar', total: 'Jumlah', received: 'Diterima', deposit_note: 'Deposit akan dipulangkan selepas checkout dan pemeriksaan.',
     pay_none: 'Tiada bayaran terus kepada host.', pay_platform: 'Penginapan anda dibayar melalui platform tempahan.', pay_soon: 'QR DuitNow dan butiran bank host dipaparkan di sini (sedang disediakan dalam versi staging ini).',
-    docs: 'Dokumen saya', nodocs: 'Belum ada dokumen.', maps: 'Google Maps', waze: 'Waze', parking: 'Parking', visitor: 'Visitor QR',
+    docs: 'Dokumen saya', nodocs: 'Belum ada dokumen.', maps: 'Google Maps', waze: 'Waze', parking: 'Parking', visitor: 'Borang parking overnight',
     quick: 'Panduan ringkas', step: 'Langkah demi langkah', codes: 'Kod akses anda dipaparkan di sini pada hari check-in, apabila rumah sudah sedia.', video: 'Tonton video',
     playvid: 'Main video', ytopen: 'Buka di YouTube', tours: 'Video lawatan', cats: { tour: 'Video lawatan', inside: 'Dalam rumah', building: 'Bangunan', facilities: 'Kemudahan', surrounding: 'Kawasan sekitar' },
     viewall: 'Lihat galeri', photos: 'gambar', close: 'Tutup', prev: 'Gambar sebelum', next: 'Gambar seterusnya',
@@ -82,7 +82,7 @@ Object.assign(TX.en, {
   docs_flow: '🧾 Invoice: from booking · 💳 Receipt: after the host confirms your payment · 💸 Refund receipt + deposit statement: after the refund is sent',
   acc_title: 'Your access codes', acc_wait: 'Your codes appear here from {time} on check-in day, once these are done:', acc_auth: 'All set. Your codes appear here from {time}.',
   acc_end: 'Access has ended for this stay.', why: { arrival: 'Arrival details + house rules', payment: 'Payment confirmed by host' }, acc_keep: 'Keep these private. Do not forward screenshots.',
-  vq_title: 'Visitor QR for the guardhouse', vq_wait: 'Your host will upload the management Visitor QR for your plate before arrival.', vq_show: 'Show this QR at the guardhouse.',
+  vq_title: 'Overnight Visitor Parking Form', vq_wait: 'Your host will add the approved parking form for your car here before arrival (also sent on WhatsApp).', vq_show: 'Show this form to the guard the first time you drive in. Keep it on your dashboard if the guard asks.', vq_open: 'Open full form',
 });
 Object.assign(TX.ms, {
   bank: 'Bank', holder: 'Nama akaun', acct: 'Nombor akaun', copy: 'Salin', copied: 'Disalin', qr_alt: 'QR DuitNow host anda',
@@ -93,7 +93,7 @@ Object.assign(TX.ms, {
   docs_flow: '🧾 Invois: sejak tempahan · 💳 Resit: selepas host sahkan bayaran · 💸 Resit refund + penyata deposit: selepas refund dihantar',
   acc_title: 'Kod akses anda', acc_wait: 'Kod anda dipaparkan di sini mulai {time} pada hari check-in, selepas perkara ini selesai:', acc_auth: 'Semua sudah sedia. Kod anda dipaparkan di sini mulai {time}.',
   acc_end: 'Akses untuk penginapan ini telah tamat.', why: { arrival: 'Butiran ketibaan + peraturan rumah', payment: 'Bayaran disahkan host' }, acc_keep: 'Rahsiakan kod ini. Jangan kongsi tangkapan skrin.',
-  vq_title: 'Visitor QR untuk pondok pengawal', vq_wait: 'Host akan muat naik Visitor QR pengurusan untuk plat anda sebelum ketibaan.', vq_show: 'Tunjukkan QR ini di pondok pengawal.',
+  vq_title: 'Borang Parking Pelawat Overnight', vq_wait: 'Host akan letak borang parking yang diluluskan untuk kereta anda di sini sebelum ketibaan (juga dihantar melalui WhatsApp).', vq_show: 'Tunjuk borang ini kepada guard kali pertama anda masuk. Letak di dashboard kereta jika guard minta.', vq_open: 'Buka borang penuh',
 });
 Object.assign(TX.en, {
   na_refund_details: ['Where should we send your refund?', 'Add your bank account or your own DuitNow QR.', 'Add refund details'],
@@ -666,7 +666,7 @@ function accessHtml() {
 function visitorHtml() {
   const t = T(), v = V.visitor_qr;
   if (!v) return '';
-  return v.available ? `<div class="card stack"><h3>${esc(t.vq_title)}</h3><img class="payqr" data-api-src="${gurl('file/visitor-qr')}" alt="${esc(t.vq_title)}" width="260" height="260"><p class="small muted">${esc(t.vq_show)}</p></div>`
+  return v.available ? `<div class="card stack"><h3>${esc(t.vq_title)}</h3>${v.pdf ? '' : `<img class="vform" data-api-src="${gurl('file/visitor-qr')}" alt="${esc(t.vq_title)}" width="600" height="848">`}<p class="small muted">${esc(t.vq_show)}</p><a class="btn btn-line btn-block" href="#" data-api-href="${gurl('file/visitor-qr')}" target="_blank" rel="noopener">${esc(t.vq_open)}</a></div>`
     : `<div class="note info small"><b>${esc(t.vq_title)}:</b> ${esc(t.vq_wait)}</div>`;
 }
 // Emoji for each guide / facility item, from its title first, then its icon name.

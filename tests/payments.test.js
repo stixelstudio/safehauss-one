@@ -245,10 +245,10 @@ test('A02 Kajang visitor QR: real upload, own booking only, car only, never for 
   const t = tok(b.share.link);
   await call('POST', `/api/g/${t}/arrival`, { transport: 'car', vehicles: [{ plate: 'WXY 1234', model: 'Myvi', colour: 'White', driver: 'Demo' }], eta: '16:00', agree_rules: true });
   let g = await call('GET', '/api/g/' + t);
-  assert.deepEqual(g.json.visitor_qr, { available: false });
+  assert.deepEqual(g.json.visitor_qr, { available: false, pdf: false });
   assert.equal((await host('POST', `/api/host/bookings/${b.id}/visitor-qr`, { file: up(png(77), 'vqr.png') })).status, 200);
   g = await call('GET', '/api/g/' + t);
-  assert.deepEqual(g.json.visitor_qr, { available: true });
+  assert.deepEqual(g.json.visitor_qr, { available: true, pdf: false });
   assert.equal((await call('GET', `/api/g/${t}/file/visitor-qr`)).status, 200);
   assert.equal((await call('GET', `/api/g/${tok(o.share.link)}/file/visitor-qr`)).status, 404);
   const kk = await book({ unit_id: 'kk-room2' });
