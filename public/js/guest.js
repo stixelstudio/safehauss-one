@@ -11,6 +11,13 @@ const open = new Set();
 
 const TX = {
   en: { welcome: 'Welcome', checkin: 'Check-in', checkout: 'Check-out', guests: 'Guests', from: 'from', by: 'by', nights: 'nights', night: 'night',
+    td_count: '{n} of {m} done', td_st_done: 'done', td_st_todo: 'to do', td_st_wait: 'waiting for host', td_st_lock: 'not open yet',
+    td_arrival: 'Arrival details', td_arrival_s: 'How you are coming, time and car', td_rules: 'Agree to the house rules', td_rules_s: 'Tick the box in arrival details',
+    td_pay: 'Pay {rm}', td_pay_s: 'DuitNow QR or bank transfer, then upload the receipt', td_pay_wait: 'Receipt received — your host is checking it', td_paid: 'Payment complete',
+    td_form: 'Overnight parking form', td_form_wait: 'Your host adds it here before you arrive', td_form_ok: 'Ready — show it to the guard',
+    td_access: 'Door PIN & Wi-Fi', td_access_ok: 'Ready in the check-in guide', td_access_s: 'Opens once the steps above are done', td_opens: 'Opens {time}',
+    td_checkin: 'Check in', td_checkin_s: 'Follow the step-by-step guide', td_out: 'Self checkout', td_out_by: 'By {time}',
+    td_dest: 'Refund account details', td_dest_s: 'Tell us where to send your deposit', td_refund: 'Deposit refund', td_refund_wait: 'Your host is inspecting and will transfer it', td_refund_ok: 'Deposit refunded',
     stg_nav: 'Your stay, step by step', stg_before: 'Before', stg_arrive: 'Arrival', stg_stay: 'Stay', stg_out: 'Checkout', stg_of: 'Stage {n} of 4', stg_next: 'Next',
     stg_before_h: 'Before you arrive', stg_before_p: 'Your booking, arrival details, payment and house rules.', stg_arrive_h: 'Arrival day', stg_arrive_p: 'Find the place, park, and check in step by step.', stg_stay_h: 'During your stay', stg_stay_p: 'Wi-Fi, how to use things in the home, and photos.', stg_out_h: 'Checkout', stg_out_p: 'Check out step by step and get your deposit back.',
     bar_nav: 'Quick menu', bar_home: 'Home', bar_in: 'Check-in', bar_guide: 'Guide', bar_help: 'Help',
@@ -42,6 +49,13 @@ const TX = {
     facnote: 'Facilities follow building-management rules.', help: 'Questions, early check-in, late checkout, extra parking or an issue in the home? Message your host.',
     wa: 'WhatsApp host', notfound: 'This link is not active', notfoundP: 'Please message your host on WhatsApp for your personal link.', lang: 'Language', allphotos: 'All' },
   ms: { welcome: 'Selamat datang', checkin: 'Daftar masuk', checkout: 'Daftar keluar', guests: 'Tetamu', from: 'dari', by: 'sebelum', nights: 'malam', night: 'malam',
+    td_count: '{n} daripada {m} siap', td_st_done: 'siap', td_st_todo: 'perlu buat', td_st_wait: 'menunggu host', td_st_lock: 'belum dibuka',
+    td_arrival: 'Butiran ketibaan', td_arrival_s: 'Cara datang, masa dan kereta', td_rules: 'Setuju peraturan rumah', td_rules_s: 'Tick kotak dalam butiran ketibaan',
+    td_pay: 'Bayar {rm}', td_pay_s: 'DuitNow QR atau transfer bank, kemudian upload resit', td_pay_wait: 'Resit diterima — host sedang semak', td_paid: 'Bayaran selesai',
+    td_form: 'Borang parking overnight', td_form_wait: 'Host akan letak di sini sebelum anda tiba', td_form_ok: 'Sedia — tunjuk kepada guard',
+    td_access: 'PIN pintu & Wi-Fi', td_access_ok: 'Sedia dalam panduan check-in', td_access_s: 'Dibuka selepas langkah di atas selesai', td_opens: 'Dibuka {time}',
+    td_checkin: 'Check-in', td_checkin_s: 'Ikut panduan langkah demi langkah', td_out: 'Self checkout', td_out_by: 'Sebelum {time}',
+    td_dest: 'Butiran akaun refund', td_dest_s: 'Beritahu ke mana deposit dihantar', td_refund: 'Refund deposit', td_refund_wait: 'Host sedang periksa dan akan transfer', td_refund_ok: 'Deposit sudah direfund',
     stg_nav: 'Penginapan anda, langkah demi langkah', stg_before: 'Sebelum', stg_arrive: 'Tiba', stg_stay: 'Menginap', stg_out: 'Checkout', stg_of: 'Peringkat {n} daripada 4', stg_next: 'Seterusnya',
     stg_before_h: 'Sebelum tiba', stg_before_p: 'Tempahan, butiran ketibaan, bayaran dan peraturan rumah.', stg_arrive_h: 'Hari tiba', stg_arrive_p: 'Cari lokasi, parking, dan check-in langkah demi langkah.', stg_stay_h: 'Semasa menginap', stg_stay_p: 'Wi-Fi, cara guna barang di rumah, dan gambar.', stg_out_h: 'Checkout', stg_out_p: 'Checkout langkah demi langkah dan dapatkan deposit semula.',
     bar_nav: 'Menu pantas', bar_home: 'Utama', bar_in: 'Check-in', bar_guide: 'Panduan', bar_help: 'Bantuan',
@@ -230,7 +244,8 @@ function stagesHtml(pages) {
   const t = T(), cur = stage, ci = STAGES.indexOf(cur);
   const bar = `<nav class="stg" aria-label="${esc(t.stg_nav)}"><div class="stg-line"><i data-w="${ci}"></i></div><div class="stg-tabs" role="tablist">${STAGES.map((k, i) => {
     const done = stageDone(k), on = k === cur;
-    return `<button type="button" role="tab" class="stg-t ${on ? 'on' : ''} ${done ? 'done' : ''}" id="tab-${k}" aria-selected="${on}" aria-controls="st-${k}" data-stg="${k}"><span class="stg-dot">${done ? '✓' : i + 1}</span><span class="stg-l">${esc(t['stg_' + k])}</span></button>`;
+    const need = !done && k === autoStage() && todoItems(k).some(x => x.st === 'todo');
+    return `<button type="button" role="tab" class="stg-t ${on ? 'on' : ''} ${done ? 'done' : ''} ${need ? 'need' : ''}" id="tab-${k}" aria-selected="${on}" aria-controls="st-${k}" data-stg="${k}"><span class="stg-dot">${done ? '✓' : i + 1}${need ? `<i class="stg-need" aria-label="${esc(t.td_st_todo)}"></i>` : ''}</span><span class="stg-l">${esc(t['stg_' + k])}</span></button>`;
   }).join('')}</div></nav>`;
   const body = STAGES.map((k, i) => `<div class="stg-p" role="tabpanel" id="st-${k}" aria-labelledby="tab-${k}" ${k === cur ? '' : 'hidden'}>
     <div class="stg-head"><small>${esc(t.stg_of.replace('{n}', i + 1))}</small><h2>${esc(t['stg_' + k + '_h'])}</h2><p class="muted">${esc(t['stg_' + k + '_p'])}</p></div>
@@ -254,6 +269,43 @@ function showSec(id) {
   return el;
 }
 window.SHG = { show: showSec, stage: (k) => setStage(k) };
+
+// ---------- "what to do now": a short checklist for the guest's current stage ----------
+function todoItems(k) {
+  const b = V.booking, t = T(), p = V.payment, g = b.status.guest, a = V.access || {}, today = SH.todayMyt();
+  const kj = b.property_id === 'kajang2', items = [];
+  const it = (key, st, label, sub, go) => items.push({ key, st, label, sub, go });
+  if (k === 'before') {
+    if (b.status.booking === 'confirmed') it('arrival', V.arrival ? 'done' : 'todo', t.td_arrival, V.arrival ? '' : t.td_arrival_s, 'arrival');
+    it('rules', b.rules_agreed ? 'done' : 'todo', t.td_rules, b.rules_agreed ? '' : t.td_rules_s, 'arrival');
+    if (p.total_sen > 0) it('pay', !p.due_sen ? 'done' : p.under_review ? 'wait' : 'todo', !p.due_sen ? t.td_paid : t.td_pay.replace('{rm}', rm(p.due_sen)), p.due_sen ? (p.under_review ? t.td_pay_wait : t.td_pay_s) : '', 'pay');
+    if (V.visitor_qr) it('form', V.visitor_qr.available ? 'done' : 'wait', t.td_form, V.visitor_qr.available ? t.td_form_ok : t.td_form_wait, 'in');
+  } else if (k === 'arrive' || k === 'stay') {
+    if (V.visitor_qr) it('form', V.visitor_qr.available ? 'done' : 'wait', t.td_form, V.visitor_qr.available ? t.td_form_ok : t.td_form_wait, 'in');
+    it('access', a.status === 'released' ? 'done' : ['expired', 'revoked'].includes(a.status) ? 'done' : 'lock', t.td_access, a.status === 'released' ? t.td_access_ok : a.release_at ? t.td_opens.replace('{time}', relTime(a.release_at)) : t.td_access_s, 'in');
+    const inDone = g === 'checked_in' || g === 'checked_out', inOpen = a.status === 'released' && today >= b.checkin_date;
+    it('checkin', inDone ? 'done' : inOpen ? 'todo' : 'lock', t.td_checkin, inDone ? '' : inOpen ? t.td_checkin_s : today < b.checkin_date ? t.td_opens.replace('{time}', `${dfmt(b.checkin_date)}, ${SH.t(b.checkin_time)}`) : t.td_access_s, 'in');
+    if (k === 'stay') it('out', 'lock', t.td_out, t.td_out_by.replace('{time}', `${dfmt(b.checkout_date)}, ${SH.t(b.checkout_time)}`), 'out');
+  } else {
+    const r = b.status.refund;
+    it('out', g === 'checked_out' ? 'done' : g === 'checked_in' ? 'todo' : 'lock', t.td_out, g === 'checked_out' ? '' : t.td_out_by.replace('{time}', `${dfmt(b.checkout_date)}, ${SH.t(b.checkout_time)}`), 'out');
+    if (r) {
+      if (r !== 'zero') it('dest', r === 'awaiting_details' ? 'todo' : 'done', t.td_dest, r === 'awaiting_details' ? t.td_dest_s : '', 'out');
+      it('refund', ['transferred', 'zero'].includes(r) ? 'done' : 'wait', ['transferred', 'zero'].includes(r) ? t.td_refund_ok : t.td_refund, ['transferred', 'zero'].includes(r) ? '' : t.td_refund_wait, 'out');
+    }
+  }
+  return items;
+}
+function todoHtml() {
+  if (['cancelled', 'closed'].includes(V.next_action)) return '';
+  const t = T(), k = autoStage(), items = todoItems(k);
+  if (!items.length) return '';
+  const done = items.filter(i => i.st === 'done').length;
+  const mark = { done: '✓', todo: '', wait: '⏳', lock: '🔒' };
+  return `<div class="todo"><div class="todo-h"><b>${esc(t['stg_' + k + '_h'])}</b><span>${esc(t.td_count.replace('{n}', done).replace('{m}', items.length))}</span></div>
+    <div class="todo-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${done}" aria-label="${esc(t.td_count.replace('{n}', done).replace('{m}', items.length))}"><i data-p="${Math.round(done / items.length * 4)}"></i></div>
+    <ul class="todo-l">${items.map(i => `<li class="td-${i.st}"><button type="button" data-go="${i.go}"><span class="td-m" aria-hidden="true">${mark[i.st]}</span><span class="td-t"><b>${esc(i.label)}</b>${i.sub ? `<small>${esc(i.sub)}</small>` : ''}</span><span class="sr-only">${esc(t['td_st_' + i.st])}</span>${i.st === 'todo' ? icon('right') : ''}</button></li>`).join('')}</ul></div>`;
+}
 
 function render() {
   const b = V.booking, t = T(), c = V.content;
@@ -285,7 +337,7 @@ function render() {
       <div class="st-pax"><small><span aria-hidden="true">👥</span> ${esc(t.guests)}</small><b>${b.pax}</b><div class="st-t">🌙 ${n} ${esc(n > 1 ? t.nights : t.night)}</div></div></div>
     ${cdHtml() ? `<div class="hero-cd">${cdHtml()}</div>` : ''}
     <section class="next ${okNa ? 'ok' : ''}" aria-live="polite"><h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>
-      ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}</section>
+      ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}${todoHtml()}</section>
     ${after && b.status.guest === 'checked_out' ? `<div class="secs"><div class="note info small">${esc(t.after_note)}</div></div>` : ''}
     ${stagesHtml(pages)}
     <section class="sec help-card" id="s-help" aria-labelledby="h-help"><div class="sec-h"><span class="ic">${icon('help')}</span><h3 class="grow" id="h-help">${esc(t.sec_help)}</h3></div><div class="body"><p>${esc(t.help)}</p>${wa ? `<a class="btn btn-wa btn-block" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${icon('wa')} ${esc(t.wa)}</a><p class="small muted">${esc(t.wa_note)}</p>` : ''}</div></section>

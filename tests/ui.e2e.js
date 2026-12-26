@@ -137,6 +137,9 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
         check('G-stg', tabs.join() === 'before,arrive,stay,out' && vis.join() === 'st-before' && vis2.join() === 'st-stay' && vis3.join() === 'st-arrive' && await g.isVisible('.gbar'),
           'stay shown as 4 stages left → right (one page at a time), bottom bar jumps to check-in');
         await g.click('.stg-t[data-stg=before]'); }
+      { const td = await g.$$eval('.todo-l li', e => e.map(x => x.className)), cnt = await g.textContent('.todo-h span');
+        check('G-todo', td.length >= 3 && td.every(c => c === 'td-todo') && /0 of/.test(cnt) && (await g.$$('.stg-t.need[data-stg=before]')).length === 1,
+          `what-to-do-now checklist: ${td.length} items to do (${cnt}), Before stage flagged`); }
       const raw = await g.evaluate(() => document.body.innerText);
       check('B02-page', !raw.includes('600.00') || raw.includes('RM600.00'), 'direct guest sees accommodation (direct is allowed)');
       // arrival (KK: no car questions)
