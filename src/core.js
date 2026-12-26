@@ -20,7 +20,7 @@ function loadConfig(over = {}) {
     staging: env.STAGING !== '0',               // documents labelled STAGING unless explicitly production
     secureCookies: (env.PUBLIC_BASE_URL || '').startsWith('https://'),
     sessionHours: Number(env.SESSION_HOURS || 87600), // ~10 years: host stays signed in until Log out or a code change (owner decision)
-    hostWhatsApp: env.HOST_WHATSAPP || '',
+    hostWhatsApp: env.HOST_WHATSAPP || '60177699017', // SafeHauss business WhatsApp (guests' help button)
     filingDir: env.FILING_DIR || path.join(ROOT, 'data', 'filing'),   // private staging filing folder (not Google Drive)
     legalEntity: env.LEGAL_ENTITY || '',
     driveBridgeUrl: env.DRIVE_BRIDGE_URL || '',                        // Apps Script web app URL (integrations/drive-bridge)

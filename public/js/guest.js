@@ -11,6 +11,7 @@ const open = new Set();
 
 const TX = {
   en: { welcome: 'Welcome', checkin: 'Check-in', checkout: 'Check-out', guests: 'Guests', from: 'from', by: 'by', nights: 'nights', night: 'night',
+    hint_booking: 'Dates, guests & booking code', hint_arrival: 'Tell us when you arrive', hint_time: 'Early check-in or late checkout', hint_pay: 'Deposit, receipts & invoices', hint_loc: 'Map, directions & where to park', hint_in: 'Step-by-step guide & door access', hint_rules: 'Do’s & don’ts, charges', hint_gallery: 'Photos of every space', hint_home: 'Wi-Fi, aircond, kitchen & how-tos', hint_out: 'Checkout steps & deposit refund', hint_help: 'WhatsApp your host', secs_tip: 'Tap a card to open it. Follow them in order, 1 → last.', lb_swipe: 'Swipe ← → for the next photo', wa_note: 'Opens WhatsApp with your name and booking code ready — just press send.', wa_fab: 'Help',
     sec_booking: 'My booking', sec_arrival: 'Arrival details', sec_pay: 'Payment & documents', sec_loc: 'Location & parking', sec_in: 'Self check-in',
     sec_rules: 'House rules', sec_gallery: 'Gallery — explore your stay', sec_home: 'House guide & facilities', sec_out: 'Self checkout & refund', sec_help: 'Help & requests',
     na_arrival: ['Confirm your arrival', 'Two quick questions so your host can get everything ready.', 'Fill in arrival details'],
@@ -38,6 +39,7 @@ const TX = {
     facnote: 'Facilities follow building-management rules.', help: 'Questions, early check-in, late checkout, extra parking or an issue in the home? Message your host.',
     wa: 'WhatsApp host', notfound: 'This link is not active', notfoundP: 'Please message your host on WhatsApp for your personal link.', lang: 'Language', allphotos: 'All' },
   ms: { welcome: 'Selamat datang', checkin: 'Daftar masuk', checkout: 'Daftar keluar', guests: 'Tetamu', from: 'dari', by: 'sebelum', nights: 'malam', night: 'malam',
+    hint_booking: 'Tarikh, tetamu & kod tempahan', hint_arrival: 'Beritahu bila anda tiba', hint_time: 'Check-in awal atau checkout lewat', hint_pay: 'Deposit, resit & invois', hint_loc: 'Peta, arah & tempat parking', hint_in: 'Panduan langkah demi langkah & akses pintu', hint_rules: 'Apa boleh & tak boleh, caj', hint_gallery: 'Gambar setiap ruang', hint_home: 'Wi-Fi, aircond, dapur & cara guna', hint_out: 'Langkah checkout & refund deposit', hint_help: 'WhatsApp host anda', secs_tip: 'Tekan kad untuk buka. Ikut turutan nombor, 1 → akhir.', lb_swipe: 'Leret ← → untuk gambar seterusnya', wa_note: 'WhatsApp akan terbuka dengan nama dan kod tempahan anda — tekan hantar sahaja.', wa_fab: 'Bantuan',
     sec_booking: 'Tempahan saya', sec_arrival: 'Butiran ketibaan', sec_pay: 'Bayaran & dokumen', sec_loc: 'Lokasi & parking', sec_in: 'Self check-in',
     sec_rules: 'Peraturan rumah', sec_gallery: 'Galeri — terokai penginapan', sec_home: 'Panduan rumah & kemudahan', sec_out: 'Self checkout & refund', sec_help: 'Bantuan & permintaan',
     na_arrival: ['Sahkan ketibaan anda', 'Dua soalan ringkas supaya host boleh sediakan semuanya.', 'Isi butiran ketibaan'],
@@ -195,11 +197,15 @@ async function load() {
   }
 }
 
+let secN = 0; // running card number, reset on every render
 function sec(id, ic, title, body, extra = '') {
-  return `<details class="sec" id="s-${id}" ${open.has(id) ? 'open' : ''}><summary><span class="ic">${icon(ic)}</span><span class="grow">${esc(title)}</span>${extra}<span class="chev">${icon('chev')}</span></summary><div class="body">${body}</div></details>`;
+  const t = T(), hint = t['hint_' + id] || '';
+  return `<details class="sec" id="s-${id}" ${open.has(id) ? 'open' : ''}><summary><span class="ic">${icon(ic)}<i class="sec-n">${++secN}</i></span>
+    <span class="grow sec-t"><span>${esc(title)}</span>${hint ? `<small>${esc(hint)}</small>` : ''}</span>${extra}<span class="chev" aria-hidden="true">${icon('chev')}</span></summary><div class="body">${body}</div></details>`;
 }
 
 function render() {
+  secN = 0;
   const b = V.booking, t = T(), c = V.content;
   const n = SH.nights(b.checkin_date, b.checkout_date);
   const na = t['na_' + V.next_action] || t.na_wait;
@@ -220,6 +226,7 @@ function render() {
       ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}</section>
     ${after && b.status.guest === 'checked_out' ? `<div class="secs"><div class="note info small">${esc(t.after_note)}</div></div>` : ''}
     <div class="secs">
+      <p class="secs-tip small">👇 ${esc(t.secs_tip)}</p>
       ${sec('booking', 'home', t.sec_booking, bookingHtml())}
       ${b.status.booking === 'confirmed' ? sec('arrival', 'car', t.sec_arrival, arrivalHtml(), V.arrival ? '<span class="pill ok">✓</span>' : '<span class="pill warn">!</span>') : ''}
       ${V.times && V.times.open && !after ? sec('time', 'clock', t.sec_time, timesHtml(), timesPill()) : ''}
@@ -230,10 +237,10 @@ function render() {
       ${sec('gallery', 'photo', t.sec_gallery, galleryHtml())}
       ${sec('home', 'info', t.sec_home, homeHtml())}`}
       ${sec('out', 'out', t.sec_out, outHtml())}
-      ${sec('help', 'help', t.sec_help, `<p>${esc(t.help)}</p>${wa ? `<a class="btn btn-wa btn-block" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${icon('wa')} ${esc(t.wa)}</a>` : ''}`)}
+      ${sec('help', 'help', t.sec_help, `<p>${esc(t.help)}</p>${wa ? `<a class="btn btn-wa btn-block" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${icon('wa')} ${esc(t.wa)}</a><p class="small muted">${esc(t.wa_note)}</p>` : ''}`)}
     </div>
     <footer class="g-foot">SafeHauss · ${esc(b.ref)}<br>Please keep this link private.</footer>
-    ${wa ? `<a class="btn btn-wa g-wa" href="${esc(wa)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(t.wa)}">${icon('wa')}</a>` : ''}
+    ${wa ? `<a class="btn btn-wa g-wa" href="${esc(wa)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(t.wa_fab)} · ${esc(t.wa)}">${icon('wa')}<span>${esc(t.wa_fab)}</span></a>` : ''}
   </div>`;
   wire(); tick();
 }
@@ -503,6 +510,7 @@ function wireWiz(root) {
       if (w.getBoundingClientRect().top < 60) window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     };
     nx.onclick = () => go(1); pv.onclick = () => go(-1);
+    w._goto = (j) => { const i = WZ[key] || 0; if (j === i && !WZD[key]) return; WZD[key] = false; WZ[key] = j; draw(j > i ? 1 : -1); };
     let sx = null, sy = 0;
     const track = w.querySelector('.wiz-track');
     track.addEventListener('touchstart', (e) => { if (e.target.closest('.strip')) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
@@ -552,13 +560,40 @@ function videoSheet(id, title) {
   bg.querySelector('.x').onclick = close; bg.addEventListener('click', e => { if (e.target === bg) close(); });
   document.addEventListener('keydown', key); document.body.appendChild(bg); bg.querySelector('.x').focus();
 }
-function zoom(src, cap) {
-  const lb = document.createElement('div'); lb.className = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', cap);
-  lb.innerHTML = `<div class="lb-top"><span class="grow small"></span><button class="x" aria-label="${esc(T().close)}">×</button></div><div class="lb-stage"><img alt="${esc(cap)}" src="${esc(src)}"></div><div class="lb-cap">${esc(cap)}</div>`;
-  const close = () => { lb.remove(); document.removeEventListener('keydown', key); };
-  const key = (e) => { if (e.key === 'Escape') close(); };
-  lb.querySelector('.x').onclick = close; lb.querySelector('.lb-stage').onclick = (e) => { if (e.target.tagName !== 'IMG') close(); };
-  document.addEventListener('keydown', key); document.body.appendChild(lb); lb.querySelector('.x').focus();
+// Full-screen photo viewer. Opens on the tapped photo; swipe or ‹ › to the next one in the same group.
+// In a step-by-step guide the group is every photo of every step, so the guest can walk the whole route full screen;
+// closing it leaves the guide on the step of the last photo seen.
+function zoomFrom(btn) {
+  const t = T(), wiz = btn.closest('[data-wiz]');
+  const root = wiz || btn.closest('.care-pics, .strip, .how, .gs-list, details.sec') || btn.parentElement;
+  const els = [...root.querySelectorAll('[data-zoom]')];
+  const items = els.map(el => { const li = el.closest('.gstep'); return { src: el.dataset.zoom, cap: el.dataset.cap || '', step: li ? Number(li.dataset.i) : null, title: li ? (li.querySelector('h3') || {}).textContent || '' : '' }; });
+  let i = Math.max(0, els.indexOf(btn));
+  const lb = document.createElement('div'); lb.className = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', items[i].cap || t.close);
+  const multi = items.length > 1;
+  lb.innerHTML = `<div class="lb-top"><span class="grow small lb-n" id="lbn"></span><button class="x" aria-label="${esc(t.close)}">×</button></div>
+    <div class="lb-stage"><img id="lbi" alt="">${multi ? `<button class="lb-nav lb-prev" aria-label="${esc(t.prev)}">‹</button><button class="lb-nav lb-next" aria-label="${esc(t.next)}">›</button>` : ''}</div>
+    <div class="lb-cap"><b id="lbs" class="lb-step"></b><span id="lbc"></span>${multi ? `<span class="lb-hint">${esc(t.lb_swipe)}</span>` : ''}</div>`;
+  const img = lb.querySelector('#lbi');
+  const show = (k) => {
+    i = (k + items.length) % items.length; const p = items[i];
+    img.src = p.src; img.alt = p.cap;
+    lb.querySelector('#lbc').textContent = p.cap;
+    lb.querySelector('#lbs').textContent = p.step != null ? `${t.step_n} ${p.step + 1} · ${p.title}` : '';
+    lb.querySelector('#lbn').textContent = multi ? `${i + 1} / ${items.length}` : '';
+    [i - 1, i + 1].forEach(n => { const q = items[(n + items.length) % items.length]; if (q) { const pre = new Image(); pre.src = q.src; } });
+  };
+  const close = () => { lb.remove(); document.removeEventListener('keydown', key); if (wiz && wiz._goto && items[i].step != null) wiz._goto(items[i].step); btn.focus && btn.focus({ preventScroll: true }); };
+  const key = (e) => { if (e.key === 'Escape') close(); else if (multi && e.key === 'ArrowLeft') show(i - 1); else if (multi && e.key === 'ArrowRight') show(i + 1); };
+  lb.querySelector('.x').onclick = close;
+  if (multi) { lb.querySelector('.lb-prev').onclick = () => show(i - 1); lb.querySelector('.lb-next').onclick = () => show(i + 1); }
+  const stage = lb.querySelector('.lb-stage');
+  let x0 = null, y0 = null;
+  stage.addEventListener('pointerdown', e => { if (e.isPrimary) { x0 = e.clientX; y0 = e.clientY; } });
+  stage.addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+    if (multi && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) show(i + (dx < 0 ? 1 : -1));
+    else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && e.target === stage) close(); });
+  document.addEventListener('keydown', key); document.body.appendChild(lb); show(i); lb.querySelector('.x').focus();
 }
 
 let ciMode = null;
@@ -797,7 +832,7 @@ function wire() {
   app.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { ciMode = b.dataset.ci; rerender('in'); });
   wireWiz(app);
   app.querySelectorAll('[data-vid]').forEach(b => b.onclick = () => videoSheet(b.dataset.vid, b.dataset.vt || ''));
-  app.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => zoom(b.dataset.zoom, b.dataset.cap || ''));
+  app.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => zoomFrom(b));
   app.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => lightbox(Number(b.dataset.ph)));
   app.querySelectorAll('[data-gal]').forEach(b => b.onclick = () => gallerySheet());
   wireVideos(app);
