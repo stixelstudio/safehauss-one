@@ -777,3 +777,9 @@ details.st-more .row { flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }
 .sdl { margin: 0; padding-left: 1.1rem; display: grid; gap: .45rem; line-height: 1.45; }
 .sdl li::marker { color: var(--mocha-700, #8a6f5e); }
 .cowiz .wiz-nav .btn { white-space: nowrap; }
+/* step-number row: jump straight to any step of a long guide */
+.wiz-jump { display: flex; gap: .35rem; overflow-x: auto; scrollbar-width: none; padding: .15rem 0 .1rem; scroll-behavior: smooth; }
+.wiz-jump::-webkit-scrollbar { display: none; }
+.wiz-jump button { flex: none; min-width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--mocha-800); font: inherit; font-size: .85rem; font-weight: 750; cursor: pointer; }
+.wiz-jump button.past { background: var(--sand-100); color: var(--mocha-700, #8a6f5e); }
+.wiz-jump button.on { background: var(--mocha-900); border-color: var(--mocha-900); color: var(--paper); }

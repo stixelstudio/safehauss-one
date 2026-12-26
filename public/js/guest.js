@@ -172,7 +172,7 @@ Object.assign(TX.en, {
   tm_via_platform: 'Any late fee is paid through your booking platform; your host sends the request there.',
   tm_wa: 'Also tell your host on WhatsApp', tm_sent: 'Request sent to your host', tm_std_saved: 'Back to the standard time', tm_closed: 'Times can no longer be changed for this stay.',
   code_lock: 'Your PIN appears right here from {time}, once your stay is ready.', after_note: 'Your stay has ended, so the check-in guide and access codes are closed. Your deposit refund and receipts stay here.',
-  wz_back: 'Back', wz_next: 'Next step', wz_finish: 'Done', wz_again: 'Start again', wz_complete: 'All steps done', wz_done: 'All steps done — you are ready. Tap any step again with Back if you need it.',
+  wz_back: 'Back', wz_jump: 'Jump to a step', wz_next: 'Next step', wz_finish: 'Done', wz_again: 'Start again', wz_complete: 'All steps done', wz_done: 'All steps done — you are ready. Tap any step again with Back if you need it.',
   qr_none: 'DuitNow QR is not available yet for this booking.', qr_none_bank: 'Please use Bank transfer for now — tap it above.', qr_none_wa: 'Please WhatsApp your host for payment details.',
   pm_choose: 'Choose how to pay', pm_qr: 'DuitNow QR', pm_bank: 'Bank transfer', qr_scan: 'Scan with your banking app and pay', qr_tip: 'Tip: screenshot this QR, then open it from your banking app’s “Scan QR” gallery.',
   amount_now: 'Amount to pay', upload: 'Upload your receipt', file_tip: 'Tap to choose a screenshot or PDF', file_need: 'Please choose your receipt file first.',
@@ -210,7 +210,7 @@ Object.assign(TX.ms, {
   tm_via_platform: 'Caj lewat dibayar melalui platform tempahan anda; host akan hantar permintaan di sana.',
   tm_wa: 'Beritahu host di WhatsApp juga', tm_sent: 'Permohonan dihantar kepada host', tm_std_saved: 'Kembali ke masa biasa', tm_closed: 'Masa tidak boleh diubah lagi untuk penginapan ini.',
   code_lock: 'PIN anda dipaparkan di sini mulai {time}, apabila penginapan sudah sedia.', after_note: 'Penginapan anda sudah tamat, jadi panduan check-in dan kod akses telah ditutup. Refund deposit dan resit anda kekal di sini.',
-  wz_back: 'Kembali', wz_next: 'Langkah seterusnya', wz_finish: 'Selesai', wz_again: 'Mula semula', wz_complete: 'Semua langkah selesai', wz_done: 'Semua langkah selesai — anda sudah sedia. Tekan Kembali jika perlu lihat semula.',
+  wz_back: 'Kembali', wz_jump: 'Lompat ke langkah', wz_next: 'Langkah seterusnya', wz_finish: 'Selesai', wz_again: 'Mula semula', wz_complete: 'Semua langkah selesai', wz_done: 'Semua langkah selesai — anda sudah sedia. Tekan Kembali jika perlu lihat semula.',
   qr_none: 'QR DuitNow belum tersedia untuk tempahan ini.', qr_none_bank: 'Sila guna Pindahan bank buat masa ini — tekan di atas.', qr_none_wa: 'Sila WhatsApp host untuk butiran bayaran.',
   pm_choose: 'Pilih cara bayaran', pm_qr: 'QR DuitNow', pm_bank: 'Pindahan bank', qr_scan: 'Imbas dengan aplikasi bank dan bayar', qr_tip: 'Tip: ambil tangkapan skrin QR ini, kemudian buka dari galeri “Scan QR” dalam aplikasi bank.',
   amount_now: 'Jumlah perlu dibayar', upload: 'Muat naik resit anda', file_tip: 'Tekan untuk pilih tangkapan skrin atau PDF', file_need: 'Sila pilih fail resit dahulu.',
@@ -580,7 +580,8 @@ function stepCards(steps, fullVid, key = 'g') {
   const cur = Math.min(WZ[key] || 0, m - 1), done = !!WZD[key];
   return `<div class="wiz ${done ? 'done' : ''}" data-wiz="${esc(key)}" data-n="${m}">
     <div class="wiz-top"><div class="wiz-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${m}" aria-valuenow="${cur + 1}"><i></i></div>
-      <span class="wiz-c small"></span></div>
+      <span class="wiz-c small"></span>
+      ${m >= 5 ? `<div class="wiz-jump" role="group" aria-label="${esc(t.wz_jump)}">${steps.map((s, i) => `<button type="button" data-wj="${i}" class="${i === cur ? 'on' : ''}" aria-label="${esc(t.step_n)} ${i + 1}: ${esc(L(s.t) || '')}" ${i === cur ? 'aria-current="step"' : ''}>${i + 1}</button>`).join('')}</div>` : ''}</div>
     <ol class="gsteps wiz-track">${steps.map((s, i) => {
     const title = L(s.t) || `${t.step_n} ${i + 1}`, main = s.img || s.ig, vid = s.video || fullVid;
     return `<li class="gstep ${i === cur ? 'on' : ''}" data-i="${i}" aria-hidden="${i !== cur}"><div class="gs-h"><span class="num">${i + 1}</span><div><small>${esc(t.stepof.replace('{n}', i + 1).replace('{m}', m))}</small><h3>${esc(title)}</h3></div></div>
@@ -622,6 +623,8 @@ function wireWiz(root) {
       bar.querySelector('i').style.width = (done ? 100 : ((i + 1) / n) * 100) + '%';
       bar.setAttribute('aria-valuenow', String(i + 1));
       w.querySelector('.wiz-c').textContent = done ? t.wz_complete : t.stepof.replace('{n}', i + 1).replace('{m}', n);
+      w.querySelectorAll('[data-wj]').forEach(b => { const k = Number(b.dataset.wj); b.classList.toggle('on', k === i && !done); b.classList.toggle('past', k < i || done);
+        if (k === i) { b.setAttribute('aria-current', 'step'); const row = b.parentElement; row.scrollLeft = b.offsetLeft - row.clientWidth / 2 + b.clientWidth / 2; } else b.removeAttribute('aria-current'); });
       w.classList.toggle('done', done);
       pv.disabled = i === 0;
       nx.textContent = i === n - 1 ? (done ? t.wz_again : t.wz_finish + ' ✓') : t.wz_next + ' ›';
@@ -634,6 +637,7 @@ function wireWiz(root) {
       if (w.getBoundingClientRect().top < 60) window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     };
     nx.onclick = () => go(1); pv.onclick = () => go(-1);
+    w.querySelectorAll('[data-wj]').forEach(b => { b.onclick = () => w._goto(Number(b.dataset.wj)); });
     w._goto = (j) => { const i = WZ[key] || 0; if (j === i && !WZD[key]) return; WZD[key] = false; WZ[key] = j; draw(j > i ? 1 : -1); };
     let sx = null, sy = 0;
     const track = w.querySelector('.wiz-track');
