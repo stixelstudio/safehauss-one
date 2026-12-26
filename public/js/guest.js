@@ -4,7 +4,9 @@
 const { esc, rm, icon, toast, busy, copy } = SH;
 // ?preview=1 — the host looking at the guest's page: everything shows, nothing is sent or changed.
 const PREVIEW = new URLSearchParams(location.search).has('preview');
-const api = (method, url, body, opt) => PREVIEW && method !== 'GET' ? Promise.reject(new Error(T().pv_blocked)) : SH.api(method, url, body, opt);
+// server messages come in English; with BM chosen they are shown in BM (SH.errMs)
+const api = (method, url, body, opt) => (PREVIEW && method !== 'GET' ? Promise.reject(new Error(T().pv_blocked)) : SH.api(method, url, body, opt))
+  .catch(e => { if (lang === 'ms' && e && e.message && SH.errMs) e.message = SH.errMs(e.message); throw e; });
 const app = document.getElementById('app');
 window.addEventListener('hashchange', () => location.reload()); // another link opened in the same tab
 const token = (location.pathname + location.hash).split('/g/')[1] || '';

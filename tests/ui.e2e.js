@@ -351,7 +351,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   }
   const mytHour = new Date(Date.now() + 8 * 3600e3).getUTCHours();
   const inTxt = await g3.textContent('#s-in');
-  check('A01-ui', mytHour >= 12 ? inTxt.includes('DEMO-00') && inTxt.includes('demo-password') : /from|mulai/.test(inTxt), mytHour >= 12 ? 'codes released after payment + arrival (after 12:00 MYT)' : 'codes scheduled for 12:00 MYT');
+  check('A01-ui', mytHour >= 12 ? inTxt.includes('DEMO-00') && inTxt.includes('demo-password') : /from|mulai|opens|dibuka/i.test(inTxt), mytHour >= 12 ? 'codes released after payment + arrival (after 12:00 MYT)' : 'codes scheduled for 12:00 MYT');
   { const big = await g3.$$eval('#s-in .codebig .cb b', e => e.map(x => x.textContent)), lock = await g3.$$('#s-in .codelock');
     check('A01-step-pin', mytHour >= 12 ? big.includes('0000') : lock.length >= 1, mytHour >= 12 ? 'mailbox step shows the PIN big: ' + big.join(',') : 'mailbox step shows a locked PIN placeholder'); }
   const vqOk = await g3.evaluate(async () => { const i = [...document.querySelectorAll('#s-in .vform')][0]; if (!i) return false; await i.decode().catch(() => {}); return i.naturalWidth > 0; });

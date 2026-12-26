@@ -323,6 +323,7 @@
     let r = D.get(core);
     if (r === undefined) for (const [re, f] of P) if (re.test(core)) { r = core.replace(re, f); break; }
     if (r === undefined) { let g = core; for (const [re, f] of G) g = g.replace(re, f); if (g !== core) r = g; }
+    if (r === undefined && window.SH && SH.errMs) { const e = SH.errMs(core); if (e !== core) r = e; }
     return r === undefined ? s : m[1] + r + m[3];
   }
 
