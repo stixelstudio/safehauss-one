@@ -1071,6 +1071,19 @@ function shareHtml(s) {
     <button class="btn btn-line btn-block btn-sm" id="slink" type="button">Copy link only</button>
     <p class="small muted">WhatsApp opens with the message ready. Nothing is sent until you press send. Re-sending always uses this same link.</p></div>`;
 }
+// Save the guest to the phone's contacts: a vCard file. iPhone shows the contact card with "Create New Contact".
+function saveContact(b) {
+  const e = (x) => String(x || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  const name = String(b.guest.name || 'Guest').trim(); // whole name as given name: Malay names (bin/binti) have no surname
+  const where = b.property_id === 'kajang2' ? 'Kajang 2' : 'Sutera Bay';
+  const vcf = ['BEGIN:VCARD', 'VERSION:3.0', `N:;${e(name)};;;`, `FN:${e(name)}`, `ORG:SafeHauss guest · ${e(where)}`, `TEL;TYPE=CELL:${e(b.guest.phone)}`,
+    `NOTE:${e(`${b.ref} · ${b.unit} · ${b.checkin_date} → ${b.checkout_date}`)}`, 'END:VCARD', ''].join('\r\n');
+  const file = name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'guest';
+  const url = URL.createObjectURL(new Blob([vcf], { type: 'text/vcard;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = file + '.vcf'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast('Contact card opened — tap “Create New Contact” to save');
+}
 function wireShare(root, s) {
   if (!s || !s.link) return;
   root.querySelector('#scopy').onclick = async () => toast(await copy(pickLang(s).text) ? 'Message copied' : 'Copy failed', false);
@@ -1108,6 +1121,7 @@ async function bookingDetail(id) {
       <div><div class="small muted">Check-in</div><b>${esc(d(b.checkin_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkin_time))}</div>
       <div><div class="small muted">Check-out</div><b>${esc(d(b.checkout_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkout_time))}</div>
       <div><div class="small muted">Guests</div><b>${b.pax}</b></div><div><div class="small muted">WhatsApp</div><a href="https://wa.me/${esc(b.guest.phone.slice(1))}" target="_blank" rel="noopener noreferrer">${esc(b.guest.phone)}</a></div></div>
+      <div class="grid2"><a class="btn btn-wa" href="https://wa.me/${esc(b.guest.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a><button class="btn btn-line" type="button" id="vcf">👤 Save contact</button></div>
       ${b.remarks ? `<div class="note info small">${esc(b.remarks)}</div>` : ''}</div>
     <div class="card"><h3>Payable to host</h3>${lines}<div class="money-line total"><span>Due now</span><span class="mono">${rm(b.money.due_sen)}</span></div>
       <p class="small muted">Booking value (internal${b.source !== 'direct' ? ', hidden from guest' : ''}): ${rm(b.internal_value_sen)}</p></div>
@@ -1128,6 +1142,7 @@ async function bookingDetail(id) {
       <p class="small muted">Revoke only if the link was shared with the wrong person. The old link stops working.</p></div></details>` : ''}
   </div>`;
   sh.el._b = b;
+  const vb = sh.el.querySelector('#vcf'); if (vb) vb.onclick = () => saveContact(b);
   wireShare(sh.el, b.share);
   wireGuestMsgs(sh.el, b);
   wireTurn(sh, b);
