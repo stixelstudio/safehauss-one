@@ -2425,8 +2425,8 @@
        "ms": "Tekan dan pusing tombol"
       },
       "d": {
-       "en": "Push the knob IN and turn it to the RIGHT to the big flame (further right = higher flame). You will hear “tik-tik”. Keep it pressed for 3–5 seconds after the flame lights, then let go and set the flame you want. No flame after 5 seconds? Turn back to OFF, wait 1 minute and try again.",
-       "ms": "Tekan tombol ke DALAM dan pusing ke KANAN ke api besar (lebih ke kanan = api lebih tinggi). Anda akan dengar bunyi “tik-tik”. Terus tekan 3–5 saat selepas api menyala, kemudian lepaskan dan laraskan api. Tiada api selepas 5 saat? Pusing semula ke OFF, tunggu 1 minit dan cuba lagi."
+       "en": "Push the knob IN and turn it to the LEFT to light it (turn a little back to the RIGHT for a higher flame, further LEFT for a smaller flame). You will hear “tik-tik”. Keep it pressed for 3–5 seconds after the flame lights, then let go and set the flame you want. No flame after 5 seconds? Turn back to OFF, wait 1 minute and try again.",
+       "ms": "Tekan tombol ke DALAM dan pusing ke KIRI untuk menyalakan api (pusing sedikit ke KANAN untuk api lebih tinggi, lebih ke KIRI untuk api lebih kecil). Anda akan dengar bunyi “tik-tik”. Terus tekan 3–5 saat selepas api menyala, kemudian lepaskan dan laraskan api. Tiada api selepas 5 saat? Pusing semula ke OFF, tunggu 1 minit dan cuba lagi."
       },
       "img": "assets/guide/kj-stove-knob.jpg"
      },
