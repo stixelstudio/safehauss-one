@@ -98,6 +98,13 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await p.click('.bk >> nth=0');
   await p.waitForSelector('.sheet >> text=Payable to host');
   check('HOST-detail', await p.isVisible('text=Payable to host'), 'booking detail opens');
+  { const tabs = await p.$$eval('.sheet .bst [data-bst]', e => e.map(x => x.dataset.bst)), vis = await p.$$eval('.sheet [data-bstp]', e => e.filter(x => !x.hidden).length);
+    await p.click('.sheet [data-bst=out]'); const outVis = await p.$$eval('.sheet [data-bstp]', e => e.filter(x => !x.hidden).map(x => x.dataset.bstp));
+    await p.click('.sheet .danger-zone > summary'); p.once('dialog', dl => dl.accept('WRONG'));
+    await p.click('.sheet [data-x=cancel]'); await p.waitForSelector('text=Code did not match');
+    check('HOST-stages', tabs.join() === 'before,arrive,stay,out' && vis === 1 && outVis.join() === 'out' && await p.isVisible('.sheet .bstat'),
+      'booking screen: 4 stage tabs, one shown at a time; cancel needs the booking code typed (wrong code changes nothing)');
+    await p.click('.sheet [data-bst=before]'); }
   await p.screenshot({ path: `${SHOTS}/host-detail-1440.png` });
 
   // host responsive

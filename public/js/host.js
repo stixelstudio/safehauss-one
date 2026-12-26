@@ -1160,34 +1160,46 @@ async function bookingDetail(id) {
       ${trs.map(r => `<div class="money-line"><span>${esc(TR_KIND[r.kind])} <b>${esc(t(r.time))}</b>${r.fee_sen ? ' · ' + rm(r.fee_sen) : ''}${r.collect === 'platform' ? ' (via platform)' : ''}</span>
         ${r.status === 'pending' ? `<button class="btn btn-primary btn-sm" data-treq="${esc(r.id)}">Approve / decline</button>` : `<span class="pill ${r.status === 'approved' ? 'ok' : ''}">${esc(r.status)}</span>`}</div>`).join('')}
       ${trPend.length ? '<p class="small muted">Waiting for your answer. The guest sees it straight away; then reply on WhatsApp.</p>' : ''}</div>` : '';
+  // the booking follows the same 4 stages as the guest's link; open on the stage the stay is in now
+  const proofWait = (b.proofs || []).some(p => ['pending', 'under_review', 'duplicate_hold'].includes(p.status));
+  const formWait = b.property_id === 'kajang2' && b.arrival && b.arrival.transport === 'car' && !b.visitor_qr && st.guest !== 'checked_out' && st.booking === 'confirmed';
+  const need = { before: proofWait, arrive: formWait, stay: trPend.length > 0, out: /data-(decide|hk)=|data-rf=/.test(turnSection(b)) && st.guest === 'checked_out' };
+  const stg = st.booking !== 'confirmed' || st.guest === 'checked_out' ? 'out' : proofWait ? 'before' : formWait ? 'arrive' : st.guest === 'checked_in' ? 'stay' : SH.todayMyt() >= b.checkin_date ? 'arrive' : 'before';
+  const BST = [['before', '1', 'Before'], ['arrive', '2', 'Arrival'], ['stay', '3', 'Stay'], ['out', '4', 'Checkout']];
+  const pane = (k, html) => `<div class="bst-p stack" data-bstp="${k}" ${k === stg ? '' : 'hidden'}>${html || '<div class="card empty small">Nothing here for this stay.</div>'}</div>`;
   sh.setTitle(`${b.guest.name} · ${b.ref}`); sh.el.innerHTML = `<div class="stack">
     <div class="bstat-wrap">${pills}</div>
-    ${trHtml}
-    ${guestMsgHtml(b)}
+    ${trPend.length ? trHtml : ''}
     <div class="card stack"><div class="grid2"><div><div class="small muted">Room</div><b>${esc(b.unit)}</b></div><div><div class="small muted">Source</div><b class="src">${esc(SRC[b.source])}</b>${b.platform_ref ? ' · ' + esc(b.platform_ref) : ''}</div>
       <div><div class="small muted">Check-in</div><b>${esc(d(b.checkin_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkin_time))}</div>
       <div><div class="small muted">Check-out</div><b>${esc(d(b.checkout_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkout_time))}</div>
       <div><div class="small muted">Guests</div><b>${b.pax}</b></div><div><div class="small muted">WhatsApp</div><a href="https://wa.me/${esc(b.guest.phone.slice(1))}" target="_blank" rel="noopener noreferrer">${esc(b.guest.phone)}</a></div></div>
       <div class="grid2"><a class="btn btn-wa" href="https://wa.me/${esc(b.guest.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a><button class="btn btn-line" type="button" id="vcf">👤 Save contact</button></div>
       ${b.remarks ? `<div class="note info small">${esc(b.remarks)}</div>` : ''}</div>
-    <div class="card"><h3>Payable to host</h3>${lines}<div class="money-line total"><span>Due now</span><span class="mono">${rm(b.money.due_sen)}</span></div>
+<div class="card"><h3>Payable to host</h3>${lines}<div class="money-line total"><span>Due now</span><span class="mono">${rm(b.money.due_sen)}</span></div>
       <p class="small muted">Booking value (internal${b.source !== 'direct' ? ', hidden from guest' : ''}): ${rm(b.internal_value_sen)}</p></div>
-    ${turnSection(b)}
-    ${paySection(b)}
-    ${arrivalSection(b)}
-    ${active ? `<div class="card stack">${shareHtml(b.share)}</div>` : ''}
-    ${active ? `<details class="card acc"><summary>${icon('edit')}<b class="grow">Edit dates, room or guests</b>${icon('chev')}</summary><form id="ef" class="stack" novalidate>
+    ${guestMsgHtml(b)}
+    <div class="bst" role="tablist" aria-label="Stay stage">${BST.map(([k, n, l]) => `<button type="button" role="tab" data-bst="${k}" aria-selected="${k === stg}" class="${k === stg ? 'on' : ''}"><i>${n}</i>${l}${need[k] ? '<b class="bst-need" aria-label="needs you"></b>' : ''}</button>`).join('')}</div>
+    ${pane('before', `${paySection(b)}${active ? `<div class="card stack">${shareHtml(b.share)}</div>` : ''}${active ? `<details class="card acc"><summary>${icon('edit')}<b class="grow">Edit dates, room or guests</b>${icon('chev')}</summary><form id="ef" class="stack" novalidate>
       <div class="seg">${S.units.filter(u => u.property_id === b.property_id).map(u => `<label><input type="radio" name="unit_id" value="${esc(u.id)}" ${u.id === b.unit_id ? 'checked' : ''}><span>${esc(unitShort[u.id])}</span></label>`).join('')}</div>
       <div class="grid2"><label class="f">Check-in<input type="date" name="checkin_date" value="${b.checkin_date}"></label><label class="f">Check-out<input type="date" name="checkout_date" value="${b.checkout_date}"></label>
       <label class="f">Check-in time<input type="time" name="checkin_time" value="${b.checkin_time}"></label><label class="f">Check-out time<input type="time" name="checkout_time" value="${b.checkout_time}"></label>
       <label class="f">Guests<input type="number" name="pax" value="${b.pax}" min="1"></label></div>
-      <div class="err hidden" id="eerr" role="alert"></div><button class="btn btn-primary" type="submit">Save changes</button><p class="small muted">The guest link stays the same.</p></form></details>
-    <details class="card acc"><summary>${icon('more')}<b class="grow">More actions</b><span class="small muted">cancel, link</span>${icon('chev')}</summary><div class="stack">
-      <div class="grid2"><button class="btn btn-danger" data-x="cancel">Cancel booking</button><button class="btn btn-danger" data-x="no_show">Mark no-show</button></div>
+      <div class="err hidden" id="eerr" role="alert"></div><button class="btn btn-primary" type="submit">Save changes</button><p class="small muted">The guest link stays the same.</p></form></details>` : ''}`)}
+    ${pane('arrive', arrivalSection(b))}
+    ${pane('stay', trPend.length ? '' : trHtml)}
+    ${pane('out', turnSection(b))}
+    ${active ? `<details class="card acc danger-zone"><summary>${icon('more')}<b class="grow">⚠️ Danger zone</b><span class="small muted">cancel, no-show, link</span>${icon('chev')}</summary><div class="stack">
+      <p class="small">These change the booking for good. Each one asks you to confirm first.</p>
       <div class="grid2"><button class="btn btn-line" data-x="revoke">Revoke link</button><button class="btn btn-line" data-x="reissue">Issue new link</button></div>
       ${b.status.guest !== 'checked_out' ? '<button class="btn btn-line" data-x="checkout">Check out manually…</button>' : ''}
-      <p class="small muted">Revoke only if the link was shared with the wrong person. The old link stops working.</p></div></details>` : ''}
+      <p class="small muted">Revoke only if the link was shared with the wrong person. The old link stops working.</p>
+      <hr class="dz-hr"><div class="grid2"><button class="btn btn-danger" data-x="cancel">Cancel booking…</button><button class="btn btn-danger" data-x="no_show">Mark no-show…</button></div>
+      <p class="small muted">Cancel and no-show free the dates. You will be asked to type the booking code ${esc(b.ref)} to confirm.</p></div></details>` : ''}
   </div>`;
+  sh.el.querySelectorAll('[data-bst]').forEach(x => x.onclick = () => { const k = x.dataset.bst;
+    sh.el.querySelectorAll('[data-bst]').forEach(y => { const on = y === x; y.classList.toggle('on', on); y.setAttribute('aria-selected', String(on)); });
+    sh.el.querySelectorAll('[data-bstp]').forEach(p => { p.hidden = p.dataset.bstp !== k; }); });
   sh.el._b = b;
   const vb = sh.el.querySelector('#vcf'); if (vb) vb.onclick = () => saveContact(b);
   wireShare(sh.el, b.share);
@@ -1220,6 +1232,12 @@ async function bookingDetail(id) {
     if (x === 'checkout') {
       const reason = prompt('Manual checkout — reason (recorded), e.g. guest left without submitting:'); if (!reason) return;
       return busy(btn, async () => { try { await api('POST', `/api/host/bookings/${b.id}/checkout`, { reason }); toast('Checked out · housekeeping created'); sh.close(); bookingDetail(b.id); refresh(); } catch (e) { toast(e.message, true); } });
+    }
+    if (x === 'cancel' || x === 'no_show') {
+      const typed = prompt(`${x === 'cancel' ? 'Cancel this booking' : 'Mark as no-show'}? Its dates become free and the guest link stops working.\n\nType the booking code ${b.ref} to confirm:`);
+      if (typed === null) return;
+      if (typed.trim().toUpperCase() !== b.ref.toUpperCase()) return toast('Code did not match — nothing changed');
+      return busy(btn, async () => { try { await api('POST', `/api/host/bookings/${b.id}/${x}`, { version: b.version }); toast(x === 'cancel' ? 'Booking cancelled' : 'Marked as no-show'); sh.close(); refresh(); } catch (e) { toast(e.message, true); } });
     }
     const q = { cancel: 'Cancel this booking? Its dates become free.', no_show: 'Mark as no-show? Its dates become free.', revoke: 'Revoke the guest link? The guest can no longer open it.', reissue: 'Issue a NEW link? The old link stops working.' }[x];
     if (!confirm(q)) return;

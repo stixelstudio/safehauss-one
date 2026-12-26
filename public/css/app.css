@@ -755,3 +755,13 @@ button.codelock svg { width: 18px; height: 18px; flex: none; }
 .bstat-host { border-color: #f2b8b5; background: #fff7f6; } .bstat-guest { border-color: var(--warn-line); background: #fffbef; } .bstat-ok { border-color: var(--ok-line); background: #f5fbf7; }
 details.st-more { margin-top: .4rem; } details.st-more > summary { font-size: .8rem; color: var(--ink-2); cursor: pointer; }
 details.st-more .row { flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }
+/* ---------- host booking screen: same 4 stages as the guest link ---------- */
+.bst { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; background: var(--sand-100); padding: .3rem; border-radius: 14px; position: sticky; top: 0; z-index: 3; }
+.bst button { appearance: none; border: 0; background: none; font: inherit; font-size: .82rem; font-weight: 700; color: var(--ink-2); min-height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: .35rem; position: relative; cursor: pointer; }
+.bst button i { font-style: normal; width: 20px; height: 20px; border-radius: 99px; display: grid; place-items: center; font-size: .7rem; background: var(--paper); border: 1px solid var(--line); }
+.bst button.on { background: var(--paper); color: var(--mocha-900); box-shadow: 0 1px 3px rgba(47, 38, 32, .12); }
+.bst button.on i { background: var(--mocha-900); color: var(--paper); border-color: var(--mocha-900); }
+.bst-need { position: absolute; top: 5px; right: 6px; width: 9px; height: 9px; border-radius: 99px; background: #d93025; }
+.danger-zone { border-color: #f2b8b5; }
+.danger-zone > summary b { color: #a61b1b; }
+.dz-hr { border: 0; border-top: 1px dashed #f2b8b5; margin: .25rem 0; width: 100%; }
