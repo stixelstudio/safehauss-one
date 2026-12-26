@@ -199,13 +199,10 @@ async function timeSheet(rid) {
     try {
       await api('POST', '/api/host/time-requests/' + rid, { decision: dec, fee: late ? f.fee.value : undefined, note: f.note.value });
       const fee = late && dec === 'approve' ? Number(f.fee.value || 0) : 0;
-      const first = String(b.guest || '').trim().split(/\s+/)[0] || 'there', what = late ? 'late checkout' : 'early check-in';
-      const msg = dec === 'approve'
-        ? `Hi ${first}! 😊 Good news — your ${what} at ${t(r.time)} on ${d(day)} is approved ✅${fee ? `\n💳 Late fee RM${fee}${r.fee_via === 'platform' ? ' — I will send it through the booking platform.' : ' — you can pay it in your stay link under Payment.'}` : ''}${f.note.value ? '\n📝 ' + f.note.value : ''}\nEnjoy your stay! 🏡`
-        : `Hi ${first}! 🙏 Sorry, ${what} at ${t(r.time)} on ${d(day)} isn't available this time.${f.note.value ? '\n📝 ' + f.note.value : ''}\n🕚 ${late ? 'Checkout' : 'Check-in'} stays at ${t(std)}. Thank you for understanding! 😊`;
+      const tw = (lang) => window.SHWA.timeAnswer({ name: b.guest, kind: r.kind, approved: dec === 'approve', day, time: r.time, std_time: std, fee_sen: Math.round(fee * 100), fee_via: r.fee_via, note: f.note.value }, lang);
       const ph = String(r.phone || '').replace(/\D/g, '');
       const body = f.parentElement; body.innerHTML = `<div class="stack"><div class="note ok">${dec === 'approve' ? 'Approved — the guest link shows it now.' : 'Declined — the guest link shows it now.'}</div>
-        ${ph ? `<a class="btn btn-wa btn-block" href="https://wa.me/${esc(ph)}?text=${esc(encodeURIComponent(msg))}" target="_blank" rel="noopener noreferrer">${icon('wa')} Reply to guest on WhatsApp</a>` : ''}
+        ${ph ? `<div class="grid2"><a class="btn btn-wa" href="https://wa.me/${esc(ph)}?text=${esc(encodeURIComponent(tw('en')))}" target="_blank" rel="noopener noreferrer">${icon('wa')} Reply (English)</a><a class="btn btn-wa" href="https://wa.me/${esc(ph)}?text=${esc(encodeURIComponent(tw('ms')))}" target="_blank" rel="noopener noreferrer">${icon('wa')} Balas (BM)</a></div>` : ''}
         <p class="small muted">WhatsApp opens with the message ready; you press send yourself.</p><button class="btn btn-line btn-block" type="button" data-close>Done</button></div>`;
       body.querySelector('[data-close]').onclick = () => sh.close();
       delete S.treq[rid]; refresh();
@@ -1007,54 +1004,60 @@ function createdHtml(r) {
     ${r.money.due_sen ? ` · guest pays ${rm(r.money.due_sen)}` : ' · nothing to pay host'}${r.invoice ? ` · invoice ${esc(r.invoice)}` : ''}</div>
     ${shareHtml(r.share)}<button class="btn btn-line btn-block" id="done">Done</button></div>`;
 }
-// Manual WhatsApp to the guest: checkout reminder and refund-transferred note (you press send).
-const CO_TODO = {
-  kajang2: ['🗑️ Wet & food waste tied and taken to the Refuse Room (middle door of three)', '🛏️ Sheets stay on the bed · used towels folded on the living-room table', '🍽️ Dishes washed · fridge emptied', '❄️ Aircond, fans, lights, water heater & TV OFF', '🚪 Close the door firmly — it locks by itself'],
-  suterabay: ['🗑️ All rubbish tied and thrown in the permitted area (never the corridor)', '🍽️ Dishes washed · sink empty', '❄️ Lights, aircond, taps & appliances OFF · windows closed', '🔑 Keep ALL cards & keys until you finish with the lift, then return them to the mailbox'],
-};
+// Manual WhatsApp to the guest (owner-approved copy in js/wa.js), English or Bahasa Malaysia. You press send.
+let WAL = 'en';
+const walHtml = (id) => `<div class="row between"><span class="small muted">Message language</span><div class="lang" role="group" aria-label="Message language" data-walg="${esc(id)}"><button type="button" data-wal="en" aria-pressed="${WAL === 'en'}">EN</button><button type="button" data-wal="ms" aria-pressed="${WAL === 'ms'}">BM</button></div></div>`;
+function wireWal(root, redraw) { root.querySelectorAll('[data-wal]').forEach(x => x.onclick = () => { WAL = x.dataset.wal; redraw(); }); }
 function guestMsgs(b) {
-  const first = String(b.guest.name || '').trim().split(/\s+/)[0] || 'there';
-  const link = b.share && b.share.link, day = d(b.checkout_date, { weekday: 'short', day: 'numeric', month: 'short' }), out = [];
-  if (b.status.booking === 'confirmed' && b.status.guest !== 'checked_out') out.push(['co', '🧳 Checkout reminder', [
-    `Hi ${first}! 👋 Hope you're enjoying your stay at SafeHauss 🏡`,
-    `🧳 Friendly reminder: check-out is ${day}, by ${t(b.checkout_time)}.`, '', 'Before you leave ✅', ...(CO_TODO[b.property_id] || []),
-    '💬 Anything broken or stained? Just WhatsApp us before you go — no stress 😊', '',
-    `📲 Then tap “Check out” in your stay link${(b.money.charges || []).some(c => c.kind === 'deposit') ? ' and add your refund details for the deposit' : ''}:`, link || '(stay link)', '',
-    'Need a little more time? Ask for late checkout in the link 🕐', '',
-    `— Peringatan mesra: check-out ${day} sebelum ${t(b.checkout_time)}. Sila ikut senarai di atas, kemudian tekan “Check out” dalam link anda. Terima kasih! 🙏`].join('\n')]);
+  const W = window.SHWA, link = (b.share && b.share.link) || '(stay link)', today = SH.todayMyt(), out = [];
+  const dep = (b.money.charges || []).find(c => c.kind === 'deposit');
+  const o = { name: b.guest.name, property: b.property, unit: b.unit, property_id: b.property_id, checkin_date: b.checkin_date, checkout_date: b.checkout_date,
+    checkin_time: b.checkin_time, checkout_time: b.checkout_time, link, deposit_sen: dep ? dep.amount_sen : 0, deposit: !!dep };
+  const live = b.status.booking === 'confirmed' && b.status.guest !== 'checked_out';
+  if (live && today <= b.checkin_date) out.push(['rules', '📖 House rules & deposit — ask to reply OK', W.houseRules(o, WAL)]);
+  if (live && today <= b.checkin_date && b.money.due_sen === 0) out.push(['conf', '🎉 Reservation confirmed', W.confirmed(o, WAL)]);
+  if (live && today === b.checkin_date) out.push(['welcome', '☀️ Check-in day welcome', W.welcome(o, WAL)]);
+  if (live) out.push(['co', '🧳 Checkout reminder', W.checkout(o, WAL)]);
   const r = b.refund;
   if (r && r.refunded_sen > 0) {
     const last = (r.attempts || []).filter(a => a.status === 'transferred').slice(-1)[0];
-    const ded = (r.deductions || []).reduce((a, x) => a + x.amount_sen, 0);
-    out.push(['rf', '💸 Refund transferred', [
-      `Hi ${first}! 😊 Thank you for staying with SafeHauss 🏡`,
-      `✅ Your deposit refund of ${rm(r.refunded_sen)} has been transferred${last && last.bank_ref ? ` (ref ${last.bank_ref})` : ''}.`,
-      ded ? `🧾 Deduction ${rm(ded)}: ${(r.deductions || []).map(x => x.reason).join(', ')} — details & photos are in your stay link.` : '🧾 No deductions — thank you for taking such good care of the home! 🙌',
-      '🏦 It usually shows in your account within 1 working day (DuitNow is instant).',
-      `📄 Your refund receipt is in your stay link under Payment${link ? ':\n' + link : '.'}`, '',
-      'Hope to host you again soon! ⭐ A review means a lot to us 🙏', '',
-      `— Refund deposit ${rm(r.refunded_sen)} telah dipindahkan. Resit ada dalam link anda. Terima kasih kerana menginap di SafeHauss! 🙏`].join('\n')]);
+    out.push(['rf', '💸 Refund transferred', W.refund({ ...o, refunded_sen: r.refunded_sen, deposit_sen: r.received_sen || (dep ? dep.amount_sen : 0), deductions: r.deductions || [], bank_ref: last && last.bank_ref }, WAL)]);
   }
   return out;
 }
 function guestMsgHtml(b) {
   const ph = String(b.guest.phone || '').replace(/\D/g, ''), m = guestMsgs(b);
   if (!m.length) return '';
-  return `<div class="card stack"><h3>💬 WhatsApp the guest</h3>${m.map(([k, label, text]) => `<details class="acc"><summary><b class="grow">${esc(label)}</b>${icon('chev')}</summary><div class="stack">
+  return `<div class="card stack" id="gmc"><h3>💬 WhatsApp the guest</h3>${walHtml('g')}${m.map(([k, label, text]) => `<details class="acc" data-gmk="${esc(k)}"><summary><b class="grow">${esc(label)}</b>${icon('chev')}</summary><div class="stack">
     <div class="share-box">${esc(text)}</div><div class="grid2">${ph ? `<a class="btn btn-wa" href="https://wa.me/${esc(ph)}?text=${esc(encodeURIComponent(text))}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a>` : '<span></span>'}<button class="btn btn-soft" type="button" data-gmc="${esc(k)}">Copy message</button></div></div></details>`).join('')}
     <p class="small muted">WhatsApp opens with the message ready; you press send yourself.</p></div>`;
 }
+function wireGuestMsgs(root, b) {
+  const card = root.querySelector('#gmc'); if (!card) return;
+  card.querySelectorAll('[data-gmc]').forEach(x => x.onclick = async () => { const m = guestMsgs(b).find(g => g[0] === x.dataset.gmc); toast(m && await copy(m[2]) ? 'Copied' : 'Copy failed', !m); });
+  wireWal(card, () => redrawWa(root));
+}
+// One language for every message on the booking screen: redraw both boxes after a switch.
+function redrawWa(root) {
+  const b = root._b, card = root.querySelector('#gmc'), shc = root.querySelector('#shc');
+  if (card && b) { const open = [...card.querySelectorAll('details[open]')].map(x => x.dataset.gmk); card.outerHTML = guestMsgHtml(b);
+    const n = root.querySelector('#gmc'); open.forEach(k => { const x = n.querySelector(`details[data-gmk="${k}"]`); if (x) x.open = true; }); wireGuestMsgs(root, b); }
+  if (shc && root._s) { shc.outerHTML = shareHtml(root._s); wireShare(root, root._s, true); }
+}
+const pickLang = (s) => (WAL === 'ms' && s.text_ms ? { text: s.text_ms, whatsapp: s.whatsapp_ms } : { text: s.text, whatsapp: s.whatsapp });
 function shareHtml(s) {
   if (!s || !s.link) return '<div class="note warn">Guest link is revoked. Reissue it from the booking.</div>';
-  return `<h3>Send to guest</h3><div class="share-box" id="stext">${esc(s.text)}</div>
-    <div class="grid2"><a class="btn btn-wa" id="swa" href="${esc(s.whatsapp)}" target="_blank" rel="noopener noreferrer">${icon('wa')} Open WhatsApp</a><button class="btn btn-soft" id="scopy" type="button">Copy message</button></div>
+  const m = pickLang(s);
+  return `<div class="stack" id="shc"><h3>Send to guest</h3>${s.text_ms ? walHtml('s') : ''}<div class="share-box" id="stext">${esc(m.text)}</div>
+    <div class="grid2"><a class="btn btn-wa" id="swa" href="${esc(m.whatsapp)}" target="_blank" rel="noopener noreferrer">${icon('wa')} Open WhatsApp</a><button class="btn btn-soft" id="scopy" type="button">Copy message</button></div>
     <button class="btn btn-line btn-block btn-sm" id="slink" type="button">Copy link only</button>
-    <p class="small muted">WhatsApp opens with the message ready. Nothing is sent until you press send. Re-sending always uses this same link.</p>`;
+    <p class="small muted">WhatsApp opens with the message ready. Nothing is sent until you press send. Re-sending always uses this same link.</p></div>`;
 }
 function wireShare(root, s) {
   if (!s || !s.link) return;
-  root.querySelector('#scopy').onclick = async () => toast(await copy(s.text) ? 'Message copied' : 'Copy failed', false);
+  root.querySelector('#scopy').onclick = async () => toast(await copy(pickLang(s).text) ? 'Message copied' : 'Copy failed', false);
   root.querySelector('#slink').onclick = async () => toast(await copy(s.link) ? 'Link copied' : 'Copy failed', false);
+  root._s = s; const c = root.querySelector('#shc'); if (c) wireWal(c, () => redrawWa(root));
 }
 async function shareSheet(id) {
   const sh = sheet('Send link', LOADING);
@@ -1106,8 +1109,9 @@ async function bookingDetail(id) {
       ${b.status.guest !== 'checked_out' ? '<button class="btn btn-line" data-x="checkout">Check out manually…</button>' : ''}
       <p class="small muted">Revoke only if the link was shared with the wrong person. The old link stops working.</p></div></details>` : ''}
   </div>`;
+  sh.el._b = b;
   wireShare(sh.el, b.share);
-  sh.el.querySelectorAll('[data-gmc]').forEach(x => x.onclick = async () => { const m = guestMsgs(b).find(g => g[0] === x.dataset.gmc); toast(m && await copy(m[2]) ? 'Copied' : 'Copy failed', !m); });
+  wireGuestMsgs(sh.el, b);
   wireTurn(sh, b);
   sh.el.querySelectorAll('[data-proof]').forEach(x => x.onclick = () => { sh.close(); reviewProof(x.dataset.proof); });
   sh.el.querySelectorAll('[data-treq]').forEach(x => x.onclick = () => { sh.close(); timeSheet(x.dataset.treq); });
@@ -1303,14 +1307,16 @@ function wireTurn(sh, b) {
       toast('Refund recorded · ' + r.documents.join(', ')); reload(); }
     catch (e) { const er = el.querySelector('#tferr'); er.textContent = e.message; er.classList.remove('hidden'); } }); };
 }
+const hkMsg = (r) => { const ms = WAL === 'ms' && r.text_ms; return `${r.text_ms ? walHtml('h') : ''}<div class="share-box">${esc(ms ? r.text_ms : r.text)}</div><div class="grid2"><a class="btn btn-wa" href="${esc(ms ? r.whatsapp_ms : r.whatsapp)}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a><button class="btn btn-line" id="hkc">Copy message</button></div>`; };
 async function hkSheet(id) {
   const ld = sheet('Housekeeping link', LOADING);
   let r; try { r = await api('POST', `/api/host/bookings/${id}/hk-link`, {}); } catch (e) { ld.close(); return toast(e.message, true); }
   ld.close();
   const sh = sheet('Housekeeping link', `<div class="stack"><p class="small muted">Scoped to this unit and turnover; valid until ${esc(new Date(r.expires_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}. Shows no guest contact, bank details or amounts.</p>
-    <div class="share-box">${esc(r.text)}</div><div class="grid2"><a class="btn btn-wa" href="${esc(r.whatsapp)}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a><button class="btn btn-line" id="hkc">Copy message</button></div>
+    <div id="hkm">${hkMsg(r)}</div>
     <a class="small" href="${esc(r.link)}" target="_blank" rel="noopener">Open the task page</a></div>`);
-  sh.el.querySelector('#hkc').onclick = async () => { if (await copy(r.text)) toast('Copied'); };
+  const wire = () => { const m = sh.el.querySelector('#hkm'); m.querySelector('#hkc').onclick = async () => { if (await copy(WAL === 'ms' && r.text_ms ? r.text_ms : r.text)) toast('Copied'); }; wireWal(m, () => { m.innerHTML = hkMsg(r); wire(); }); };
+  wire();
 }
 const SUGGEST = [['Aircond left running', 10, 20], ['Lights / appliances left on', 5, 10], ['Dishes left unwashed', 10, 20], ['Excess rubbish left', 10, 20], ['Extraordinary cleaning', 20, 50], ['Linen stains', 20, 50], ['Towel missing / damaged', 20, 40], ['Smoking inside', 50, 100], ['Lost key / access card', 0, 0]];
 async function decideSheet(id) {

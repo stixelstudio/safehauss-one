@@ -98,29 +98,11 @@ function planCharges(db, u, f) {
 function guestLink(cfg, tok) { return `${cfg.publicBaseUrl}/guest.html#/g/${tok}`; }
 function fmtDate(d) { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
 function fmtTime(t) { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; }
-// No payment data, codes or passwords in the message — only the personal link.
-function whatsappText(b, link) {
-  // Manual WhatsApp (owner: friendly, casual, clear, with emoji). Bilingual so every guest can follow.
-  const first = String(b.guest_name || '').trim().split(/\s+/)[0] || 'there';
-  return [
-    `Hi ${first}! 👋 Thank you for booking with SafeHauss 🏡`,
-    `📍 ${b.property_name} · ${b.unit_name}`,
-    `🗓️ Check-in: ${fmtDate(b.checkin_date)}, from ${fmtTime(b.checkin_time)}`,
-    `🧳 Check-out: ${fmtDate(b.checkout_date)}, by ${fmtTime(b.checkout_time)}`,
-    '',
-    '🔗 Your personal stay link (please keep it private):',
-    link,
-    '',
-    'Inside the link ✨',
-    '✅ Fill in your arrival details',
-    '💳 Deposit & payment (if any)',
-    '📖 House rules & check-in guide',
-    '🔑 Door codes show up on check-in day',
-    '',
-    'Any question, just reply here 😊',
-    '',
-    `— Terima kasih kerana menempah! Buka link di atas untuk isi butiran ketibaan, bayaran & panduan check-in. Kod pintu keluar pada hari check-in. Ada soalan, balas sahaja di sini 😊`,
-  ].join('\n');
+// No payment data, codes or passwords in the message — only the personal link. Owner-approved copy (EN / BM).
+const WA = require('../public/js/wa.js');
+function whatsappText(b, link, lang = 'en') {
+  return WA.booking({ name: b.guest_name, property: b.property_name, unit: b.unit_name, checkin_date: b.checkin_date, checkout_date: b.checkout_date,
+    checkin_time: b.checkin_time, checkout_time: b.checkout_time, link }, lang);
 }
 function waUrl(phone, text) { return `https://wa.me/${phone.replace(/^\+/, '')}?text=${encodeURIComponent(text)}`; }
 
@@ -178,10 +160,10 @@ function create(db, cfg, actor, f) {
 function share(db, cfg, bookingId) {
   const b = row(db, bookingId);
   const tok = activeGuestToken(db, cfg, bookingId);
-  if (!tok) return { link: null, text: null, whatsapp: null, note: 'Link revoked — reissue to share again' };
+  if (!tok) return { link: null, text: null, whatsapp: null, text_ms: null, whatsapp_ms: null, note: 'Link revoked — reissue to share again' };
   const link = guestLink(cfg, tok);
-  const text = whatsappText(b, link);
-  return { link, text, whatsapp: waUrl(b.guest_phone, text) };
+  const text = whatsappText(b, link, 'en'), text_ms = whatsappText(b, link, 'ms');
+  return { link, text, whatsapp: waUrl(b.guest_phone, text), text_ms, whatsapp_ms: waUrl(b.guest_phone, text_ms) };
 }
 
 function row(db, bookingId) {
