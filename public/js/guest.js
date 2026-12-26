@@ -11,6 +11,9 @@ const open = new Set();
 
 const TX = {
   en: { welcome: 'Welcome', checkin: 'Check-in', checkout: 'Check-out', guests: 'Guests', from: 'from', by: 'by', nights: 'nights', night: 'night',
+    stg_nav: 'Your stay, step by step', stg_before: 'Before', stg_arrive: 'Arrival', stg_stay: 'Stay', stg_out: 'Checkout', stg_of: 'Stage {n} of 4', stg_next: 'Next',
+    stg_before_h: 'Before you arrive', stg_before_p: 'Your booking, arrival details, payment and house rules.', stg_arrive_h: 'Arrival day', stg_arrive_p: 'Find the place, park, and check in step by step.', stg_stay_h: 'During your stay', stg_stay_p: 'Wi-Fi, how to use things in the home, and photos.', stg_out_h: 'Checkout', stg_out_p: 'Check out step by step and get your deposit back.',
+    bar_nav: 'Quick menu', bar_home: 'Home', bar_in: 'Check-in', bar_guide: 'Guide', bar_help: 'Help',
     hint_booking: 'Dates, guests & booking code', hint_arrival: 'Tell us when you arrive', hint_time: 'Early check-in or late checkout', hint_pay: 'Deposit, receipts & invoices', hint_loc: 'Map, directions & where to park', hint_in: 'Step-by-step guide & door access', hint_rules: 'Do’s & don’ts, charges', hint_gallery: 'Photos of every space', hint_home: 'Wi-Fi, aircond, kitchen & how-tos', hint_out: 'Checkout steps & deposit refund', hint_help: 'WhatsApp your host', secs_tip: 'Tap a card to open it. Follow them in order, 1 → last.', lb_swipe: 'Swipe ← → for the next photo', wa_note: 'Opens WhatsApp with your name and booking code ready — just press send.', wa_fab: 'Help',
     sec_booking: 'My booking', sec_arrival: 'Arrival details', sec_pay: 'Payment & documents', sec_loc: 'Location & parking', sec_in: 'Self check-in',
     sec_rules: 'House rules', sec_gallery: 'Gallery — explore your stay', sec_home: 'House guide & facilities', sec_out: 'Self checkout & refund', sec_help: 'Help & requests',
@@ -39,6 +42,9 @@ const TX = {
     facnote: 'Facilities follow building-management rules.', help: 'Questions, early check-in, late checkout, extra parking or an issue in the home? Message your host.',
     wa: 'WhatsApp host', notfound: 'This link is not active', notfoundP: 'Please message your host on WhatsApp for your personal link.', lang: 'Language', allphotos: 'All' },
   ms: { welcome: 'Selamat datang', checkin: 'Daftar masuk', checkout: 'Daftar keluar', guests: 'Tetamu', from: 'dari', by: 'sebelum', nights: 'malam', night: 'malam',
+    stg_nav: 'Penginapan anda, langkah demi langkah', stg_before: 'Sebelum', stg_arrive: 'Tiba', stg_stay: 'Menginap', stg_out: 'Checkout', stg_of: 'Peringkat {n} daripada 4', stg_next: 'Seterusnya',
+    stg_before_h: 'Sebelum tiba', stg_before_p: 'Tempahan, butiran ketibaan, bayaran dan peraturan rumah.', stg_arrive_h: 'Hari tiba', stg_arrive_p: 'Cari lokasi, parking, dan check-in langkah demi langkah.', stg_stay_h: 'Semasa menginap', stg_stay_p: 'Wi-Fi, cara guna barang di rumah, dan gambar.', stg_out_h: 'Checkout', stg_out_p: 'Checkout langkah demi langkah dan dapatkan deposit semula.',
+    bar_nav: 'Menu pantas', bar_home: 'Utama', bar_in: 'Check-in', bar_guide: 'Panduan', bar_help: 'Bantuan',
     hint_booking: 'Tarikh, tetamu & kod tempahan', hint_arrival: 'Beritahu bila anda tiba', hint_time: 'Check-in awal atau checkout lewat', hint_pay: 'Deposit, resit & invois', hint_loc: 'Peta, arah & tempat parking', hint_in: 'Panduan langkah demi langkah & akses pintu', hint_rules: 'Apa boleh & tak boleh, caj', hint_gallery: 'Gambar setiap ruang', hint_home: 'Wi-Fi, aircond, dapur & cara guna', hint_out: 'Langkah checkout & refund deposit', hint_help: 'WhatsApp host anda', secs_tip: 'Tekan kad untuk buka. Ikut turutan nombor, 1 → akhir.', lb_swipe: 'Leret ← → untuk gambar seterusnya', wa_note: 'WhatsApp akan terbuka dengan nama dan kod tempahan anda — tekan hantar sahaja.', wa_fab: 'Bantuan',
     sec_booking: 'Tempahan saya', sec_arrival: 'Butiran ketibaan', sec_pay: 'Bayaran & dokumen', sec_loc: 'Lokasi & parking', sec_in: 'Self check-in',
     sec_rules: 'Peraturan rumah', sec_gallery: 'Galeri — terokai penginapan', sec_home: 'Panduan rumah & kemudahan', sec_out: 'Self checkout & refund', sec_help: 'Bantuan & permintaan',
@@ -199,15 +205,57 @@ async function load() {
   }
 }
 
-let secN = 0; // running card number, reset on every render
+// A section is an always-visible card inside its stage page (nothing to tap open).
 function sec(id, ic, title, body, extra = '') {
-  const t = T(), hint = t['hint_' + id] || '';
-  return `<details class="sec" id="s-${id}" ${open.has(id) ? 'open' : ''}><summary><span class="ic">${icon(ic)}<i class="sec-n">${++secN}</i></span>
-    <span class="grow sec-t"><span>${esc(title)}</span>${hint ? `<small>${esc(hint)}</small>` : ''}</span>${extra}<span class="chev" aria-hidden="true">${icon('chev')}</span></summary><div class="body">${body}</div></details>`;
+  return `<section class="sec" id="s-${id}" aria-labelledby="h-${id}"><div class="sec-h"><span class="ic">${icon(ic)}</span><h3 class="grow" id="h-${id}">${esc(title)}</h3>${extra}</div><div class="body">${body}</div></section>`;
 }
+// ---------- the stay as 4 stages, left → right ----------
+const STAGES = ['before', 'arrive', 'stay', 'out'];
+let stage = null, autoStageWas = null;
+function autoStage() {
+  const b = V.booking, na = V.next_action, today = SH.todayMyt();
+  if (b.status.guest === 'checked_out' || ['checkout', 'refund_details', 'refund_status', 'done', 'cancelled', 'closed'].includes(na)) return 'out';
+  if (na === 'stay') return 'stay';
+  if (na === 'checkin' || (na === 'wait' && today >= b.checkin_date)) return 'arrive';
+  return 'before';
+}
+function stageDone(k) {
+  const b = V.booking, g = b.status.guest;
+  if (k === 'before') return b.status.booking === 'confirmed' && !!V.arrival && b.rules_agreed && !V.payment.due_sen;
+  if (k === 'arrive') return g === 'checked_in' || g === 'checked_out';
+  if (k === 'stay') return g === 'checked_out';
+  return g === 'checked_out' && (!b.status.refund || ['transferred', 'zero'].includes(b.status.refund));
+}
+function stagesHtml(pages) {
+  const t = T(), cur = stage, ci = STAGES.indexOf(cur);
+  const bar = `<nav class="stg" aria-label="${esc(t.stg_nav)}"><div class="stg-line"><i data-w="${ci}"></i></div><div class="stg-tabs" role="tablist">${STAGES.map((k, i) => {
+    const done = stageDone(k), on = k === cur;
+    return `<button type="button" role="tab" class="stg-t ${on ? 'on' : ''} ${done ? 'done' : ''}" id="tab-${k}" aria-selected="${on}" aria-controls="st-${k}" data-stg="${k}"><span class="stg-dot">${done ? '✓' : i + 1}</span><span class="stg-l">${esc(t['stg_' + k])}</span></button>`;
+  }).join('')}</div></nav>`;
+  const body = STAGES.map((k, i) => `<div class="stg-p" role="tabpanel" id="st-${k}" aria-labelledby="tab-${k}" ${k === cur ? '' : 'hidden'}>
+    <div class="stg-head"><small>${esc(t.stg_of.replace('{n}', i + 1))}</small><h2>${esc(t['stg_' + k + '_h'])}</h2><p class="muted">${esc(t['stg_' + k + '_p'])}</p></div>
+    <div class="secs">${pages[k] || `<div class="note info small">${esc(t.after_note)}</div>`}</div>
+    <div class="stg-nav">${i ? `<button type="button" class="btn btn-line" data-stg="${STAGES[i - 1]}">‹ ${esc(t['stg_' + STAGES[i - 1]])}</button>` : '<span></span>'}${i < 3 ? `<button type="button" class="btn btn-primary" data-stg="${STAGES[i + 1]}">${esc(t.stg_next)}: ${esc(t['stg_' + STAGES[i + 1]])} ›</button>` : ''}</div></div>`).join('');
+  return bar + `<div class="stg-pages">${body}</div>`;
+}
+function setStage(k, { dir = 0, scroll = true } = {}) {
+  if (!STAGES.includes(k)) return;
+  const from = STAGES.indexOf(stage); stage = k;
+  document.querySelectorAll('.stg-p').forEach(p => { const on = p.id === 'st-' + k; p.hidden = !on; p.classList.remove('in-l', 'in-r'); if (on && (dir || from !== STAGES.indexOf(k))) p.classList.add((dir || (STAGES.indexOf(k) - from)) > 0 ? 'in-r' : 'in-l'); });
+  document.querySelectorAll('.stg-t').forEach(b => { const on = b.dataset.stg === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  const ln = document.querySelector('.stg-line i'); if (ln) ln.setAttribute('data-w', String(STAGES.indexOf(k)));
+  if (scroll) { const nav = document.querySelector('.stg'); if (nav) window.scrollTo({ top: nav.getBoundingClientRect().top + window.scrollY - 64, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+}
+// open the stage holding a section and bring the section into view
+function showSec(id) {
+  const el = document.getElementById('s-' + id); if (!el) return null;
+  const p = el.closest('.stg-p'); if (p) setStage(p.id.slice(3), { scroll: false });
+  el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  return el;
+}
+window.SHG = { show: showSec, stage: (k) => setStage(k) };
 
 function render() {
-  secN = 0;
   const b = V.booking, t = T(), c = V.content;
   const n = SH.nights(b.checkin_date, b.checkout_date);
   const na = t['na_' + V.next_action] || t.na_wait;
@@ -215,7 +263,19 @@ function render() {
   const after = b.status.guest === 'checked_out' || ['cancelled', 'closed'].includes(V.next_action); // stay over: guides and codes are gone, refund + receipts stay
   const target = { arrival: 'arrival', pay: 'pay', payment_review: 'pay', wait: 'gallery', checkin: 'in', stay: 'home', checkout: 'out', refund_status: 'out', refund_details: 'out', done: 'pay' }[V.next_action];
   const wa = V.host_whatsapp ? `https://wa.me/${V.host_whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(window.SHWA.guestHello({ name: b.guest_name, ref: b.ref, property_id: b.property_id, property: b.property }, lang))}` : null;
-  app.innerHTML = `<div class="g">
+  const today = SH.todayMyt(), early = today < b.checkin_date;
+  const timeSec = V.times && V.times.open && !after ? sec('time', 'clock', t.sec_time, timesHtml(), timesPill()) : '';
+  const pages = {
+    before: `${sec('booking', 'home', t.sec_booking, bookingHtml())}
+      ${b.status.booking === 'confirmed' ? sec('arrival', 'car', t.sec_arrival, arrivalHtml(), V.arrival ? '<span class="pill ok">✓</span>' : '<span class="pill warn">!</span>') : ''}
+      ${sec('pay', 'pay', t.sec_pay, payHtml(), V.payment.due_sen ? `<span class="pill warn">${rm(V.payment.due_sen)}</span>` : '')}
+      ${after ? '' : sec('rules', 'rules', t.sec_rules, rulesHtml())}${early ? timeSec : ''}`,
+    arrive: after ? '' : `${sec('loc', 'pin', t.sec_loc, locHtml())}${sec('in', 'key', t.sec_in, checkinHtml())}`,
+    stay: after ? '' : `${sec('home', 'info', t.sec_home, homeHtml())}${early ? '' : timeSec}${sec('gallery', 'photo', t.sec_gallery, galleryHtml())}`,
+    out: sec('out', 'out', t.sec_out, outHtml()),
+  };
+  const auto = autoStage(); if (!stage || auto !== autoStageWas) stage = auto; autoStageWas = auto;
+  app.innerHTML = `<div class="g has-bar">
     <header class="g-top"><img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="77" height="32">
       <div class="lang" role="group" aria-label="${esc(t.lang)}"><button data-l="en" aria-pressed="${lang === 'en'}">EN</button><button data-l="ms" aria-pressed="${lang === 'ms'}">BM</button></div></header>
     <div class="hero">${c.hero ? `<img src="${esc(c.hero)}" alt="${esc(c.name)}" width="1280" height="720" fetchpriority="high">` : ''}</div>
@@ -227,22 +287,10 @@ function render() {
     <section class="next ${okNa ? 'ok' : ''}" aria-live="polite"><h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>
       ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}</section>
     ${after && b.status.guest === 'checked_out' ? `<div class="secs"><div class="note info small">${esc(t.after_note)}</div></div>` : ''}
-    <div class="secs">
-      <p class="secs-tip small">👇 ${esc(t.secs_tip)}</p>
-      ${sec('booking', 'home', t.sec_booking, bookingHtml())}
-      ${b.status.booking === 'confirmed' ? sec('arrival', 'car', t.sec_arrival, arrivalHtml(), V.arrival ? '<span class="pill ok">✓</span>' : '<span class="pill warn">!</span>') : ''}
-      ${V.times && V.times.open && !after ? sec('time', 'clock', t.sec_time, timesHtml(), timesPill()) : ''}
-      ${sec('pay', 'pay', t.sec_pay, payHtml(), V.payment.due_sen ? `<span class="pill warn">${rm(V.payment.due_sen)}</span>` : '')}
-      ${after ? '' : `${sec('loc', 'pin', t.sec_loc, locHtml())}
-      ${sec('in', 'key', t.sec_in, checkinHtml())}
-      ${sec('rules', 'rules', t.sec_rules, rulesHtml())}
-      ${sec('gallery', 'photo', t.sec_gallery, galleryHtml())}
-      ${sec('home', 'info', t.sec_home, homeHtml())}`}
-      ${sec('out', 'out', t.sec_out, outHtml())}
-      ${sec('help', 'help', t.sec_help, `<p>${esc(t.help)}</p>${wa ? `<a class="btn btn-wa btn-block" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${icon('wa')} ${esc(t.wa)}</a><p class="small muted">${esc(t.wa_note)}</p>` : ''}`)}
-    </div>
+    ${stagesHtml(pages)}
+    <section class="sec help-card" id="s-help" aria-labelledby="h-help"><div class="sec-h"><span class="ic">${icon('help')}</span><h3 class="grow" id="h-help">${esc(t.sec_help)}</h3></div><div class="body"><p>${esc(t.help)}</p>${wa ? `<a class="btn btn-wa btn-block" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${icon('wa')} ${esc(t.wa)}</a><p class="small muted">${esc(t.wa_note)}</p>` : ''}</div></section>
     <footer class="g-foot">SafeHauss · ${esc(b.ref)}<br>Please keep this link private.</footer>
-    ${wa ? `<a class="btn btn-wa g-wa" href="${esc(wa)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(t.wa_fab)} · ${esc(t.wa)}">${icon('wa')}<span>${esc(t.wa_fab)}</span></a>` : ''}
+    <nav class="gbar" aria-label="${esc(t.bar_nav)}"><button type="button" data-bar="home">${icon('home')}<span>${esc(t.bar_home)}</span></button><button type="button" data-bar="in">${icon('key')}<span>${esc(t.bar_in)}</span></button><button type="button" data-bar="guide">${icon('info')}<span>${esc(t.bar_guide)}</span></button>${wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener noreferrer" class="gbar-wa">${icon('wa')}<span>${esc(t.bar_help)}</span></a>` : `<button type="button" data-bar="help">${icon('help')}<span>${esc(t.bar_help)}</span></button>`}</nav>
   </div>`;
   wire(); tick();
 }
@@ -555,7 +603,7 @@ function videoSheet(id, title) {
   const bg = document.createElement('div'); bg.className = 'sheet-bg';
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><h2>${esc(title)}</h2><button class="x" aria-label="${esc(T().close)}">×</button></div>
     <div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="no-referrer" allowfullscreen></iframe></div>
-    <a class="small" href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener noreferrer">${esc(T().ytopen)}</a></div>`;
+    <a class="btn btn-soft btn-sm yt-open" href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener noreferrer">${icon('play')} ${esc(T().ytopen)}</a></div>`;
   const last = document.activeElement;
   const close = () => { bg.remove(); document.removeEventListener('keydown', key); last && last.focus && last.focus(); };
   const key = (e) => { if (e.key === 'Escape') close(); };
@@ -567,7 +615,7 @@ function videoSheet(id, title) {
 // closing it leaves the guide on the step of the last photo seen.
 function zoomFrom(btn) {
   const t = T(), wiz = btn.closest('[data-wiz]');
-  const root = wiz || btn.closest('.care-pics, .strip, .how, .gs-list, details.sec') || btn.parentElement;
+  const root = wiz || btn.closest('.care-pics, .strip, .how, .gs-list, .sec') || btn.parentElement;
   const els = [...root.querySelectorAll('[data-zoom]')];
   const items = els.map(el => { const li = el.closest('.gstep'); return { src: el.dataset.zoom, cap: el.dataset.cap || '', step: li ? Number(li.dataset.i) : null, title: li ? (li.querySelector('h3') || {}).textContent || '' : '' }; });
   let i = Math.max(0, els.indexOf(btn));
@@ -602,7 +650,7 @@ let ciMode = null;
 function videoCard(id, title, poster) {
   return `<div class="tour"><div class="frame" data-yt="${esc(id)}">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" width="640" height="360">` : ''}
     <button class="play" aria-label="${esc(T().playvid)}: ${esc(title)}"><span>${icon('play')}</span></button></div>
-    <div class="row"><b class="grow small">${esc(title)}</b><a class="small" href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener noreferrer">${esc(T().ytopen)}</a></div></div>`;
+    <div class="row"><b class="grow small">${esc(title)}</b><a class="btn btn-soft btn-sm yt-open" href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener noreferrer">${icon('play')} ${esc(T().ytopen)}</a></div></div>`;
 }
 function accessHtml() {
   const t = T(), a = V.access;
@@ -825,14 +873,24 @@ function wireVideos(root) {
 // ---------- events ----------
 function wire() {
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; try { localStorage.setItem('sh1_lang', lang); } catch {} document.documentElement.lang = lang === 'ms' ? 'ms' : 'en'; render(); });
-  app.querySelectorAll('details.sec').forEach(d => d.addEventListener('toggle', () => { const id = d.id.slice(2); d.open ? open.add(id) : open.delete(id); }));
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = (e) => {
-    e.preventDefault(); const id = b.dataset.go; const el = document.getElementById('s-' + id); if (!el) return;
-    el.open = true; open.add(id); el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    e.preventDefault(); const id = b.dataset.go; const el = showSec(id); if (!el) return;
     const f = el.querySelector('input, button.btn'); f && setTimeout(() => f.focus({ preventScroll: true }), 300);
   });
   app.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { ciMode = b.dataset.ci; rerender('in'); });
   wireWiz(app);
+  app.querySelectorAll('[data-stg]').forEach(b => b.onclick = () => setStage(b.dataset.stg));
+  app.querySelectorAll('[data-bar]').forEach(b => b.onclick = () => { const k = b.dataset.bar;
+    if (k === 'home') { setStage(autoStage(), { scroll: false }); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    else showSec(k === 'in' ? (V.booking.status.guest === 'checked_out' ? 'out' : document.getElementById('s-in') ? 'in' : 'out') : k === 'guide' ? (document.getElementById('s-home') ? 'home' : 'pay') : 'help'); });
+  // swipe between stages, but never when the finger starts on something that scrolls or swipes on its own
+  const pg = app.querySelector('.stg-pages');
+  if (pg) { let sx = null, sy = 0;
+    pg.addEventListener('touchstart', (e) => { const el = e.target; if (el.closest('.strip, .wiz, .care-pics, .gal, .lb, input, textarea, select, iframe, .tm-chips, [data-noswipe]')) { sx = null; return; }
+      for (let n = el; n && n !== pg; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 4 && getComputedStyle(n).overflowX !== 'visible') { sx = null; return; }
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    pg.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+      if (Math.abs(dx) > 70 && Math.abs(dy) < 45) { const i = STAGES.indexOf(stage) + (dx < 0 ? 1 : -1); if (i >= 0 && i < 4) setStage(STAGES[i], { dir: dx < 0 ? 1 : -1 }); } }, { passive: true }); }
   app.querySelectorAll('[data-vid]').forEach(b => b.onclick = () => videoSheet(b.dataset.vid, b.dataset.vt || ''));
   app.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => zoomFrom(b));
   app.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => lightbox(Number(b.dataset.ph)));

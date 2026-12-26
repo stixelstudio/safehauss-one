@@ -131,6 +131,12 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
     await g.screenshot({ path: `${SHOTS}/guest-top-${w}.png` });
     if (w === 390) {
       check('G01', (await g.textContent('.next h2')).includes('Confirm your arrival'), 'next action = arrival, no login');
+      { const tabs = await g.$$eval('.stg-t', e => e.map(x => x.dataset.stg)), vis = await g.$$eval('.stg-p', e => e.filter(x => !x.hidden).map(x => x.id));
+        await g.click('.stg-t[data-stg=stay]'); const vis2 = await g.$$eval('.stg-p', e => e.filter(x => !x.hidden).map(x => x.id));
+        await g.click('[data-bar=in]'); const vis3 = await g.$$eval('.stg-p', e => e.filter(x => !x.hidden).map(x => x.id));
+        check('G-stg', tabs.join() === 'before,arrive,stay,out' && vis.join() === 'st-before' && vis2.join() === 'st-stay' && vis3.join() === 'st-arrive' && await g.isVisible('.gbar'),
+          'stay shown as 4 stages left → right (one page at a time), bottom bar jumps to check-in');
+        await g.click('.stg-t[data-stg=before]'); }
       const raw = await g.evaluate(() => document.body.innerText);
       check('B02-page', !raw.includes('600.00') || raw.includes('RM600.00'), 'direct guest sees accommodation (direct is allowed)');
       // arrival (KK: no car questions)
@@ -147,7 +153,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
       await g.waitForSelector('.toast');
       check('B04-save', !(await g.textContent('.next h2')).includes('Confirm'), `arrival saved, next action moved (${((Date.now() - ta) / 1000).toFixed(1)}s)`);
       // gallery
-      await g.click('#s-gallery summary');
+      await g.evaluate((id) => SHG.show(id), 'gallery'); await g.waitForTimeout(150);
       await g.screenshot({ path: `${SHOTS}/guest-gallery-390.png` });
       const tours = await g.$$eval('#s-gallery [data-yt]', els => els.map(e => e.dataset.yt));
       check('G02-ui', tours.length === 2 && tours.includes('Memg7IbnD4U') && tours.includes('h_rmujLgfPs'), 'Entire Home shows both room tours');
@@ -171,15 +177,15 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
       await g.keyboard.press('Escape');
       // BM toggle
       await g.click('[data-l=ms]');
-      check('G01-bm', (await g.textContent('#s-booking summary')).includes('Tempahan saya'), 'BM toggle works');
+      check('G01-bm', (await g.textContent('#s-booking .sec-h')).includes('Tempahan saya'), 'BM toggle works');
       await g.click('[data-l=en]');
       // check-in guide
-      await g.click('#s-in summary');
+      await g.evaluate((id) => SHG.show(id), 'in'); await g.waitForTimeout(150);
       await g.screenshot({ path: `${SHOTS}/guest-checkin-kk-390.png`, fullPage: false });
       const imgs = await g.$$eval('#s-in img', els => els.filter(e => e.complete && e.naturalWidth === 0).length);
       check('G06-kk-img', imgs === 0, 'KK step photos load');
       // video play
-      await g.evaluate(() => { document.getElementById('s-gallery').open = true; });
+      await g.evaluate(() => { SHG.show('gallery'); });
       await g.click('#s-gallery [data-yt] .play >> nth=0');
       check('G04-play', (await g.$$('#s-gallery iframe')).length === 1, 'video embeds only after explicit play');
     }
@@ -198,7 +204,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await k.click('[data-ncar="3"]');
   check('B04-kj-3', (await k.$$('#af [data-car]')).length === 3, 'choose 3 cars → three car cards');
   await k.screenshot({ path: `${SHOTS}/guest-arrival-kj-390.png`, fullPage: false });
-  await k.click('#s-in summary');
+  await k.evaluate((id) => SHG.show(id), 'in'); await k.waitForTimeout(150);
   const steps = await k.$$eval('#s-in .gstep', els => els.length), strips = await k.$$eval('#s-in .strip .sp', els => els.length), vbtn = await k.$$eval('#s-in .gstep [data-vid]', els => els.length);
   check('G06-kj-steps', steps >= 8 && strips >= 20 && vbtn === steps, `detailed check-in: ${steps} steps, ${strips} route photos, a video on every step`);
   const bar = () => k.$eval('#s-in .wiz-bar i', e => Math.round(parseFloat(e.style.width)));
@@ -219,7 +225,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('G06-kj-img', broken.length === 0, 'Kajang step-by-step photos load' + (broken.length ? ' broken: ' + broken.join(',') : ''));
   const kjTours = await k.$$eval('#s-gallery [data-yt]', els => els.length);
   check('G03-ui', kjTours === 0, 'Kajang gallery has no invented tour');
-  await k.click('#s-gallery summary');
+  await k.evaluate((id) => SHG.show(id), 'gallery'); await k.waitForTimeout(150);
   await k.screenshot({ path: `${SHOTS}/guest-gallery-kj-390.png` });
   await k.close();
 
@@ -238,7 +244,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hp.click('#rf button[type=submit]'); await hp.waitForSelector('#rf', { state: 'detached' });
   const g3 = await newPage(390, 844);
   await g3.goto(kjLink); await g3.waitForSelector('.next');
-  await g3.evaluate(() => { document.getElementById('s-arrival').open = true; });
+  await g3.evaluate(() => { SHG.show('arrival'); });
   await g3.click('label:has(input[name=mode][value=one]) span');
   await g3.fill('#af input[name=plate]', 'wxy 1234');
   await g3.selectOption('#af select[name=eta]', 'unsure');
@@ -247,7 +253,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('B04-kj-required', /model|colour|warna/i.test(await g3.textContent('#aerr')) && (await g3.$$('#af [aria-invalid=true]')).length === 2, 'missing car model/colour is refused on the page');
   await g3.fill('#af input[name=model]', 'Perodua Myvi'); await g3.fill('#af input[name=colour]', 'White');
   await g3.click('#af button[type=submit]'); await g3.waitForSelector('#s-arrival .pill.ok');
-  await g3.evaluate(() => { document.getElementById('s-pay').open = true; });
+  await g3.evaluate(() => { SHG.show('pay'); });
   const qrOk = await g3.evaluate(async () => { const i = document.querySelector('.payqr'); if (!i) return false; await i.decode().catch(() => {}); return i.naturalWidth > 0; });
   check('P-ui-qr', qrOk && await g3.isVisible('[data-pm=qr]') && !(await g3.isVisible('[data-pm=bank]')), 'DuitNow QR shown first when the host has one');
   await g3.click('label:has(input[name=pm][value=bank]) span');
@@ -258,12 +264,12 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('P-ui-plan', lockAmt === '100.00' && fullAmt === '450.00', `direct guest chooses deposit only (${lockAmt}) or full (${fullAmt})`);
   await g3.screenshot({ path: `${SHOTS}/guest-pay-390.png`, fullPage: false });
   // Late checkout request → host answers in Today → guest sees the answer
-  await g3.evaluate(() => { document.getElementById('s-time').open = true; });
+  await g3.evaluate(() => { SHG.show('time'); });
   const chips = await g3.$$eval('fieldset[data-tm=late_checkout] .tchip', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
   check('T-ui-one', (await g3.$$('#tmf button[type=submit]')).length === 1, 'one Send button for check-in and checkout together');
   await g3.click('fieldset[data-tm=late_checkout] label.tchip:has(input[value="13:00"]) span');
   await g3.click('#tmf button[type=submit]'); await g3.waitForSelector('#s-time .tm-st');
-  check('T-ui-guest', chips.some(c => /12:00.*(Free|Percuma)/i.test(c)) && chips.some(c => /1:00.*\+RM/.test(c)) && /waiting|menunggu/i.test(await g3.textContent('#s-time .tm-st')) && (await g3.$$('#s-time a.btn-wa')).length === ((await g3.$$('.g-wa')).length ? 1 : 0),
+  check('T-ui-guest', chips.some(c => /12:00.*(Free|Percuma)/i.test(c)) && chips.some(c => /1:00.*\+RM/.test(c)) && /waiting|menunggu/i.test(await g3.textContent('#s-time .tm-st')) && (await g3.$$('#s-time a.btn-wa')).length === ((await g3.$$('.gbar-wa')).length ? 1 : 0),
     'checkout choices (12:00 free, 1 PM +fee) → request pending + WhatsApp host button: ' + chips.slice(0, 3).join(' | '));
   await g3.locator('#s-time').screenshot({ path: `${SHOTS}/guest-times-390.png` });
   await hp.goto(BASE + '/host#bookings'); await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-treq]');
@@ -273,9 +279,9 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hp.click('#trf [data-dec=decline]'); await hp.waitForSelector('.sheet a.btn-wa');
   const waHref = await hp.getAttribute('.sheet a.btn-wa', 'href');
   await hp.click('.sheet [data-close]'); await hp.goto(BASE + '/host#more');
-  await g3.reload(); await g3.waitForSelector('.next'); await g3.evaluate(() => { document.getElementById('s-time').open = true; });
+  await g3.reload(); await g3.waitForSelector('.next'); await g3.evaluate(() => { SHG.show('time'); });
   check('T-ui-host', Number(feeSug) > 0 && /^https:\/\/wa\.me\/\d+\?text=/.test(waHref) && /not available|tidak dapat/i.test(await g3.textContent('#s-time')), `host sees suggested fee RM${feeSug}, declines, gets a WhatsApp reply link; guest link shows the answer`);
-  await g3.evaluate(() => { document.getElementById('s-pay').open = true; });
+  await g3.evaluate(() => { SHG.show('pay'); });
   await g3.click('label:has(input[name=pm][value=bank]) span'); await g3.click('label:has(input[name=plan][value=full]) span');
   await g3.locator('#s-pay').scrollIntoViewIfNeeded();
   await g3.setInputFiles('#pf input[name=file]', demoReceipt);
@@ -299,7 +305,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hp.waitForSelector('#vqf .pill.ok');
   await hp.screenshot({ path: `${SHOTS}/host-detail-paid-1440.png` });
   await g3.reload(); await g3.waitForSelector('.next');
-  await g3.evaluate(() => { document.getElementById('s-pay').open = true; document.getElementById('s-in').open = true; });
+  await g3.evaluate(() => { SHG.show('in'); SHG.show('pay'); });
   const docs = await g3.$$eval('#s-pay a.doc', as => as.map(a => a.getAttribute('data-api-href')));
   const pdf = await g3.evaluate(async (u) => { try { const x = await SH.fetchBlob(u); return { ok: true, type: x.blob.type }; } catch (e) { return { ok: false, type: e.message }; } }, docs[docs.length - 1]);
   check('D01-ui', docs.length === 3 && pdf.ok && pdf.type === 'application/pdf', `guest has ${docs.length} PDFs (INV, OR, DR), download OK`);
@@ -315,12 +321,12 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
     check('A01-step-pin', mytHour >= 12 ? big.includes('0000') : lock.length >= 1, mytHour >= 12 ? 'mailbox step shows the PIN big: ' + big.join(',') : 'mailbox step shows a locked PIN placeholder'); }
   const vqOk = await g3.evaluate(async () => { const i = [...document.querySelectorAll('#s-in .payqr')][0]; if (!i) return false; await i.decode().catch(() => {}); return i.naturalWidth > 0; });
   check('A02-ui', vqOk, 'guest sees the uploaded management Visitor QR');
-  await g3.locator('#s-in').scrollIntoViewIfNeeded();
+  await g3.evaluate(() => SHG.show('in')); await g3.waitForTimeout(150);
   await g3.screenshot({ path: `${SHOTS}/guest-access-390.png` });
   for (const w of [320, 1024]) { await g3.setViewportSize({ width: w, height: 800 }); check('UX01-pay-' + w, await noHScroll(g3), `pay/access sections fit at ${w}px`); }
   // ---- P04: checkout → housekeeping → inspect & refund → transfer ----
   await g3.setViewportSize({ width: 390, height: 844 });
-  await g3.evaluate(() => { document.getElementById('s-out').open = true; });
+  await g3.evaluate(() => { SHG.show('out'); });
   await g3.locator('#cof').scrollIntoViewIfNeeded();
   await g3.screenshot({ path: `${SHOTS}/guest-checkout-390.png` });
   await g3.click('#cof button[type=submit]');
@@ -382,7 +388,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
     const href = await hp.getAttribute('details:has(summary:has-text("Refund transferred")) a.btn-wa', 'href');
     check('R-ui-wa', box.includes('RM90') && box.includes('DEMO-OUT-0001') && /Deduction/.test(box) && /^https:\/\/wa\.me\/\d+\?text=/.test(href || ''), 'refund-transferred WhatsApp message ready with amount, bank ref and deduction'); }
   await g3.reload(); await g3.waitForSelector('.next');
-  await g3.evaluate(() => { document.getElementById('s-out').open = true; document.getElementById('s-pay').open = true; });
+  await g3.evaluate(() => { SHG.show('pay'); SHG.show('out'); });
   const rc2 = await g3.textContent('#rcard');
   const gdocs = await g3.$$eval('#s-pay a.doc', as => as.map(a => a.textContent));
   check('R-ui-guest', /Refunded/.test(rc2) && rc2.includes('RM90.00') && gdocs.some(x => /SH-RF-/.test(x)) && gdocs.some(x => /SH-DS-/.test(x)) && !gdocs.some(x => /PV|RV/.test(x)), 'guest sees Refunded RM90 with itemised deduction + RF/DS (no PV/RV)');
