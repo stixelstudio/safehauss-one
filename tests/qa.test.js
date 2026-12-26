@@ -217,7 +217,7 @@ test('S03 public surface scan: no secrets, admin media, host QR, trackers or thi
     if (/<script[^>]+src=["']https?:/i.test(s)) problems.push('third-party script in ' + f);
     if (/03_ADMIN_ONLY|duitnow-qr-host-preview/i.test(s)) problems.push('private media reference in ' + f);
     if (/[?&](code|pin|host_code)=/i.test(s)) problems.push('query-string code in ' + f);
-    if (/localStorage\.setItem\((?!'sh1_lang')/.test(s)) problems.push('localStorage use beyond language in ' + f);
+    if (/localStorage\.setItem\((?!'sh1_h?lang')/.test(s)) problems.push('localStorage use beyond language in ' + f);
     if (/\b(ls|ss)\.set\('(?!sh1_sid'|sh1_dev'|sh1_tips')/.test(s)) problems.push('browser storage key beyond session/limit id in ' + f);
   }
   for (const f of assets) if (/admin|duitnow|qr|pin|plate|passport|ic[-_]?card|face/i.test(path.basename(f))) problems.push('suspicious asset name ' + path.relative(ROOT, f));

@@ -105,6 +105,12 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
     check('HOST-stages', tabs.join() === 'before,arrive,stay,out' && vis === 1 && outVis.join() === 'out' && await p.isVisible('.sheet .bstat'),
       'booking screen: 4 stage tabs, one shown at a time; cancel needs the booking code typed (wrong code changes nothing)');
     await p.click('.sheet [data-bst=before]'); }
+  { await p.keyboard.press('Escape'); await p.evaluate(() => localStorage.setItem('sh1_hlang', 'ms')); await p.reload(); await p.waitForSelector('.bk');
+    const nav = await p.textContent('.bottom-nav'), top = await p.textContent('.topbar');
+    await p.click('.bk >> nth=0'); await p.waitForSelector('.sheet .bst'); const tabs = await p.textContent('.sheet .bst'), wa = await p.$$eval('.sheet .share-box', e => e.length);
+    check('HOST-bm', /Tempahan/.test(nav) && /Kalendar/.test(nav) && /Tempahan baru/.test(top) && /Sebelum/.test(tabs) && /Ketibaan/.test(tabs) && wa > 0,
+      'host app in BM after choosing BM: nav, top bar and booking stages translated');
+    await p.keyboard.press('Escape'); await p.evaluate(() => localStorage.setItem('sh1_hlang', 'en')); await p.reload(); await p.waitForSelector('.bk'); await p.click('.bk >> nth=0'); await p.waitForSelector('.sheet >> text=Payable to host'); }
   await p.screenshot({ path: `${SHOTS}/host-detail-1440.png` });
 
   // host responsive

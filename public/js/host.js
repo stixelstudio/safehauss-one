@@ -54,12 +54,13 @@ function loginView(msg) {
   app.innerHTML = `${S.staging ? '<div class="staging">STAGING · demo data only</div>' : ''}
   <main class="login"><form class="card stack" id="lf" autocomplete="off">
     <img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="180" height="75">
-    <h1>Host access</h1>
+    <div class="row between"><h1>Host access</h1>${SHL.seg()}</div>
     <label class="f">Host code<input id="code" type="password" inputmode="text" autocomplete="current-password" required autofocus></label>
     <div id="lerr" class="err ${msg ? '' : 'hidden'}" role="alert">${esc(msg || '')}</div>
     <button class="btn btn-primary btn-block" type="submit">Enter</button>
     <p class="small muted">Codes are checked on the server. Never share your code.</p>
   </form></main>`;
+  SHL.wire(app);
   document.getElementById('lf').onsubmit = (ev) => {
     ev.preventDefault();
     const btn = ev.target.querySelector('button');
@@ -408,7 +409,7 @@ async function finPayouts() {
 }
 async function finExpenses() {
   const [r, rb] = await Promise.all([cget('/api/host/finance/expenses?' + fq()), cget('/api/host/finance/recurring')]);
-  const mo = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const mo = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString(SHL.loc, { month: 'short', year: 'numeric', timeZone: 'UTC' });
   const bills = rb.bills.filter(b => b.active).map(b => `<div class="money-line"><span><b>${esc(b.description)}</b><br><span class="small muted">${esc(propShort(b.property_id))} · ${b.varies ? 'amount changes monthly' : rm(b.amount_sen) + ' / month'}</span></span>
     <span class="row wrap gap">${b.due.length ? b.due.map(m => canWrite() ? `<button class="btn btn-line btn-sm" data-bill="${esc(b.id)}" data-m="${m}" data-v="${b.varies ? 1 : ''}" data-desc="${esc(b.description)}" data-amt="${b.amount_sen || ''}">+ ${esc(mo(m))}</button>` : `<span class="pill warn">${esc(mo(m))} due</span>`).join('') : '<span class="pill ok">Up to date</span>'}</span></div>`).join('');
   const billCard = `<div class="card stack"><div class="row between"><h2>Monthly bills</h2>${canWrite() ? '<button class="btn btn-line btn-sm" data-fa="bill">+ Bill</button>' : ''}</div>
@@ -841,6 +842,7 @@ function moreView() {
   const pol = S.policies.filter(p => p.source !== 'direct').map(p => `<label class="money-line swl"><span>${esc(p.property_id === 'kajang2' ? 'Kajang 2' : 'Sutera Bay KK')} · ${esc(SRC[p.source])}</span>
     <span class="sw"><input type="checkbox" role="switch" data-pol="${esc(p.property_id + '/' + p.source)}" ${p.allow_offplatform ? 'checked' : ''}><i aria-hidden="true"></i><b>${p.allow_offplatform ? 'ON' : 'OFF'}</b></span></label>`).join('');
   shell('more', 'More', `${hint('more', 'Settings: payment details guests see, door codes, and your host code.')}<div class="cols"><div class="card stack"><h2>Signed in</h2><p>${esc(S.user.name)} · <span class="pill">${esc(S.user.role)}</span></p>
+    <div class="row between"><span>Language</span>${SHL.seg()}</div>
     <button class="btn btn-line" id="chg">Change host code</button><button class="btn btn-line" id="lo">Log out</button></div>
     <div class="card stack"><h2>Charges by source</h2><p class="small muted"><b>ON:</b> Agoda / Airbnb guests pay the refundable deposit and any extra charges (late checkout, extra car…) in their guest link. The room price is still paid on the platform. <b>OFF:</b> nothing is collected here. Direct bookings always pay here.</p>${pol}
       ${(S.otaDep || []).length ? `<div class="note warn small stack" id="otadep"><b>${S.otaDep.length} Airbnb/Agoda booking${S.otaDep.length > 1 ? 's' : ''} made earlier ${S.otaDep.length > 1 ? 'have' : 'has'} no security deposit yet:</b>
@@ -872,6 +874,7 @@ function moreView() {
   document.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => quickSheet(b.dataset.qr));
   document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => secretsForm(b.dataset.sec));
   document.getElementById('chg').onclick = codeForm;
+  SHL.wire(app);
   const od = document.getElementById('otadep-go');
   if (od) od.onclick = () => busy(od, async () => { try { const r = await api('POST', '/api/host/ota-deposits'); toast(`Deposit added to ${r.added} booking${r.added === 1 ? '' : 's'}`); await loadUnits(); moreView(); } catch (e) { toast(e.message, true); } });
   document.querySelectorAll('[data-pol]').forEach(cb => cb.onchange = async () => {
@@ -1276,7 +1279,7 @@ function arrivalSection(b) {
         <input type="file" accept="image/*,application/pdf" required aria-label="Overnight parking form (photo or PDF)"><button class="btn btn-line btn-sm" type="submit">${b.visitor_qr ? 'Replace' : 'Upload'} parking form</button></form>` : '';
   const active = b.status.booking === 'confirmed';
   const accHtml = `<div class="money-line"><span>Access codes</span><span class="pill ${acc.status === 'released' ? 'ok' : acc.status === 'pending' ? 'warn' : ''}">${ACC[acc.status]}</span></div>
-    ${acc.reasons.length && acc.status !== 'revoked' && acc.status !== 'expired' ? `<p class="small muted">Waiting for: ${acc.reasons.map(r => WHY[r] || r).join(', ')}${acc.release_at ? ' · releases ' + esc(new Date(acc.release_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}</p>` : ''}
+    ${acc.reasons.length && acc.status !== 'revoked' && acc.status !== 'expired' ? `<p class="small muted">Waiting for: ${acc.reasons.map(r => WHY[r] || r).join(', ')}${acc.release_at ? ' · releases ' + esc(new Date(acc.release_at).toLocaleString(SHL.loc, { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}</p>` : ''}
     ${active && acc.status !== 'released' && acc.status !== 'expired' ? (acc.host_released ? '<p class="small"><span class="pill ok">Released by you</span> Codes show from 5:00 AM on check-in day.</p>' : '<button class="btn btn-primary btn-sm" data-acc="release">Release codes for check-in day</button><p class="small muted">Shows the codes from 5:00 AM on check-in day. Deposit must be paid' + (b.property_id === 'kajang2' ? ' and the car plate given' : '') + '.</p>') : ''}
     ${active && acc.status === 'released' ? '<button class="btn btn-line btn-sm" data-acc="revoke">Hide codes…</button>' : ''}`;
   return `<div class="card stack"><h3>Arrival &amp; access</h3>${arr}${vq}${accHtml}</div>`;
@@ -1354,7 +1357,7 @@ function turnSection(b) {
   const r = b.refund, hk = b.housekeeping;
   if (!r && !hk) return '';
   let h = '<div class="card stack"><h3>Checkout &amp; refund</h3>';
-  if (r && r.checkout) h += `<p class="small">Checked out ${esc(new Date(r.checkout.submitted_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}${r.checkout.by_host ? ' · manual by host' : ''}
+  if (r && r.checkout) h += `<p class="small">Checked out ${esc(new Date(r.checkout.submitted_at).toLocaleString(SHL.loc, { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}${r.checkout.by_host ? ' · manual by host' : ''}
     ${r.checkout.key_photo_file_id ? ` · <a href="#" data-api-href="/api/host/files/${esc(r.checkout.key_photo_file_id)}" target="_blank" rel="noopener">key photo</a>` : ''}${r.checkout.exception_note ? `<br><span class="muted">${esc(r.checkout.exception_note)}</span>` : ''}</p>`;
   if (hk) {
     h += `<div class="row">${['inspection', 'cleaning', 'laundry'].map(k => `<span class="pill ${HKS[hk.tasks[k].status]}">${k}: ${esc(k === 'inspection' && hk.tasks[k].result ? hk.tasks[k].result.replace('_', ' ') : hk.tasks[k].status.replace('_', ' '))}</span>`).join('')}
@@ -1410,7 +1413,7 @@ async function hkSheet(id) {
   const ld = sheet('Housekeeping link', LOADING);
   let r; try { r = await api('POST', `/api/host/bookings/${id}/hk-link`, {}); } catch (e) { ld.close(); return toast(e.message, true); }
   ld.close();
-  const sh = sheet('Housekeeping link', `<div class="stack"><p class="small muted">Scoped to this unit and turnover; valid until ${esc(new Date(r.expires_at).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}. Shows no guest contact, bank details or amounts.</p>
+  const sh = sheet('Housekeeping link', `<div class="stack"><p class="small muted">Scoped to this unit and turnover; valid until ${esc(new Date(r.expires_at).toLocaleString(SHL.loc, { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}. Shows no guest contact, bank details or amounts.</p>
     <div id="hkm">${hkMsg(r)}</div>
     <a class="small" href="${esc(r.link)}" target="_blank" rel="noopener">Open the task page</a></div>`);
   const wire = () => { const m = sh.el.querySelector('#hkm'); m.querySelector('#hkc').onclick = async () => { if (await copy(WAL === 'ms' && r.text_ms ? r.text_ms : r.text)) toast('Copied'); }; wireWal(m, () => { m.innerHTML = hkMsg(r); wire(); }); };
