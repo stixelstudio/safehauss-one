@@ -138,7 +138,7 @@ Object.assign(TX.en, {
   amount_now: 'Amount to pay', upload: 'Upload your receipt', file_tip: 'Tap to choose a screenshot or PDF', file_need: 'Please choose your receipt file first.',
   swipe: 'Swipe the photos → tap one to enlarge', step_n: 'Step', stepof: 'Step {n} of {m}', vid_step: 'Watch this step on video', vid_full: 'Not sure? Watch the full video',
   vid_top: 'Full video first:', vid_top_d: 'watch it once, then follow the photo steps below.', overview: 'Overview',
-  care_h: 'Please look after the home', care_ex: 'Real examples — please don’t leave the home like this', charges_h: 'Damage & penalty charges', rules_key: 'Most important', rules_all: 'Also please',
+  how_power: 'Power — which setting?', how_foods: 'Reheating guide', how_rules: 'Microwave rules — strictly', care_h: 'Please look after the home', care_ex: 'Real examples — please don’t leave the home like this', charges_h: 'Damage & penalty charges', rules_key: 'Most important', rules_all: 'Also please',
   must_title: 'Must do before you leave', must_sub: 'These are checked at every inspection. Missing ones may be deducted from your deposit.',
   refuse_title: 'Where to throw rubbish (Refuse Room)', refuse_vid: 'Watch: way to the Refuse Room', full_list: 'Full checkout list',
 });
@@ -176,7 +176,7 @@ Object.assign(TX.ms, {
   amount_now: 'Jumlah perlu dibayar', upload: 'Muat naik resit anda', file_tip: 'Tekan untuk pilih tangkapan skrin atau PDF', file_need: 'Sila pilih fail resit dahulu.',
   swipe: 'Leret gambar → tekan untuk besarkan', step_n: 'Langkah', stepof: 'Langkah {n} daripada {m}', vid_step: 'Tonton langkah ini dalam video', vid_full: 'Kurang faham? Tonton video penuh',
   vid_top: 'Tonton video penuh dulu:', vid_top_d: 'sekali sahaja, kemudian ikut langkah bergambar di bawah.', overview: 'Ringkasan',
-  care_h: 'Sila jaga rumah', care_ex: 'Contoh sebenar — sila jangan tinggalkan rumah begini', charges_h: 'Caj kerosakan & penalti', rules_key: 'Paling penting', rules_all: 'Juga sila',
+  how_power: 'Kuasa — tetapan mana?', how_foods: 'Panduan memanaskan makanan', how_rules: 'Peraturan microwave — wajib', care_h: 'Sila jaga rumah', care_ex: 'Contoh sebenar — sila jangan tinggalkan rumah begini', charges_h: 'Caj kerosakan & penalti', rules_key: 'Paling penting', rules_all: 'Juga sila',
   must_title: 'Wajib buat sebelum keluar', must_sub: 'Semua ini diperiksa setiap kali. Yang tertinggal boleh dipotong daripada deposit.',
   refuse_title: 'Tempat buang sampah (Bilik Sampah)', refuse_vid: 'Tonton: jalan ke Bilik Sampah', full_list: 'Senarai checkout penuh',
 });
@@ -601,6 +601,7 @@ function homeHtml() {
   const card = (x, extra = '') => `<div class="tip"><span class="tip-e" aria-hidden="true">${tipE(x)}</span><div><b>${esc(L(x.t))}</b>${extra}<div class="small">${esc(L(x.d || x.notes || ''))}</div></div></div>`;
   let h = items.length ? `<div class="tips">${items.map(x => card(x)).join('')}</div>` : '';
   if (c.lockTip) h += `<div class="note info small">🔐 ${esc(L(c.lockTip))}</div>`;
+  h += howtoHtml();
   if (c.facilities && c.facilities.length) h += `<h3>🏢 ${esc(t.cats.facilities)}</h3><div class="tips">${c.facilities.map(f => card(f, `<div class="tip-meta">${f.where ? `<span>📍 ${esc(L(f.where))}</span>` : ''}${f.hours ? `<span>🕘 ${esc(L(f.hours))}</span>` : ''}</div>`)).join('')}</div>`;
   const tut = c.tutorials.filter(v => v.group === 'house' || v.group === 'co-before');
   if (tut.length) h += `<div class="stack">${tut.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
@@ -618,6 +619,20 @@ function careHtml() {
     ${(c.items || []).some(x => (x.img || []).length) ? `<p class="small"><b>✕ ${esc(t.care_ex)}</b></p>` : ''}
     <div class="care">${c.items.map(x => `<div class="care-i ${x.lock ? 'lock' : ''}"><div class="tip"><span class="tip-e" aria-hidden="true">${x.lock ? '🔒' : (RULE_E[x.ic] || '•')}</span><div><b>${esc(L(x.t))}</b><div class="small">${esc(L(x.d))}</div></div></div>${pics(x)}</div>`).join('')}</div>
     ${c.deposit ? `<div class="note warn small">⚠️ ${esc(L(c.deposit))}</div>` : ''}`;
+}
+// Step-by-step how-tos (stove, microwave): steps with photos, settings tables, strict rules.
+function howtoHtml() {
+  const t = T(), list = V.content.howto || [];
+  const rows = (a) => `<div class="howt">${a.map(r => `<div><span class="he" aria-hidden="true">${r.e}</span><div><b class="hv">${esc(L(r.v))}</b><span>${esc(L(r.t))}</span></div></div>`).join('')}</div>`;
+  return list.map(h => `<details class="how"><summary><span aria-hidden="true">${h.e}</span> ${esc(L(h.t))}</summary><div class="stack">
+    ${h.intro ? `<p class="small">${esc(L(h.intro))}</p>` : ''}
+    ${h.img ? `<button type="button" class="gs-img" data-zoom="${esc(h.img)}" data-cap="${esc(L(h.t))}"><img src="${esc(h.img)}" alt="${esc(L(h.t))}" loading="lazy" width="1280" height="960"></button>` : ''}
+    ${(h.steps || []).length ? stepCards(h.steps, null, 'how-' + h.id) : ''}
+    ${(h.notes || []).map(n => `<div class="note warn small">⚠️ ${esc(L(n))}</div>`).join('')}
+    ${(h.power || []).length ? `<h3 class="rh">⚡ ${esc(t.how_power)}</h3>${rows(h.power)}` : ''}
+    ${(h.foods || []).length ? `<h3 class="rh">🍽️ ${esc(t.how_foods)}</h3>${rows(h.foods)}${h.foodsNote ? `<p class="small muted">${esc(L(h.foodsNote))}</p>` : ''}` : ''}
+    ${(h.rules || []).length ? `<h3 class="rh">🚫 ${esc(t.how_rules)}</h3><ul class="rules2">${h.rules.map(r => `<li class="key"><span class="re" aria-hidden="true">⚠️</span><span>${esc(L(r))}</span></li>`).join('')}</ul>` : ''}
+  </div></details>`).join('');
 }
 function rulesHtml() {
   const t = T(), rules = V.content.rules || [];

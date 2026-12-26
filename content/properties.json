@@ -1114,8 +1114,8 @@
      "ms": "Peti sejuk & microwave"
     },
     "d": {
-     "en": "Fridge for your food and drinks: please empty it at checkout. Microwave: top dial = power (W), bottom dial = time (minutes). Use microwave-safe containers only, never metal or foil.",
-     "ms": "Peti sejuk untuk makanan dan minuman anda: sila kosongkan semasa checkout. Microwave: pelaras atas = kuasa (W), pelaras bawah = masa (minit). Guna bekas selamat microwave sahaja, jangan logam atau aluminium foil."
+     "en": "Fridge for your food and drinks: please empty it at checkout. Microwave: see “How to use the microwave” below — glass/ceramic plates and bowls provided only; no plastic, paper or foil.",
+     "ms": "Peti sejuk untuk makanan dan minuman anda: sila kosongkan semasa checkout. Microwave: lihat “Cara guna microwave” di bawah — hanya pinggan/mangkuk kaca atau seramik yang disediakan; tiada plastik, kertas atau foil."
     },
     "img": [
      "assets/guide/kj-home-fridge.jpg",
@@ -2383,7 +2383,318 @@
      }
     }
    ]
-  }
+  },
+  "howto": [
+   {
+    "id": "stove",
+    "e": "🔥",
+    "t": {
+     "en": "How to use the gas stove",
+     "ms": "Cara guna dapur gas"
+    },
+    "intro": {
+     "en": "The stove needs electricity only to make the spark. Switch it on, light the flame, then switch it off again — otherwise the stove keeps going “tik-tik”.",
+     "ms": "Dapur hanya perlukan elektrik untuk percikan api. Hidupkan suis, nyalakan api, kemudian matikan semula suis — jika tidak, dapur akan terus berbunyi “tik-tik”."
+    },
+    "steps": [
+     {
+      "t": {
+       "en": "Open the cabinet under the stove",
+       "ms": "Buka kabinet bawah dapur"
+      },
+      "d": {
+       "en": "Open the cabinet door directly under the stove. The stove’s power switch is on the wall inside. Rubbish bags here are for you — but please don’t touch the gas tank, hose or the host’s boxes stored in the cabinet.",
+       "ms": "Buka pintu kabinet betul-betul di bawah dapur. Suis elektrik dapur ada di dinding dalam kabinet. Beg sampah di sini boleh digunakan — tetapi sila jangan sentuh tong gas, hos atau kotak milik host yang disimpan dalam kabinet."
+      },
+      "img": "assets/guide/kj-stove-cabinet.jpg"
+     },
+     {
+      "t": {
+       "en": "Switch ON",
+       "ms": "Hidupkan suis (ON)"
+      },
+      "d": {
+       "en": "Press the switch inside the cabinet to ON — a small red line shows. This only powers the spark.",
+       "ms": "Tekan suis dalam kabinet ke ON — garis merah kecil akan kelihatan. Suis ini hanya untuk percikan api."
+      },
+      "img": "assets/guide/kj-stove-switch.jpg"
+     },
+     {
+      "t": {
+       "en": "Push and turn the knob",
+       "ms": "Tekan dan pusing tombol"
+      },
+      "d": {
+       "en": "Push the knob IN and turn it to the left to the big flame. You will hear “tik-tik”. Keep it pressed for 3–5 seconds after the flame lights, then let go and set the flame you want. No flame after 5 seconds? Turn back to OFF, wait 1 minute and try again.",
+       "ms": "Tekan tombol ke DALAM dan pusing ke kiri ke api besar. Anda akan dengar bunyi “tik-tik”. Terus tekan 3–5 saat selepas api menyala, kemudian lepaskan dan laraskan api. Tiada api selepas 5 saat? Pusing semula ke OFF, tunggu 1 minit dan cuba lagi."
+      },
+      "img": "assets/guide/kj-stove-knob.jpg"
+     },
+     {
+      "t": {
+       "en": "Flame on? Switch OFF below straight away",
+       "ms": "Api dah menyala? Terus matikan suis di bawah"
+      },
+      "d": {
+       "en": "Once the flame is burning, switch the cabinet switch back to OFF. The flame stays on — switching off only stops the annoying “tik-tik” sound.",
+       "ms": "Sebaik sahaja api menyala, matikan semula suis dalam kabinet ke OFF. Api tetap menyala — mematikan suis hanya menghentikan bunyi “tik-tik” yang bising."
+      },
+      "img": "assets/guide/kj-stove-flame.jpg"
+     },
+     {
+      "t": {
+       "en": "Done cooking",
+       "ms": "Siap memasak"
+      },
+      "d": {
+       "en": "Turn the knob back to OFF (upright, ●) and check the flame is out. Never leave cooking unattended, keep tea towels, paper and plastic away from the flame, and let the pan cool before washing.",
+       "ms": "Pusing tombol semula ke OFF (tegak, ●) dan pastikan api padam. Jangan tinggal masakan tanpa pengawasan, jauhkan kain, kertas dan plastik daripada api, dan biar kuali sejuk sebelum dibasuh."
+      },
+      "img": "assets/guide/kj-stove-top.jpg"
+     }
+    ],
+    "notes": [
+     {
+      "en": "Smell gas? Turn the knob OFF, open the windows, do not switch anything on or off, and WhatsApp the host right away.",
+      "ms": "Terhidu bau gas? Pusing tombol ke OFF, buka tingkap, jangan hidup/matikan apa-apa suis, dan WhatsApp host segera."
+     }
+    ]
+   },
+   {
+    "id": "microwave",
+    "e": "📡",
+    "t": {
+     "en": "How to use the microwave",
+     "ms": "Cara guna microwave"
+    },
+    "intro": {
+     "en": "Top dial = power (W). Bottom dial = time (minutes). Put the food in, close the door, choose the power, then turn the timer — it starts by itself and rings when done. For under 1 minute, turn the timer gently to the small marks just after 0.",
+     "ms": "Tombol atas = kuasa (W). Tombol bawah = masa (minit). Masukkan makanan, tutup pintu, pilih kuasa, kemudian pusing pemasa — ia mula sendiri dan berbunyi bila siap. Untuk bawah 1 minit, pusing perlahan ke tanda kecil selepas 0."
+    },
+    "img": "assets/guide/kj-microwave-dials.jpg",
+    "power": [
+     {
+      "e": "🔥",
+      "t": {
+       "en": "Reheat most food & drinks",
+       "ms": "Panaskan kebanyakan makanan & minuman"
+      },
+      "v": {
+       "en": "700 W (high)",
+       "ms": "700 W (tinggi)"
+      }
+     },
+     {
+      "e": "🍛",
+      "t": {
+       "en": "Lauk, rice dishes, fried food — heats evenly",
+       "ms": "Lauk, nasi, makanan goreng — panas sekata"
+      },
+      "v": {
+       "en": "500 W (medium)",
+       "ms": "500 W (sederhana)"
+      }
+     },
+     {
+      "e": "🍞",
+      "t": {
+       "en": "Bread, buns, pastries — stays soft",
+       "ms": "Roti, pau, pastri — kekal lembut"
+      },
+      "v": {
+       "en": "380 W (low)",
+       "ms": "380 W (rendah)"
+      }
+     },
+     {
+      "e": "❄️",
+      "t": {
+       "en": "Defrost frozen food",
+       "ms": "Nyahbeku makanan sejuk beku"
+      },
+      "v": {
+       "en": "250 W (defrost)",
+       "ms": "250 W (defrost)"
+      }
+     },
+     {
+      "e": "🧈",
+      "t": {
+       "en": "Keep warm / soften butter",
+       "ms": "Kekal panas / lembutkan mentega"
+      },
+      "v": {
+       "en": "120 W",
+       "ms": "120 W"
+      }
+     }
+    ],
+    "foods": [
+     {
+      "e": "🍚",
+      "t": {
+       "en": "Rice — 1 plate: sprinkle 1 tbsp water, cover with a bowl",
+       "ms": "Nasi — 1 pinggan: renjis 1 sudu besar air, tutup dengan mangkuk"
+      },
+      "v": {
+       "en": "700 W · 1½–2 min",
+       "ms": "700 W · 1½–2 min"
+      }
+     },
+     {
+      "e": "🍛",
+      "t": {
+       "en": "Lauk / curry / masak lemak — 1 bowl, covered; stir halfway",
+       "ms": "Lauk / kari / masak lemak — 1 mangkuk, bertutup; kacau separuh masa"
+      },
+      "v": {
+       "en": "500 W · 2–3 min",
+       "ms": "500 W · 2–3 min"
+      }
+     },
+     {
+      "e": "🍲",
+      "t": {
+       "en": "Soup — 1 bowl, max ¾ full; stir halfway",
+       "ms": "Sup — 1 mangkuk, maksimum ¾ penuh; kacau separuh masa"
+      },
+      "v": {
+       "en": "700 W · 2–3 min",
+       "ms": "700 W · 2–3 min"
+      }
+     },
+     {
+      "e": "🍗",
+      "t": {
+       "en": "Fried chicken — 2 pieces on a plate (crispier: 1–2 min per side in the pan after)",
+       "ms": "Ayam goreng — 2 ketul atas pinggan (lebih rangup: 1–2 min setiap sisi dalam kuali selepas itu)"
+      },
+      "v": {
+       "en": "500 W · 1½–2 min",
+       "ms": "500 W · 1½–2 min"
+      }
+     },
+     {
+      "e": "🍕",
+      "t": {
+       "en": "Pizza — 1–2 slices (crispy base: dry pan, lid on, low flame 3–4 min)",
+       "ms": "Pizza — 1–2 potong (dasar rangup: kuali kering, bertutup, api kecil 3–4 min)"
+      },
+      "v": {
+       "en": "500 W · 45 s–1 min",
+       "ms": "500 W · 45 s–1 min"
+      }
+     },
+     {
+      "e": "🍔",
+      "t": {
+       "en": "Burger — remove paper/foil; heat patty and bun separately",
+       "ms": "Burger — buang kertas/foil; panaskan daging dan roti berasingan"
+      },
+      "v": {
+       "en": "Patty 500 W · 45 s–1 min · bun 380 W · 15–20 s",
+       "ms": "Daging 500 W · 45 s–1 min · roti 380 W · 15–20 s"
+      }
+     },
+     {
+      "e": "🍜",
+      "t": {
+       "en": "Fried noodles / kuey teow — sprinkle water, cover, stir halfway",
+       "ms": "Mi / kuey teow goreng — renjis air, tutup, kacau separuh masa"
+      },
+      "v": {
+       "en": "500 W · 1½–2 min",
+       "ms": "500 W · 1½–2 min"
+      }
+     },
+     {
+      "e": "🥟",
+      "t": {
+       "en": "Pau / kuih — sprinkle water, cover",
+       "ms": "Pau / kuih — renjis air, tutup"
+      },
+      "v": {
+       "en": "500 W · 40 s–1 min",
+       "ms": "500 W · 40 s–1 min"
+      }
+     },
+     {
+      "e": "🫓",
+      "t": {
+       "en": "Roti canai / bread",
+       "ms": "Roti canai / roti"
+      },
+      "v": {
+       "en": "380 W · 20–30 s",
+       "ms": "380 W · 20–30 s"
+      }
+     },
+     {
+      "e": "🥣",
+      "t": {
+       "en": "Porridge / oats — stir every minute",
+       "ms": "Bubur / oat — kacau setiap minit"
+      },
+      "v": {
+       "en": "500 W · 2–3 min",
+       "ms": "500 W · 2–3 min"
+      }
+     },
+     {
+      "e": "☕",
+      "t": {
+       "en": "Water / milk — 1 mug (mugs provided); stir, wait 30 s before drinking",
+       "ms": "Air / susu — 1 mug (mug disediakan); kacau, tunggu 30 s sebelum minum"
+      },
+      "v": {
+       "en": "700 W · 1–1½ min",
+       "ms": "700 W · 1–1½ min"
+      }
+     },
+     {
+      "e": "🧊",
+      "t": {
+       "en": "Frozen food — defrost first, turn over halfway, then reheat as above",
+       "ms": "Makanan sejuk beku — nyahbeku dahulu, terbalikkan separuh masa, kemudian panaskan seperti di atas"
+      },
+      "v": {
+       "en": "250 W · 4–6 min per 500 g",
+       "ms": "250 W · 4–6 min setiap 500 g"
+      }
+     }
+    ],
+    "foodsNote": {
+     "en": "Times are a guide — every portion is different. Check the middle is hot; if not, add 30 seconds at a time.",
+     "ms": "Masa adalah panduan — setiap hidangan berbeza. Pastikan bahagian tengah panas; jika belum, tambah 30 saat setiap kali."
+    },
+    "rules": [
+     {
+      "en": "ONLY use the glass / ceramic plates, bowls and mugs provided in the kitchen.",
+      "ms": "HANYA guna pinggan, mangkuk dan mug kaca / seramik yang disediakan di dapur."
+     },
+     {
+      "en": "NO plastic containers, plastic bags or takeaway boxes — heated plastic is unhealthy and can melt.",
+      "ms": "TIADA bekas plastik, beg plastik atau kotak takeaway — plastik yang dipanaskan tidak sihat dan boleh cair."
+     },
+     {
+      "en": "NO paper, paper bags, aluminium foil, metal, cutlery, polystyrene or bowls with gold/silver rims — they spark and can start a fire.",
+      "ms": "TIADA kertas, beg kertas, aluminium foil, besi, sudu garpu, polistirena atau mangkuk berbingkai emas/perak — ia memercik api dan boleh terbakar."
+     },
+     {
+      "en": "NO eggs in the shell, sealed jars, cans or closed containers — they can burst.",
+      "ms": "TIADA telur bersama kulit, balang tertutup, tin atau bekas bertutup rapat — ia boleh meletup."
+     },
+     {
+      "en": "Never run it empty. Cover food with a plate or bowl (not cling film) to stop splatter.",
+      "ms": "Jangan hidupkan tanpa makanan. Tutup makanan dengan pinggan atau mangkuk (bukan plastik balut) supaya tidak memercik."
+     },
+     {
+      "en": "Use the oven gloves or a cloth — plates get hot. Wipe any spill inside after use.",
+      "ms": "Guna sarung tangan atau kain — pinggan menjadi panas. Lap tumpahan di dalam selepas guna."
+     }
+    ]
+   }
+  ]
  },
  "suterabay": {
   "id": "kk",
