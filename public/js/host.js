@@ -1030,7 +1030,7 @@ function guestMsgs(b) {
   const o = { name: b.guest.name, property: b.property, unit: b.unit, property_id: b.property_id, checkin_date: b.checkin_date, checkout_date: b.checkout_date,
     checkin_time: b.checkin_time, checkout_time: b.checkout_time, link, deposit_sen: dep ? dep.amount_sen : 0, deposit: !!dep };
   const live = b.status.booking === 'confirmed' && b.status.guest !== 'checked_out';
-  if (live && today <= b.checkin_date) out.push(['rules', '💬 Agreement — rules & deposit, reply OKAY', W.agreeFor(o, WAL)]);
+  if (live && today <= b.checkin_date) out.push(['rules', '📖 Before accepting — house rules & deposit, ask to reply OKAY', W.agreeFor(o, WAL)]);
   if (live && today <= b.checkin_date && b.money.due_sen === 0) out.push(['conf', '🎉 Reservation confirmed — warm welcome', W.welcomeFor(o, WAL)]);
   if (live) out.push(['hr', '🏡 House rules & deposit (reference)', W.rulesFor(o, WAL)]);
   if (live && today <= b.checkin_date) out.push(['park', b.property_id === 'kajang2' ? '🚗 Parking & vehicle registration' : '🚗 Parking information', W.parkingFor(o, WAL)]);
@@ -1074,11 +1074,16 @@ function shareHtml(s) {
 // Save the guest to the phone's contacts: a vCard file. iPhone shows the contact card with "Create New Contact".
 function saveContact(b) {
   const e = (x) => String(x || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
-  const name = String(b.guest.name || 'Guest').trim(); // whole name as given name: Malay names (bin/binti) have no surname
-  const where = b.property_id === 'kajang2' ? 'Kajang 2' : 'Sutera Bay';
-  const vcf = ['BEGIN:VCARD', 'VERSION:3.0', `N:;${e(name)};;;`, `FN:${e(name)}`, `ORG:SafeHauss guest · ${e(where)}`, `TEL;TYPE=CELL:${e(b.guest.phone)}`,
-    `NOTE:${e(`${b.ref} · ${b.unit} · ${b.checkin_date} → ${b.checkout_date}`)}`, 'END:VCARD', ''].join('\r\n');
-  const file = name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'guest';
+  // Contact name, easy to find and read: Kajang - SHCH - Airbnb - Nurziehar Baharum - 26-27 Dec - 3 pax
+  const name = String(b.guest.name || 'Guest').trim(), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const [, m1, d1] = b.checkin_date.split('-').map(Number), [, m2, d2] = b.checkout_date.split('-').map(Number);
+  const dates = m1 === m2 ? `${d1}-${d2} ${M[m2 - 1]}` : `${d1} ${M[m1 - 1]}-${d2} ${M[m2 - 1]}`;
+  const KKU = { 'kk-room1': 'Room 1', 'kk-room2': 'Room 2', 'kk-entire': 'Entire' };
+  const place = b.property_id === 'kajang2' ? 'Kajang - SHCH' : `KK - SHSB ${KKU[b.unit_id] || ''}`.trim();
+  const label = [place, SRC[b.source] || b.source, name, dates, `${b.pax} pax`].join(' - ');
+  const vcf = ['BEGIN:VCARD', 'VERSION:3.0', `N:;${e(label)};;;`, `FN:${e(label)}`, `ORG:SafeHauss guest`, `TEL;TYPE=CELL:${e(b.guest.phone)}`,
+    `NOTE:${e(`${name} · ${b.ref}${b.platform_ref ? ' · ' + b.platform_ref : ''} · ${b.unit} · ${b.checkin_date} → ${b.checkout_date}`)}`, 'END:VCARD', ''].join('\r\n');
+  const file = label.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'guest';
   const url = URL.createObjectURL(new Blob([vcf], { type: 'text/vcard;charset=utf-8' }));
   const a = document.createElement('a'); a.href = url; a.download = file + '.vcf'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
