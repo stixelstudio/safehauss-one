@@ -11,6 +11,9 @@ const open = new Set();
 
 const TX = {
   en: { welcome: 'Welcome', checkin: 'Check-in', checkout: 'Check-out', guests: 'Guests', from: 'from', by: 'by', nights: 'nights', night: 'night',
+    lk_access: 'Door PIN & Wi-Fi — locked', lk_out: 'Checkout form — locked', lk_open_at: 'Opens {time}', lk_after: 'Opens once these are done', lk_short: 'PIN opens {time} · see what is needed', lk_pay_wait: 'Payment — your host is checking it', lk_out_need: 'Check in first',
+    ps_wait: 'Your host is checking your payment', ps_wait_p: 'This turns to ✓ by itself once confirmed — no need to send it again or message us.', ps_sent: 'You sent {rm} on {date}',
+    ps_ok: 'Payment confirmed', ps_ok_p: 'Thank you! Your receipts are in My documents below.', ps_bad: 'Your receipt needs another look', ps_bad_p: 'Your host could not match this receipt to the bank credit.', ps_bad_s: 'Please upload the correct receipt below, or WhatsApp your host.',
     td_count: '{n} of {m} done', td_st_done: 'done', td_st_todo: 'to do', td_st_wait: 'waiting for host', td_st_lock: 'not open yet',
     td_arrival: 'Arrival details', td_arrival_s: 'How you are coming, time and car', td_rules: 'Agree to the house rules', td_rules_s: 'Tick the box in arrival details',
     td_pay: 'Pay {rm}', td_pay_s: 'DuitNow QR or bank transfer, then upload the receipt', td_pay_wait: 'Receipt received — your host is checking it', td_paid: 'Payment complete',
@@ -49,6 +52,9 @@ const TX = {
     facnote: 'Facilities follow building-management rules.', help: 'Questions, early check-in, late checkout, extra parking or an issue in the home? Message your host.',
     wa: 'WhatsApp host', notfound: 'This link is not active', notfoundP: 'Please message your host on WhatsApp for your personal link.', lang: 'Language', allphotos: 'All' },
   ms: { welcome: 'Selamat datang', checkin: 'Daftar masuk', checkout: 'Daftar keluar', guests: 'Tetamu', from: 'dari', by: 'sebelum', nights: 'malam', night: 'malam',
+    lk_access: 'PIN pintu & Wi-Fi — terkunci', lk_out: 'Borang checkout — terkunci', lk_open_at: 'Dibuka {time}', lk_after: 'Dibuka selepas perkara ini selesai', lk_short: 'PIN dibuka {time} · lihat apa perlu', lk_pay_wait: 'Bayaran — host sedang semak', lk_out_need: 'Check-in dahulu',
+    ps_wait: 'Host sedang semak bayaran anda', ps_wait_p: 'Status ini bertukar ✓ sendiri bila disahkan — tak perlu hantar semula atau mesej kami.', ps_sent: 'Anda hantar {rm} pada {date}',
+    ps_ok: 'Bayaran disahkan', ps_ok_p: 'Terima kasih! Resit ada dalam Dokumen saya di bawah.', ps_bad: 'Resit anda perlu disemak semula', ps_bad_p: 'Host tidak dapat padankan resit ini dengan duit masuk bank.', ps_bad_s: 'Sila upload resit yang betul di bawah, atau WhatsApp host.',
     td_count: '{n} daripada {m} siap', td_st_done: 'siap', td_st_todo: 'perlu buat', td_st_wait: 'menunggu host', td_st_lock: 'belum dibuka',
     td_arrival: 'Butiran ketibaan', td_arrival_s: 'Cara datang, masa dan kereta', td_rules: 'Setuju peraturan rumah', td_rules_s: 'Tick kotak dalam butiran ketibaan',
     td_pay: 'Bayar {rm}', td_pay_s: 'DuitNow QR atau transfer bank, kemudian upload resit', td_pay_wait: 'Resit diterima — host sedang semak', td_paid: 'Bayaran selesai',
@@ -487,13 +493,13 @@ function payHtml() {
   let h = '';
   if (!p.lines.length) h += `<div class="note ok">${esc(b.is_platform ? t.pay_platform : t.pay_none)}</div>`;
   else {
-    h += `<div class="bill">${p.lines.map(l => `<div class="money-line"><span>${esc(l.description)}</span><span class="mono">${rm(l.amount_sen)}</span></div>`).join('')}
+    h += payStatus(p) + `<div class="bill">${p.lines.map(l => `<div class="money-line"><span>${esc(l.description)}</span><span class="mono">${rm(l.amount_sen)}</span></div>`).join('')}
       <div class="money-line total"><span>${esc(t.total)}</span><span class="mono">${rm(p.total_sen)}</span></div>
       ${p.received_sen ? `<div class="money-line"><span>${esc(t.received)}</span><span class="mono">− ${rm(p.received_sen)}</span></div>` : ''}
       <div class="money-line due"><span>${esc(p.due_sen ? t.due_left : t.paid_all)}</span><span class="mono">${rm(p.due_sen)}</span></div></div>`;
     if (p.lines.some(l => l.kind === 'deposit')) h += `<p class="small muted">${esc(t.deposit_note)}</p>`;
     if (b.is_platform && p.due_sen) h += `<div class="note info small">${esc(t.pay_ota)}</div>`;
-    if (p.under_review) h += `<div class="note ok">${esc(t.na_payment_review[1])}</div>`;
+    if (p.under_review) { /* the status card at the top says it all */ }
     else if (p.due_sen && p.receiving) h += payFlow(p);
     else if (p.due_sen) h += `<div class="note warn small">${esc(t.pay_soon)}</div>`;
   }
@@ -586,7 +592,7 @@ function stepCodes(s) {
   const items = (a.items || []).filter(i => hit[1].test(i.k));
   if (a.status === 'released' && items.length) return `<div class="codebig">${items.map(i => `<div class="cb"><span>${esc(lang === 'ms' ? i.ms : i.en)}</span><b class="mono">${esc(i.value)}</b><button type="button" class="btn btn-soft btn-sm" data-copy="${esc(i.value)}">${esc(t.copy)}</button></div>`).join('')}<p class="small">${esc(t.acc_keep)}</p></div>`;
   if (a.status === 'expired' || a.status === 'revoked') return '';
-  return `<div class="codelock"><span aria-hidden="true">🔒</span><span>${esc(t.code_lock.replace('{time}', relTime(a.release_at)))}</span></div>`;
+  return `<button type="button" class="codelock" data-go="in-lock"><span aria-hidden="true">🔒</span><span>${esc(a.release_at ? t.lk_short.replace('{time}', relTime(a.release_at)) : t.lk_after)}</span>${icon('right')}</button>`;
 }
 function wireWiz(root) {
   root.querySelectorAll('[data-wiz]').forEach(w => {
@@ -704,6 +710,28 @@ function videoCard(id, title, poster) {
     <button class="play" aria-label="${esc(T().playvid)}: ${esc(title)}"><span>${icon('play')}</span></button></div>
     <div class="row"><b class="grow small">${esc(title)}</b><a class="btn btn-soft btn-sm yt-open" href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener noreferrer">${icon('play')} ${esc(T().ytopen)}</a></div></div>`;
 }
+// A locked thing, shown the same way everywhere: what it is, when it opens, what is still needed (tap to go there).
+function lockCard(title, when, conds = [], id = '') {
+  const t = T();
+  return `<div class="lockc" role="status"${id ? ` id="s-${id}"` : ''}><div class="lk-h"><span class="lk-i" aria-hidden="true">🔒</span><div><b>${esc(title)}</b><small>${esc(when)}</small></div></div>
+    ${conds.length ? `<ul class="lk-l">${conds.map(c => `<li class="${c.ok ? 'ok' : ''}">${c.ok ? `<span class="lk-m" aria-hidden="true">✓</span><span>${esc(c.label)}</span><span class="sr-only">${esc(t.td_st_done)}</span>`
+      : `<button type="button" data-go="${c.go}"><span class="lk-m" aria-hidden="true"></span><span>${esc(c.label)}</span><span class="sr-only">${esc(t.td_st_todo)}</span>${icon('right')}</button>`}</li>`).join('')}</ul>` : ''}</div>`;
+}
+function accessConds() {
+  const t = T(), b = V.booking, p = V.payment;
+  const c = [{ ok: !!V.arrival && b.rules_agreed, label: t.why.arrival, go: 'arrival' }];
+  if (p.total_sen > 0) c.push({ ok: !p.due_sen, label: p.under_review ? t.lk_pay_wait : t.why.payment, go: 'pay' });
+  return c;
+}
+// One big, calm payment status, so the guest never has to ask "did you get it?"
+function payStatus(p) {
+  const t = T(), last = (p.proofs || [])[0];
+  if (p.under_review) return `<div class="paystat wait" role="status"><span class="ps-i" aria-hidden="true">⏳</span><div><b>${esc(t.ps_wait)}</b><p>${esc(t.ps_wait_p)}</p>${last ? `<small>${esc(t.ps_sent.replace('{rm}', rm(last.amount_sen)).replace('{date}', dfmt(last.created_at)))}</small>` : ''}</div></div>`;
+  if (!p.due_sen && p.received_sen) return `<div class="paystat ok" role="status"><span class="ps-i" aria-hidden="true">✓</span><div><b>${esc(t.ps_ok)}</b><p>${esc(t.ps_ok_p)}</p></div></div>`;
+  if (p.due_sen && last && last.status === 'rejected') return `<div class="paystat bad" role="status"><span class="ps-i" aria-hidden="true">!</span><div><b>${esc(t.ps_bad)}</b><p>${esc(last.note || t.ps_bad_p)}</p><small>${esc(t.ps_bad_s)}</small></div></div>`;
+  return '';
+}
+
 function accessHtml() {
   const t = T(), a = V.access;
   if (!a || V.booking.status.booking !== 'confirmed') return '';
@@ -711,9 +739,9 @@ function accessHtml() {
   if (a.status === 'released' && a.items.length) return `<div class="card access stack"><h3>${icon('key')} ${esc(t.acc_title)}</h3>
     ${a.items.map(i => `<div class="code-row"><span>${esc(lang === 'ms' ? i.ms : i.en)}</span><b class="mono code">${esc(i.value)}</b></div>`).join('')}<p class="small muted">${esc(t.acc_keep)}</p></div>`;
   if (a.status === 'expired' || a.status === 'revoked') return `<div class="note small">${esc(t.acc_end)}</div>`;
-  if (a.status === 'authorized') return `<div class="note ok small">${esc(t.acc_auth.replace('{time}', time))}</div>`;
-  if (a.status === 'pending') return `<div class="note info small">${esc(t.acc_wait.replace('{time}', time))}<ul class="bullets">${a.reasons.map(r => `<li>${esc(t.why[r] || r)}</li>`).join('')}</ul></div>`;
-  return `<div class="note info small">${esc(t.codes)}</div>`;
+  if (a.status === 'authorized') return lockCard(t.lk_access, t.lk_open_at.replace('{time}', time), accessConds(), 'in-lock');
+  if (a.status === 'pending') return lockCard(t.lk_access, a.release_at ? t.lk_open_at.replace('{time}', time) : t.lk_after, accessConds(), 'in-lock');
+  return lockCard(t.lk_access, t.lk_after, accessConds(), 'in-lock');
 }
 function visitorHtml() {
   const t = T(), v = V.visitor_qr;
@@ -802,7 +830,7 @@ function outHtml() {
   if (more.length) h += `<div class="stack">${more.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
   if (!co.done) {
     if (co.open) h += checkoutForm();
-    else if (b.status.booking === 'confirmed') h += `<div class="note info small">${esc(t.ck_open)}</div>`;
+    else if (b.status.booking === 'confirmed') h += lockCard(t.lk_out, t.lk_open_at.replace('{time}', dfmt(b.checkin_date)), [{ ok: b.status.guest === 'checked_in', label: t.lk_out_need, go: 'in' }]);
   }
   return `<div class="stack">${h}</div>`;
 }

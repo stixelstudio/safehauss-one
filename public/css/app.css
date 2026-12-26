@@ -693,3 +693,36 @@ fieldset.tm > legend + * { clear: both; }
 .td-wait .td-m, .td-lock .td-m { border-style: dashed; }
 .stg-dot { position: relative; }
 .stg-need { position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 99px; background: #d9480f; border: 2px solid var(--paper); }
+/* ---------- guest: locked items look the same everywhere ---------- */
+.lockc { border: 1.5px dashed var(--sand-500); background: var(--sand-50); border-radius: var(--r-md); padding: .85rem .9rem; }
+.lk-h { display: flex; gap: .7rem; align-items: center; }
+.lk-i { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.3rem; background: var(--paper); border: 1px solid var(--line); }
+.lk-h b { display: block; color: var(--mocha-900); font-size: 1rem; }
+.lk-h small { display: block; color: var(--ink-2); font-weight: 700; font-size: .85rem; margin-top: .1rem; }
+.lk-l { list-style: none; margin: .6rem 0 0; padding: 0; border-top: 1px solid var(--line); }
+.lk-l li { border-bottom: 1px dashed var(--line); }
+.lk-l li:last-child { border-bottom: 0; }
+.lk-l li > span, .lk-l button { display: flex; align-items: center; gap: .6rem; padding: .55rem 0; min-height: 46px; }
+.lk-l li.ok { display: flex; align-items: center; gap: .6rem; padding: .55rem 0; min-height: 46px; color: var(--ink-2); }
+.lk-l button { appearance: none; border: 0; background: none; font: inherit; font-weight: 700; color: var(--mocha-900); width: 100%; text-align: left; cursor: pointer; }
+.lk-l button > span:nth-child(2) { flex: 1; }
+.lk-l svg { width: 18px; height: 18px; flex: none; }
+.lk-m { flex: none; width: 24px; height: 24px; border-radius: 99px; display: grid; place-items: center; font-size: .75rem; font-weight: 800; border: 2px solid var(--warn-fg); background: var(--warn-bg); }
+.lk-l li.ok .lk-m { border-color: var(--ok-fg); background: var(--ok-bg); color: var(--ok-fg); }
+button.codelock { width: 100%; font: inherit; text-align: left; cursor: pointer; color: var(--mocha-900); min-height: 48px; }
+button.codelock > span:nth-child(2) { flex: 1; }
+button.codelock svg { width: 18px; height: 18px; flex: none; }
+/* ---------- guest: one big payment status ---------- */
+.paystat { display: flex; gap: .8rem; align-items: flex-start; border-radius: var(--r-md); padding: .95rem 1rem; margin: .75rem 0; border: 1.5px solid; }
+.paystat .ps-i { flex: none; width: 44px; height: 44px; border-radius: 99px; display: grid; place-items: center; font-size: 1.35rem; font-weight: 800; background: var(--paper); }
+.paystat b { display: block; font-size: 1.05rem; }
+.paystat p { margin: .2rem 0 0; font-size: .9rem; }
+.paystat small { display: block; margin-top: .35rem; font-weight: 700; font-size: .82rem; }
+.paystat.wait { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-fg); }
+.paystat.wait .ps-i { animation: ps-pulse 2s ease-in-out infinite; }
+@keyframes ps-pulse { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .paystat.wait .ps-i { animation: none; } }
+.paystat.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-fg); }
+.paystat.ok .ps-i { color: var(--ok-fg); }
+.paystat.bad { background: #fdecea; border-color: #f2b8b5; color: #8c1d18; }
+.paystat.bad .ps-i { color: #8c1d18; }
