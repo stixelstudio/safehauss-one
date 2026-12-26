@@ -292,6 +292,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await g3.waitForSelector('#s-pay >> text=/Being checked|Sedang disemak/');
   check('P01-ui', (await g3.textContent('#s-pay')).match(/Being checked|Sedang disemak/) && !(await g3.$('#pf')), 'proof sent → "being checked", no receipt yet');
   await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-proof]');
+  check('H-tier', (await hp.$$('.tg-host [data-proof]')).length >= 1 && (await hp.$$('.tg-guest [data-proof]')).length === 0 && (await hp.$$('.tg-guest [data-share]')).length >= 1 && (await hp.$$('.bk .tier')).length >= 1,
+    'host Today: proof to check under Your move, guest-owed items under Waiting for guest, status chip on every booking row');
   await hp.click('[data-proof]'); await hp.waitForSelector('#apf');
   await hp.waitForSelector('.proof-img[src^="blob:"]', { timeout: 15000 }).catch(() => {}); // private image loads through the API
   const imgOk = await hp.evaluate(async () => { const i = document.querySelector('.proof-img'); await i.decode().catch(() => {}); return i.naturalWidth > 0; });

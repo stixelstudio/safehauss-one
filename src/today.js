@@ -23,14 +23,15 @@ function today(db, cfg, { date } = {}) {
   const hasArrival = db.prepare('SELECT 1 FROM arrivals WHERE booking_id=?');
   for (const v of views) {
     if (v.checkin_date > addDays(d, 7) || v.checkout_date <= d || v.status.guest === 'checked_out') continue;
-    const needs = [];
+    const soon = v.checkin_date <= addDays(d, 1);
+    // the host's own job (parking form) and what the guest still owes are separate cards: different person, different button
     const vq = v.property_id === 'kajang2' && v.arrival && v.arrival.transport === 'car' && !v.visitor_qr && v.checkin_date <= addDays(d, 3);
-    if (vq) needs.push({ kind: 'visitor_qr', label: 'Upload overnight parking form' });
+    if (vq) actions.push({ priority: 1, tier: 'host', booking: slim(v), needs: [{ kind: 'visitor_qr', label: 'Upload overnight parking form' }], hint: 'Register the car with management, then upload the approved form.', primary: 'open' });
+    const needs = [];
     if (!hasArrival.get(v.id)) needs.push({ kind: 'arrival_missing', label: 'Arrival details not filled' });
     if (v.money.due_sen > 0) needs.push({ kind: 'payment_due', label: 'Payment due', amount_sen: v.money.due_sen });
     if (!needs.length) continue;
-    const soon = v.checkin_date <= addDays(d, 1);
-    actions.push({ priority: soon ? 1 : 2, booking: slim(v), needs, hint: 'Waiting for the guest — re-send the same link if needed', primary: 'resend' });
+    actions.push({ priority: soon ? 1 : 2, tier: 'guest', booking: slim(v), needs, hint: soon ? 'Arrives soon — remind the guest on WhatsApp.' : 'Waiting for the guest — remind them if needed.', primary: 'resend' });
   }
   // After checkout: inspection → decision → verify recipient → transfer. One card per booking, primary step only.
   const open = db.prepare(`SELECT id FROM bookings WHERE guest_status='checked_out' AND (financial_close<>'closed' OR inspection_status IN ('pending','in_progress','issues_found') OR cleaning_status<>'completed') ORDER BY checkout_date`).all();
@@ -55,15 +56,24 @@ function today(db, cfg, { date } = {}) {
     else if (HK.readiness(db, r.id).state !== 'ready') step = 'cleaning';
     if (!step) continue;
     const [label, hint, primary] = STEP[step];
-    actions.push({ priority: ['ready', 'failed', 'under_review', 'decide', 'disputed'].includes(step) ? 1 : 2, kind: 'turnover', step, label, hint, primary,
+    actions.push({ priority: ['ready', 'failed', 'under_review', 'decide', 'disputed'].includes(step) ? 1 : 2, tier: step === 'awaiting_details' ? 'guest' : 'host', kind: 'turnover', step, label, hint, primary,
       amount_sen: step === 'ready' || step === 'failed' ? p.refund_due_sen : step === 'decide' ? p.received_sen - p.refunded_sen : null,
       booking: { ...slim(v), checkin_date: v.checkout_date } });
   }
-  for (const r of require('./times').pending(db)) actions.unshift({ priority: 0, kind: 'time_req', req: r, booking: { ...r.booking, checkin_date: r.booking.checkin_date } });
+  for (const r of require('./times').pending(db)) actions.unshift({ priority: 0, tier: 'host', kind: 'time_req', req: r, booking: { ...r.booking, checkin_date: r.booking.checkin_date } });
   const proofs = P.pendingProofs(db);
-  for (const pr of proofs) actions.unshift({ priority: 0, kind: 'proof', proof: pr, booking: { id: pr.booking_id, ref: pr.ref, guest: pr.guest, unit: pr.unit, unit_id: pr.unit_id, checkin_date: pr.checkin_date } });
-  actions.sort((a, b) => a.priority - b.priority || a.booking.checkin_date.localeCompare(b.booking.checkin_date));
+  for (const pr of proofs) actions.unshift({ priority: 0, tier: 'host', kind: 'proof', proof: pr, booking: { id: pr.booking_id, ref: pr.ref, guest: pr.guest, unit: pr.unit, unit_id: pr.unit_id, checkin_date: pr.checkin_date } });
+  actions.sort((a, b) => (a.tier === b.tier ? 0 : a.tier === 'host' ? -1 : 1) || a.priority - b.priority || a.booking.checkin_date.localeCompare(b.booking.checkin_date));
+  const tiers = tierMap(actions);
+  for (const list of [arrivals, departures, staying, upcoming]) for (const b of list) b.tier = tiers[b.id] || 'ok';
   return { date: d, arrivals, departures, staying, upcoming, actions, ops: require('./ops').alerts(db) };
 }
+// One status per booking, the same colours on every screen: host = your move, guest = waiting for the guest, ok = all set.
+function tierMap(actions) {
+  const m = {};
+  for (const a of actions) { const id = a.booking && a.booking.id; if (!id) continue; if (a.tier === 'host' || !m[id]) m[id] = a.tier; }
+  return m;
+}
+function tiers(db, cfg) { return tierMap(today(db, cfg).actions); }
 function addDays(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
-module.exports = { today };
+module.exports = { today, tiers };

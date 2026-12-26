@@ -132,27 +132,34 @@ window.addEventListener('hashchange', () => { window.scrollTo(0, 0); route(); })
 const handle401 = (e) => { if (e.status === 401) { S.user = null; loginView('Session ended — enter your code again'); return true; } return false; };
 
 // ---------- Today / Action Centre ----------
+// One status per booking, same colours everywhere: 🔴 your move · 🟠 waiting for guest · 🟢 all set
+const TIER = { host: ['bad', 'Your move'], guest: ['warn', 'Waiting for guest'], ok: ['ok', 'All set'] };
+const tierChip = (k) => TIER[k] ? `<span class="tier tier-${k}"><i aria-hidden="true"></i>${TIER[k][1]}</span>` : '';
 function bkRow(b, sub) {
   const pay = b.money && b.money.due_sen > 0 ? `<span class="pill warn">${rm(b.money.due_sen)} due</span>` : '';
-  return `<button class="bk" data-bk="${esc(b.id)}"><div class="date"><small>${esc(d(b.checkin_date, { month: 'short' }))}</small><b>${esc(d(b.checkin_date, { day: 'numeric' }))}</b></div>
+  return `<button class="bk ${b.tier ? 'bk-' + b.tier : ''}" data-bk="${esc(b.id)}"><div class="date"><small>${esc(d(b.checkin_date, { month: 'short' }))}</small><b>${esc(d(b.checkin_date, { day: 'numeric' }))}</b></div>
     <div class="grow"><div class="who">${esc(b.guest)}</div><div class="small muted">${esc(unitShort[b.unit_id] || b.unit)} · ${SH.nights(b.checkin_date, b.checkout_date)}n · ${b.pax} pax · <span class="src">${esc(SRC[b.source] || b.source)}</span>${sub ? ' · ' + esc(sub) : ''}</div>
-    <div class="needs">${pay}<span class="pill">${esc(b.ref)}</span></div></div><span class="go" aria-hidden="true">${icon('right')}</span></button>`;
+    <div class="needs">${tierChip(b.tier)}${pay}<span class="pill">${esc(b.ref)}</span></div></div><span class="go" aria-hidden="true">${icon('right')}</span></button>`;
 }
 async function todayView() {
   shell('today', 'Today', LOADING);
   let T; const g = S.gen;
   try { T = await cget('/api/host/today'); if (g !== S.gen) return; } catch (e) { if (!handle401(e)) document.getElementById('view').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   S.treq = {}; T.actions.forEach(a => { if (a.kind === 'time_req') S.treq[a.req.id] = a.req; });
-  const act = T.actions.map(a => a.kind === 'proof' ? proofCard(a.proof) : a.kind === 'time_req' ? timeCard(a.req) : a.kind === 'turnover' ? turnCard(a) : `<div class="card action ${a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · in ${esc(d(a.booking.checkin_date))}</span>
+  const card = (a) => a.kind === 'proof' ? proofCard(a.proof) : a.kind === 'time_req' ? timeCard(a.req) : a.kind === 'turnover' ? turnCard(a) : `<div class="card action ${a.tier === 'host' ? 'p0' : a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · in ${esc(d(a.booking.checkin_date))}</span>
       <div class="needs">${a.needs.map(n => `<span class="pill ${n.kind === 'payment_due' ? 'warn' : 'info'}">${esc(n.kind === 'payment_due' ? 'Payment due ' + rm(n.amount_sen) : n.label)}</span>`).join('')}</div>
       <div class="small muted">${esc(a.hint)}</div></div>
-      <div class="action-btns"><button class="btn btn-soft btn-sm" data-share="${esc(a.booking.id)}">${icon('wa')} Send link</button><button class="btn btn-line btn-sm" data-bk="${esc(a.booking.id)}">Open</button></div></div></div>`).join('')
-    || '<div class="card empty">Nothing needs you right now.</div>';
+      <div class="action-btns">${a.primary === 'open' ? `<button class="btn btn-primary btn-sm" data-bk="${esc(a.booking.id)}">Upload form</button>` : `<button class="btn btn-primary btn-sm" data-share="${esc(a.booking.id)}">${icon('wa')} Remind guest</button><button class="btn btn-line btn-sm" data-bk="${esc(a.booking.id)}">Open</button>`}</div></div></div>`;
+  const mine = T.actions.filter(a => a.tier === 'host'), theirs = T.actions.filter(a => a.tier !== 'host');
+  const okCount = [...T.arrivals, ...T.departures, ...T.staying, ...T.upcoming].filter((b, i, all) => b.tier === 'ok' && all.findIndex(x => x.id === b.id) === i).length;
+  const act = `<div class="tgroup tg-host"><h3>${tierChip('host')} <span class="tg-n">${mine.length}</span></h3>${mine.map(card).join('') || '<div class="card empty small">Nothing for you to do right now. 🎉</div>'}${opsNote(T.ops)}</div>
+    <div class="tgroup tg-guest"><h3>${tierChip('guest')} <span class="tg-n">${theirs.length}</span></h3><p class="small muted">The guest has to do these. Remind them only if their arrival is close.</p>${theirs.map(card).join('') || '<div class="card empty small">No one to chase.</div>'}</div>
+    <div class="tgroup tg-ok"><h3>${tierChip('ok')} <span class="tg-n">${okCount}</span></h3><p class="small muted">Booked, paid and ready — see the lists.</p></div>`;
   const list = (arr, sub) => arr.length ? `<div class="list">${arr.map(b => bkRow(b, sub(b))).join('')}</div>` : '<div class="empty small">None</div>';
-  document.getElementById('view').innerHTML = `${hint('today', '<b>Start here every day.</b> Cards under Action Centre need you: tap <b>Send link</b> or <b>Open</b>. Tap any booking to see or edit it.')}
+  document.getElementById('view').innerHTML = `${hint('today', '<b>Start here every day.</b> <b>🔴 Your move</b> is your job now; <b>🟠 Waiting for guest</b> is theirs (tap <b>Remind guest</b> if needed); <b>🟢 All set</b> needs nothing. Tap any booking to see or edit it.')}
     <div class="kpis"><div class="kpi"><b>${T.arrivals.length}</b><span>Arriving today</span></div><div class="kpi"><b>${T.departures.length}</b><span>Leaving today</span></div>
-      <div class="kpi"><b>${T.staying.length}</b><span>Staying</span></div><div class="kpi"><b>${T.actions.length}</b><span>Need action</span></div></div>
-    <div class="cols"><section><div class="section-title"><h2>Action Centre</h2></div><div class="list">${act}${opsNote(T.ops)}</div></section>
+      <div class="kpi"><b>${T.staying.length}</b><span>Staying</span></div><div class="kpi kpi-host"><b>${mine.length}</b><span>Your move</span></div></div>
+    <div class="cols"><section><div class="section-title"><h2>Action Centre</h2></div><div class="list">${act}</div></section>
       <section class="stack"><div><h2>Arriving · ${esc(d(T.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</h2>${list(T.arrivals, b => 'from ' + t(b.checkin_time))}</div>
         <div><h2>Leaving</h2>${list(T.departures, b => 'by ' + t(b.checkout_time))}</div>
         <div><h2>Staying</h2>${list(T.staying, b => 'out ' + d(b.checkout_date))}</div>
@@ -210,7 +217,7 @@ async function timeSheet(rid) {
   }));
 }
 function turnCard(a) {
-  const btn = { hk: ['Housekeeping link', 'hk'], decide: ['Inspect & refund', 'decide'], transfer: ['Transfer', 'bk'], verify: ['Verify', 'bk'], resend: ['Send link', 'share'] }[a.primary];
+  const btn = { hk: ['Housekeeping link', 'hk'], decide: ['Inspect & refund', 'decide'], transfer: ['Transfer', 'bk'], verify: ['Verify', 'bk'], resend: ['Remind guest', 'share'] }[a.primary];
   return `<div class="card action ${a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · out ${esc(d(a.booking.checkout_date))}</span>
     <div class="needs"><span class="pill ${a.priority === 1 ? 'warn' : 'info'}">${esc(a.label)}${a.amount_sen != null ? ' · ' + rm(a.amount_sen) : ''}</span></div><div class="small muted">${esc(a.hint)}</div></div>
     <div class="action-btns"><button class="btn btn-primary btn-sm" data-${btn[1]}="${esc(a.booking.id)}">${esc(btn[0])}</button>${btn[1] !== 'bk' ? `<button class="btn btn-line btn-sm" data-bk="${esc(a.booking.id)}">Open</button>` : ''}</div></div></div>`;
@@ -1043,10 +1050,22 @@ function guestMsgs(b) {
   }
   return out;
 }
+// The one message that fits the stay right now (shown first and open); the rest stay one tap away.
+function suggestedMsg(b, keys) {
+  const today = SH.todayMyt(), days = SH.nights(today, b.checkin_date), has = (k) => keys.includes(k);
+  if (b.status.guest === 'checked_out') return has('rf') ? 'rf' : null;
+  if (today >= b.checkout_date || (b.status.guest === 'checked_in' && SH.nights(today, b.checkout_date) <= 1)) return has('co') ? 'co' : null;
+  if (today <= b.checkin_date && b.money.due_sen > 0) return has('rules') ? 'rules' : null;
+  if (today === b.checkin_date) return has('welcome') ? 'welcome' : null;
+  if (today < b.checkin_date) { if (days <= 2) return has('park') ? 'park' : null; return has('conf') ? 'conf' : null; }
+  return null;
+}
 function guestMsgHtml(b) {
-  const ph = String(b.guest.phone || '').replace(/\D/g, ''), m = guestMsgs(b);
+  const ph = String(b.guest.phone || '').replace(/\D/g, ''); let m = guestMsgs(b);
   if (!m.length) return '';
-  return `<div class="card stack" id="gmc"><h3>💬 WhatsApp the guest</h3>${walHtml('g')}${m.map(([k, label, text]) => `<details class="acc" data-gmk="${esc(k)}"><summary><b class="grow">${esc(label)}</b>${icon('chev')}</summary><div class="stack">
+  const sk = suggestedMsg(b, m.map(x => x[0]));
+  if (sk) m = [...m.filter(x => x[0] === sk), ...m.filter(x => x[0] !== sk)];
+  return `<div class="card stack" id="gmc"><h3>💬 WhatsApp the guest</h3>${walHtml('g')}${m.map(([k, label, text]) => `<details class="acc ${k === sk ? 'acc-sug' : ''}" data-gmk="${esc(k)}" ${k === sk ? 'open' : ''}><summary><b class="grow">${k === sk ? '<span class="sug">⭐ Suggested now</span>' : ''}${esc(label)}</b>${icon('chev')}</summary><div class="stack">
     <div class="share-box">${esc(text)}</div><div class="grid2">${ph ? `<a class="btn btn-wa" href="https://wa.me/${esc(ph)}?text=${esc(encodeURIComponent(text))}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a>` : '<span></span>'}<button class="btn btn-soft" type="button" data-gmc="${esc(k)}">Copy message</button></div></div></details>`).join('')}
     <p class="small muted">WhatsApp opens with the message ready; you press send yourself.</p></div>`;
 }

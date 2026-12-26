@@ -130,7 +130,8 @@ function createRouter(cfg, dbIn) {
     // ---- bookings ----
     ['GET', /^\/api\/host\/bookings$/, (req, m, url) => {
       const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'booking.read');
-      return { bookings: B.list(db, Object.fromEntries(url.searchParams)) };
+      const tiers = T.tiers(db, cfg), today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      return { bookings: B.list(db, Object.fromEntries(url.searchParams)).map(b => ({ ...b, tier: b.status !== 'confirmed' ? null : tiers[b.id] || (b.checkout_date < today ? null : 'ok') })) };
     }],
     ['POST', /^\/api\/host\/bookings$/, (req) => {
       const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write');

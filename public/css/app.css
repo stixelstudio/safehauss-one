@@ -726,3 +726,20 @@ button.codelock svg { width: 18px; height: 18px; flex: none; }
 .paystat.ok .ps-i { color: var(--ok-fg); }
 .paystat.bad { background: #fdecea; border-color: #f2b8b5; color: #8c1d18; }
 .paystat.bad .ps-i { color: #8c1d18; }
+/* ---------- host: one status per booking, same colours everywhere ---------- */
+.tier { display: inline-flex; align-items: center; gap: .35rem; font-size: .75rem; font-weight: 800; padding: .15rem .55rem .15rem .4rem; border-radius: 99px; border: 1px solid; white-space: nowrap; }
+.tier i { width: 9px; height: 9px; border-radius: 99px; background: currentColor; }
+.tier-host { color: #a61b1b; background: #fdecea; border-color: #f2b8b5; }
+.tier-guest { color: var(--warn-fg); background: var(--warn-bg); border-color: var(--warn-line); }
+.tier-ok { color: var(--ok-fg); background: var(--ok-bg); border-color: var(--ok-line); }
+.bk.bk-host { box-shadow: inset 4px 0 0 #d93025; } .bk.bk-guest { box-shadow: inset 4px 0 0 #d4a017; } .bk.bk-ok { box-shadow: inset 4px 0 0 #2e7d4f; }
+.tgroup { display: grid; gap: .6rem; margin-bottom: 1rem; }
+.tgroup > h3 { display: flex; align-items: center; gap: .5rem; margin: .25rem 0 0; font-size: 1rem; }
+.tgroup > h3 .tier { font-size: .9rem; padding: .3rem .75rem .3rem .55rem; }
+.tg-n { font-weight: 800; color: var(--ink-2); }
+.tgroup > p { margin: -.3rem 0 0; }
+.tg-host .card.action { border-left: 4px solid #d93025; }
+.tg-guest .card.action { border-left: 4px solid #d4a017; }
+.kpi-host b { color: #a61b1b; }
+.acc.acc-sug { border-color: var(--mocha-900); box-shadow: 0 0 0 3px var(--sand-100); }
+.sug { display: block; font-size: .72rem; font-weight: 800; color: var(--sage-700); text-transform: uppercase; letter-spacing: .04em; margin-bottom: .1rem; }
