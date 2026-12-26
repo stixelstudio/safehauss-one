@@ -41,7 +41,7 @@ function img(rel) {
 }
 function mapImgs(v) {
   if (Array.isArray(v)) return v.map(mapImgs);
-  if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = (k === 'img' || k === 'ig') ? img(x) : mapImgs(x); return o; }
+  if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = (k === 'img' || k === 'ig') ? (Array.isArray(x) ? x.map(img).filter(Boolean) : img(x)) : mapImgs(x); return o; }
   return v;
 }
 function contentFor(propertyId) {

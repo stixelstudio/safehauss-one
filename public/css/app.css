@@ -555,7 +555,8 @@ fieldset.tm > legend + * { clear: both; }
 .stay .st-pax { background: var(--info-bg); border-color: var(--info-line); }
 .stay .st-pax small { color: var(--info-fg); }
 /* house guide + facilities with emoji */
-.tips > .tip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; align-items: start; padding: .7rem .8rem; }
+.tips > .tip, .care-i > .tip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; align-items: start; padding: .7rem .8rem; }
+.care-i > .tip { padding: 0; }
 .tip-e { width: 40px; height: 40px; border-radius: 12px; background: var(--paper); display: grid; place-items: center; font-size: 1.35rem; box-shadow: 0 1px 2px rgba(60, 40, 20, .08); }
 .tip b { display: block; margin-bottom: .1rem; }
 .tip-meta { display: flex; flex-wrap: wrap; gap: .35rem; margin: .2rem 0 .25rem; }
@@ -583,3 +584,13 @@ fieldset.tm > legend + * { clear: both; }
 .wallet { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--sand-50); padding: .75rem .85rem; display: grid; gap: .5rem; }
 .w-amt { display: grid; justify-items: end; text-align: right; } .w-amt small { font-size: .72rem; color: var(--ink-3); font-weight: 700; text-transform: uppercase; }
 .w-amt b { font-size: 1.35rem; color: var(--mocha-900); }
+
+/* House rules › look after the home: real "don't" photos, tap to zoom */
+.care { display: grid; gap: .6rem; } .care-i { background: var(--sand-50); border-radius: var(--r-sm); padding: .6rem .75rem; display: grid; gap: .55rem; }
+.care-pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.cp { position: relative; appearance: none; padding: 0; border: 2px solid var(--line); border-radius: var(--r-sm); overflow: hidden; background: var(--paper); cursor: zoom-in; }
+.cp img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.cp.bad { border-color: var(--bad-line); }
+.cp.ok { border-color: var(--ok-line, var(--line)); }
+.cp-n { position: absolute; right: .35rem; bottom: .35rem; width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; font-size: .75rem; font-weight: 800; color: var(--paper); background: var(--bad-fg); }
+.cp.ok .cp-n { background: var(--ok-fg, var(--mocha-900)); }

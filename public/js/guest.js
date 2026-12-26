@@ -138,7 +138,7 @@ Object.assign(TX.en, {
   amount_now: 'Amount to pay', upload: 'Upload your receipt', file_tip: 'Tap to choose a screenshot or PDF', file_need: 'Please choose your receipt file first.',
   swipe: 'Swipe the photos → tap one to enlarge', step_n: 'Step', stepof: 'Step {n} of {m}', vid_step: 'Watch this step on video', vid_full: 'Not sure? Watch the full video',
   vid_top: 'Full video first:', vid_top_d: 'watch it once, then follow the photo steps below.', overview: 'Overview',
-  charges_h: 'Damage & penalty charges', rules_key: 'Most important', rules_all: 'Also please',
+  care_h: 'Please look after the home', care_ex: 'Real examples — please don’t leave the home like this', charges_h: 'Damage & penalty charges', rules_key: 'Most important', rules_all: 'Also please',
   must_title: 'Must do before you leave', must_sub: 'These are checked at every inspection. Missing ones may be deducted from your deposit.',
   refuse_title: 'Where to throw rubbish (Refuse Room)', refuse_vid: 'Watch: way to the Refuse Room', full_list: 'Full checkout list',
 });
@@ -176,7 +176,7 @@ Object.assign(TX.ms, {
   amount_now: 'Jumlah perlu dibayar', upload: 'Muat naik resit anda', file_tip: 'Tekan untuk pilih tangkapan skrin atau PDF', file_need: 'Sila pilih fail resit dahulu.',
   swipe: 'Leret gambar → tekan untuk besarkan', step_n: 'Langkah', stepof: 'Langkah {n} daripada {m}', vid_step: 'Tonton langkah ini dalam video', vid_full: 'Kurang faham? Tonton video penuh',
   vid_top: 'Tonton video penuh dulu:', vid_top_d: 'sekali sahaja, kemudian ikut langkah bergambar di bawah.', overview: 'Ringkasan',
-  charges_h: 'Caj kerosakan & penalti', rules_key: 'Paling penting', rules_all: 'Juga sila',
+  care_h: 'Sila jaga rumah', care_ex: 'Contoh sebenar — sila jangan tinggalkan rumah begini', charges_h: 'Caj kerosakan & penalti', rules_key: 'Paling penting', rules_all: 'Juga sila',
   must_title: 'Wajib buat sebelum keluar', must_sub: 'Semua ini diperiksa setiap kali. Yang tertinggal boleh dipotong daripada deposit.',
   refuse_title: 'Tempat buang sampah (Bilik Sampah)', refuse_vid: 'Tonton: jalan ke Bilik Sampah', full_list: 'Senarai checkout penuh',
 });
@@ -608,12 +608,24 @@ function homeHtml() {
 }
 const RULE_E = { nosmoke: '🚭', paw: '🐾', party: '🔇', ban: '🚫', moon: '🌙', bulb: '💡', trash: '🗑️', bed: '🛏️', bath: '🚿', broom: '🧹', alert: '⚠️', sofa: '🛋️', users: '👥', kid: '🧒', clock: '⏰', cook: '🍳', key: '🔑', door: '🚪' };
 const RULE_KEY = new Set(['nosmoke', 'trash', 'bath', 'alert', 'users', 'clock']);
+// Care section: what matters most, with real "don't leave it like this" photos (tap to zoom).
+function careHtml() {
+  const t = T(), c = V.content.care;
+  if (!c || !(c.items || []).length) return '';
+  const pics = (x) => { const imgs = (x.img || []).filter(Boolean); return imgs.length ? `<div class="care-pics">${imgs.map(src => `<button type="button" class="cp ${x.good ? 'ok' : 'bad'}" data-zoom="${esc(src)}" data-cap="${esc(L(x.t))}">
+    <img src="${esc(thumbOf(src))}" alt="" loading="lazy" width="640" height="480"><span class="cp-n" aria-hidden="true">${x.good ? '✓' : '✕'}</span></button>`).join('')}</div>` : ''; };
+  return `<h3 class="rh">🏠 ${esc(t.care_h)}</h3>${c.intro ? `<p class="small">${esc(L(c.intro))}</p>` : ''}
+    ${(c.items || []).some(x => (x.img || []).length) ? `<p class="small"><b>✕ ${esc(t.care_ex)}</b></p>` : ''}
+    <div class="care">${c.items.map(x => `<div class="care-i"><div class="tip"><span class="tip-e" aria-hidden="true">${RULE_E[x.ic] || '•'}</span><div><b>${esc(L(x.t))}</b><div class="small">${esc(L(x.d))}</div></div></div>${pics(x)}</div>`).join('')}</div>
+    ${c.deposit ? `<div class="note warn small">⚠️ ${esc(L(c.deposit))}</div>` : ''}`;
+}
 function rulesHtml() {
   const t = T(), rules = V.content.rules || [];
   const li = (r) => `<li class="${RULE_KEY.has(r.ic) ? 'key' : ''}"><span class="re" aria-hidden="true">${RULE_E[r.ic] || '•'}</span><span>${esc(L(r))}</span></li>`;
   const key = rules.filter(r => RULE_KEY.has(r.ic)), rest = rules.filter(r => !RULE_KEY.has(r.ic));
   return `<div class="stack">${key.length ? `<h3 class="rh">⭐ ${esc(t.rules_key)}</h3><ul class="rules2">${key.map(li).join('')}</ul>` : ''}
     ${rest.length ? `<h3 class="rh">${esc(t.rules_all)}</h3><ul class="rules2">${rest.map(li).join('')}</ul>` : ''}
+    ${careHtml()}
     ${(V.content.charges || []).length ? `<h3 class="rh">⚠️ ${esc(t.charges_h)}</h3><div class="chg">${V.content.charges.map(c => `<div><span aria-hidden="true">${c.e}</span><span>${esc(L(c))}</span><b>${esc(L(c.v))}</b></div>`).join('')}</div>${V.content.chargesNote ? `<p class="small muted">${esc(L(V.content.chargesNote))}</p>` : ''}` : ''}</div>`;
 }
 function outHtml() {

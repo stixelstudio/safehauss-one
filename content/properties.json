@@ -1644,8 +1644,7 @@
      },
      "ig": "assets/guide/kj-ig-refuse.jpg",
      "img": [
-      "assets/guide/kj-care-food.jpg",
-      "assets/guide/kj-refuse-room.jpg"
+      "assets/guide/kj-care-food.jpg"
      ],
      "video": "h_lMM3YoZvs"
     },
@@ -1693,7 +1692,8 @@
      "img": [
       "assets/guide/kj-hk-tools.jpg",
       "assets/guide/kj-care-tools.jpg"
-     ]
+     ],
+     "good": true
     },
     {
      "ic": "alert",
@@ -2430,39 +2430,6 @@
     }
    },
    {
-    "ic": "sun",
-    "t": {
-     "en": "Aircond",
-     "ms": "Aircond"
-    },
-    "d": {
-     "en": "Use COOL mode and switch off when you go out.",
-     "ms": "Guna mod COOL dan matikan bila keluar."
-    }
-   },
-   {
-    "ic": "key",
-    "t": {
-     "en": "Cards & keys",
-     "ms": "Kad & kunci"
-    },
-    "d": {
-     "en": "Keep all cards & keys with you — the lift needs the card.",
-     "ms": "Simpan semua kad & kunci — lif perlukan kad."
-    }
-   },
-   {
-    "ic": "cook",
-    "t": {
-     "en": "Kitchenette",
-     "ms": "Kitchenette"
-    },
-    "d": {
-     "en": "Never leave cooking unattended. Wash used items before checkout.",
-     "ms": "Jangan tinggal masakan tanpa pengawasan. Basuh barang sebelum checkout."
-    }
-   },
-   {
     "ic": "trash",
     "t": {
      "en": "Rubbish",
@@ -2940,6 +2907,141 @@
   "chargesNote": {
    "en": "Charges are only made when extra cleaning, replacement or repair is needed, and are taken from the deposit with a reason. If the cost is more than the deposit, the balance may be charged. Late checkout must be asked for in the app; the hourly fee is shown before you send the request.",
    "ms": "Caj hanya dikenakan jika pembersihan tambahan, penggantian atau pembaikan diperlukan, dan ditolak daripada deposit bersama sebab. Jika kos melebihi deposit, baki boleh dikenakan. Lewat checkout mesti dimohon dalam app; caj sejam dipaparkan sebelum anda hantar permohonan."
+  },
+  "homeGuide": [
+   {
+    "ic": "sun",
+    "t": {
+     "en": "Aircond & TV",
+     "ms": "Aircond & TV"
+    },
+    "d": {
+     "en": "Remotes are in the room. Use COOL mode at a comfortable temperature, keep the door and window closed while it runs, and switch the aircond and TV OFF whenever you go out.",
+     "ms": "Remote ada dalam bilik. Guna mod COOL pada suhu selesa, tutup pintu dan tingkap semasa aircond hidup, dan MATIKAN aircond dan TV setiap kali keluar."
+    }
+   },
+   {
+    "ic": "cook",
+    "t": {
+     "en": "Kitchen / mini kitchen & microwave",
+     "ms": "Dapur / mini kitchen & microwave"
+    },
+    "d": {
+     "en": "Light cooking and reheating only. Never leave cooking unattended. No metal, foil or sealed containers in the microwave. Wipe the counter and microwave after use.",
+     "ms": "Masakan ringan dan panaskan makanan sahaja. Jangan tinggal masakan tanpa pengawasan. Jangan masukkan besi, foil atau bekas bertutup rapat ke dalam microwave. Lap kaunter dan microwave selepas guna."
+    }
+   },
+   {
+    "ic": "cook",
+    "t": {
+     "en": "Cups, cutlery, knife & scissors",
+     "ms": "Cawan, sudu garpu, pisau & gunting"
+    },
+    "d": {
+     "en": "Wash, dry and put back everything you use before checkout. Please do not take kitchen items out of the unit.",
+     "ms": "Basuh, keringkan dan simpan semula semua yang digunakan sebelum checkout. Sila jangan bawa keluar barang dapur dari unit."
+    }
+   },
+   {
+    "ic": "bath",
+    "t": {
+     "en": "Bathroom, towels & linen",
+     "ms": "Bilik air, tuala & linen"
+    },
+    "d": {
+     "en": "Shower gel is provided. Hang wet towels to dry; never leave towels or sheets on the bathroom floor. Do not use towels to clean shoes, make-up or spills.",
+     "ms": "Shower gel disediakan. Sidai tuala basah; jangan biar tuala atau cadar atas lantai bilik air. Jangan guna tuala untuk lap kasut, solekan atau tumpahan."
+    }
+   },
+   {
+    "ic": "key",
+    "t": {
+     "en": "Cards & keys",
+     "ms": "Kad & kunci"
+    },
+    "d": {
+     "en": "Keep all cards & keys with you — the lift needs the card. A lost card or key is charged (see the charges table in House rules).",
+     "ms": "Simpan semua kad & kunci — lif perlukan kad. Kad atau kunci hilang akan dicaj (lihat jadual caj dalam Peraturan rumah)."
+    }
+   }
+  ],
+  "care": {
+   "intro": {
+    "en": "Please treat the home like your own — the next guest checks in the same day.",
+    "ms": "Sila jaga rumah seperti rumah sendiri — tetamu seterusnya masuk pada hari yang sama."
+   },
+   "items": [
+    {
+     "ic": "trash",
+     "t": {
+      "en": "Food waste & takeaway packaging",
+      "ms": "Sisa & bungkusan makanan"
+     },
+     "d": {
+      "en": "Tie ALL food waste, drinks and takeaway bags and throw them in the building rubbish area. Do not keep them in the room overnight or leave them in the corridor — ants and smells come quickly.",
+      "ms": "Ikat SEMUA sisa makanan, minuman dan bungkusan takeaway dan buang di tempat sampah bangunan. Jangan simpan dalam bilik semalaman atau tinggal di koridor — cepat bersemut dan berbau."
+     },
+     "img": [
+      "assets/guide/kj-care-food.jpg"
+     ]
+    },
+    {
+     "ic": "bath",
+     "t": {
+      "en": "Used sheets & towels",
+      "ms": "Cadar & tuala kotor"
+     },
+     "d": {
+      "en": "Sheets stay on the bed; fold used towels on the bed or table. NEVER leave them in the bathroom or on a wet floor — they turn yellow and smell musty.",
+      "ms": "Cadar biar atas katil; lipat tuala kotor atas katil atau meja. JANGAN tinggal dalam bilik air atau atas lantai basah — ia jadi kuning dan berbau hapak."
+     },
+     "img": [
+      "assets/guide/kj-care-linen-bath.jpg",
+      "assets/guide/kj-care-sheet.jpg"
+     ]
+    },
+    {
+     "ic": "bed",
+     "t": {
+      "en": "Beds, pillows & furniture",
+      "ms": "Katil, bantal & perabot"
+     },
+     "d": {
+      "en": "Put pillows, blankets and any moved furniture back where they were. Please do not move beds between rooms.",
+      "ms": "Kembalikan bantal, selimut dan perabot yang dialih ke tempat asal. Sila jangan alih katil antara bilik."
+     },
+     "img": [
+      "assets/guide/kj-care-bedroom.jpg",
+      "assets/guide/kj-care-living.jpg"
+     ]
+    },
+    {
+     "ic": "cook",
+     "t": {
+      "en": "Dishes & sink",
+      "ms": "Pinggan & singki"
+     },
+     "d": {
+      "en": "Wash dishes and cookware and leave the sink clear. Do not pour oil or food scraps into the sink.",
+      "ms": "Basuh pinggan dan periuk, biarkan singki kosong. Jangan tuang minyak atau sisa makanan ke dalam singki."
+     }
+    },
+    {
+     "ic": "alert",
+     "t": {
+      "en": "Damage or stains? Tell us right away",
+      "ms": "Rosak atau kotoran? Beritahu segera"
+     },
+     "d": {
+      "en": "Accidents happen. WhatsApp the host with a photo straight away — reported early is much easier to fix than found at inspection.",
+      "ms": "Kemalangan boleh berlaku. WhatsApp host dengan gambar segera — dimaklumkan awal lebih mudah dibaiki daripada dijumpai semasa pemeriksaan."
+     }
+    }
+   ],
+   "deposit": {
+    "en": "A unit left very messy, food waste not thrown away, wet linen left in the bathroom or unreported damage may lead to cleaning or repair charges.",
+    "ms": "Unit yang ditinggalkan sangat bersepah, sisa makanan tidak dibuang, linen basah dalam bilik air atau kerosakan yang tidak dimaklumkan boleh dikenakan caj cucian atau pembaikan."
+   }
   }
  }
 }
