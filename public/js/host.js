@@ -841,6 +841,8 @@ function moreView() {
         <button class="btn btn-primary btn-sm" type="button" id="otadep-go">Add ${rm(S.otaDep[0].amount_sen)} deposit to ${S.otaDep.length > 1 ? 'all ' + S.otaDep.length : 'it'}</button>
         <span class="small">Due before check-in. Each guest sees it in their link and gets an updated invoice.</span></div>` : ''}</div>
     <div class="card stack"><h2>Properties</h2>${S.units.map(u => `<div class="money-line"><span>${esc(u.property)} · ${esc(u.name)}</span><span class="muted small">max ${u.max_guests}</span></div>`).join('')}</div>
+    <div class="card stack"><h2>💬 WhatsApp quick replies</h2><p class="small muted">Ready messages for enquiries before a booking exists (rules, deposit, reply OKAY), plus welcome, rules and parking. English or BM. Copy, or open WhatsApp and pick the chat.</p>
+      <button class="btn btn-line" data-qr="kajang2">Kajang 2</button><button class="btn btn-line" data-qr="suterabay">Sutera Bay KK</button></div>
     <div class="card stack"><h2>Payment details shown to guests</h2><p class="small muted">Shown only to guests with an amount due. ${S.staging ? '<b>Staging:</b> use DEMO details and a DEMO QR image only.' : ''}</p>
       <button class="btn btn-line" data-recv="kajang2">Kajang 2</button><button class="btn btn-line" data-recv="suterabay">Sutera Bay KK</button></div>
     <div class="card stack"><h2>Access codes</h2><p class="small muted">Stored encrypted. Released to the guest only when arrival + rules are done, nothing is owed, and from 12:00 PM on check-in day. Changing a code here does not change the physical lock.</p>
@@ -860,6 +862,7 @@ function moreView() {
   igo.onclick = () => busy(igo, async () => { try { const r = await api('POST', '/api/host/bookings/import', { csv: await impFile() }); impShow(r); toast(`Imported ${r.ok} booking(s)`); } catch (e) { toast(e.message, true); } });
   const gl = document.getElementById('golive'); if (gl) gl.onclick = goLiveForm;
   document.querySelectorAll('[data-recv]').forEach(b => b.onclick = () => receivingForm(b.dataset.recv));
+  document.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => quickSheet(b.dataset.qr));
   document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => secretsForm(b.dataset.sec));
   document.getElementById('chg').onclick = codeForm;
   const od = document.getElementById('otadep-go');
@@ -872,6 +875,19 @@ function moreView() {
   document.getElementById('lo').onclick = async () => { await api('POST', '/api/host/logout').catch(() => {}); S.user = null; SH.csrf = null; loginView(); };
 }
 
+// WhatsApp Business quick replies (js/wa.js QUICK): generic, no guest details. You pick the chat and press send.
+function quickSheet(prop) {
+  const items = window.SHWA.QUICK.filter(q => q.prop === prop);
+  const body = () => `<div class="stack" id="qrc">${walHtml('q')}${['before', 'after'].map(st => `<p class="small muted"><b>${st === 'before' ? 'Before booking' : 'After confirmation'}</b></p>` + items.filter(q => q.stage === st).map(q => { const text = q.make(WAL);
+    return `<details class="acc" data-qk="${esc(q.id)}"><summary><b class="grow">${esc(q.label)}</b><span class="small muted">/${esc(q.id)}${WAL === 'en' ? '-en' : ''}</span>${icon('chev')}</summary><div class="stack"><div class="share-box">${esc(text)}</div>
+      <div class="grid2"><a class="btn btn-wa" href="https://wa.me/?text=${esc(encodeURIComponent(text))}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a><button class="btn btn-soft" type="button" data-qc="${esc(q.id)}">Copy message</button></div></div></details>`; }).join('')).join('')}
+    <p class="small muted">Reply “OKAY” means the guest agrees to the rules and deposit terms — it is not a payment or a confirmed booking. Airbnb / Agoda: follow the platform’s payment and deposit rules. Parking rates follow building management and may change.</p></div>`;
+  const sh = sheet(`Quick replies · ${prop === 'kajang2' ? 'Kajang 2' : 'Sutera Bay'}`, body());
+  const wire = () => { const c = sh.el.querySelector('#qrc');
+    c.querySelectorAll('[data-qc]').forEach(x => x.onclick = async () => { const q = items.find(i => i.id === x.dataset.qc); toast(await copy(q.make(WAL)) ? 'Copied' : 'Copy failed'); });
+    wireWal(c, () => { const open = [...c.querySelectorAll('details[open]')].map(x => x.dataset.qk); c.outerHTML = body(); const n = sh.el.querySelector('#qrc'); open.forEach(k => { const x = n.querySelector(`details[data-qk="${k}"]`); if (x) x.open = true; }); wire(); }); };
+  wire();
+}
 function goLiveForm() {
   formSheet('Go live', `<p class="small">A backup copy of the database is saved first (Drive › 99 Backups &amp; Previous Versions).</p>
     <label class="check"><input type="checkbox" name="clear_test_data" checked> Clear test data — all test bookings, guests, payments, documents, expenses and settlements. Keeps properties, settings, access codes, payment details, owners, host, agreements and monthly bills.</label>
@@ -1014,8 +1030,10 @@ function guestMsgs(b) {
   const o = { name: b.guest.name, property: b.property, unit: b.unit, property_id: b.property_id, checkin_date: b.checkin_date, checkout_date: b.checkout_date,
     checkin_time: b.checkin_time, checkout_time: b.checkout_time, link, deposit_sen: dep ? dep.amount_sen : 0, deposit: !!dep };
   const live = b.status.booking === 'confirmed' && b.status.guest !== 'checked_out';
-  if (live && today <= b.checkin_date) out.push(['rules', '📖 House rules & deposit — ask to reply OK', W.houseRules(o, WAL)]);
-  if (live && today <= b.checkin_date && b.money.due_sen === 0) out.push(['conf', '🎉 Reservation confirmed', W.confirmed(o, WAL)]);
+  if (live && today <= b.checkin_date) out.push(['rules', '💬 Agreement — rules & deposit, reply OKAY', W.agreeFor(o, WAL)]);
+  if (live && today <= b.checkin_date && b.money.due_sen === 0) out.push(['conf', '🎉 Reservation confirmed — warm welcome', W.welcomeFor(o, WAL)]);
+  if (live) out.push(['hr', '🏡 House rules & deposit (reference)', W.rulesFor(o, WAL)]);
+  if (live && today <= b.checkin_date) out.push(['park', b.property_id === 'kajang2' ? '🚗 Parking & vehicle registration' : '🚗 Parking information', W.parkingFor(o, WAL)]);
   if (live && today === b.checkin_date) out.push(['welcome', '☀️ Check-in day welcome', W.welcome(o, WAL)]);
   if (live) out.push(['co', '🧳 Checkout reminder', W.checkout(o, WAL)]);
   const r = b.refund;

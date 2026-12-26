@@ -228,6 +228,11 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   const demoQr = await mk('DEMO QR · NOT PAYABLE', 300, 300), demoReceipt = await mk('DEMO RECEIPT RM450 STAGING', 360, 640), demoVq = await mk('DEMO VISITOR QR', 300, 300);
   const hp = await newPage(1440, 900, true);
   await hp.goto(BASE + '/host#more'); await hp.waitForSelector('[data-recv=kajang2]');
+  { await hp.click('[data-qr=suterabay]'); await hp.waitForSelector('#qrc');
+    await hp.click('#qrc [data-wal=ms]'); await hp.click('#qrc summary:has-text("Entire Home")');
+    const box = await hp.locator('#qrc details[open] .share-box').textContent(), href = await hp.getAttribute('#qrc details[open] a.btn-wa', 'href');
+    check('R-ui-quick', /OKAY/.test(box) && /DEPOSIT KESELAMATAN: RM100/.test(box) && /Room 2 — 1 Bedroom/.test(box) && /^https:\/\/wa\.me\/\?text=/.test(href || ''), 'quick reply (Sutera Bay Entire Home, BM) ready to copy / WhatsApp');
+    await hp.click('#qrc [data-wal=en]'); await hp.click('.sheet .x'); }
   await hp.click('[data-recv=kajang2]'); await hp.waitForSelector('#rf');
   await hp.setInputFiles('#rf input[name=qr]', demoQr);
   await hp.click('#rf button[type=submit]'); await hp.waitForSelector('#rf', { state: 'detached' });

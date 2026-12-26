@@ -171,7 +171,130 @@
         `📅 Date: ${date(o.day, 'en')}`, `🕒 Preferred Time: ${time(o.time, 'en')}`, fee, '', 'I’ve also submitted my request through the guest app.', '', 'Hope this can be arranged. Thank you so much! 🏡']);
     },
   };
-  const api = { ...T, date, time };
+  // ---- WhatsApp Business quick replies (owner-approved master V2.0, EN + BM) ----
+  // Generic: no guest name, dates or booking number needed. o (optional): { deposit_sen, link }.
+  // deposit_sen === 0 drops the deposit lines (bookings with no deposit); link adds the stay link where it helps.
+  const SIGN = 'SafeHauss — Stay Safe, Stay Comfortable.';
+  const KJ_RULES = {
+    en: ['✅ Keep the apartment clean and tidy.', '🚭 No smoking inside the apartment.', '🛏️ Please take good care of bedsheets, towels, furniture and amenities.', '🍽️ Wash used dishes and clean up food waste.', '🗑️ Dispose of rubbish in the designated area.', '🔇 Keep noise to a minimum and respect our neighbours.', '💡 Switch off lights, fans, air conditioning and electrical appliances when leaving.', '👥 No additional guests without prior approval.', '🕚 Check-out is by 11:00 AM.'],
+    ms: ['✅ Pastikan unit sentiasa bersih dan kemas.', '🚭 Dilarang merokok di dalam unit.', '🛏️ Jaga cadar, tuala, perabot dan kelengkapan.', '🍽️ Bersihkan pinggan dan sisa makanan selepas digunakan.', '🗑️ Buang sampah di tempat yang disediakan.', '🔇 Elakkan bunyi bising dan hormati jiran.', '💡 Tutup lampu, kipas, aircond dan peralatan elektrik apabila keluar.', '👥 Tiada tetamu tambahan tanpa kebenaran.', '🕚 Check-out sebelum 11.00 pagi.'],
+  };
+  const KK_RULES = {
+    en: ['✅ Keep the room and all areas you use clean and tidy.', '🚭 No smoking inside the property.', '🛏️ Please take good care of bedsheets, towels, furniture and amenities.', '🍽️ Wash used dishes and clean up food waste.', '🗑️ Dispose of rubbish in the designated area.', '🔇 Keep noise to a minimum and respect our neighbours.', '💡 Switch off lights, fans, air conditioning and electrical appliances when leaving.', '👥 No additional guests without prior approval.', '🕚 Check-out is by 11:00 AM.'],
+    ms: ['✅ Jaga kebersihan bilik dan semua ruang yang digunakan.', '🚭 Dilarang merokok di dalam unit.', '🛏️ Jaga cadar, tuala, perabot dan kelengkapan.', '🍽️ Bersihkan pinggan dan sisa makanan selepas digunakan.', '🗑️ Buang sampah di tempat yang disediakan.', '🔇 Elakkan bunyi bising dan hormati jiran.', '💡 Tutup lampu, kipas, aircond dan peralatan elektrik apabila keluar.', '👥 Tiada tetamu tambahan tanpa kebenaran.', '🕚 Check-out sebelum 11.00 pagi.'],
+  };
+  const PRE_RULES = {
+    kj: { en: ['✅ Keep the apartment clean and tidy.', '🚭 No smoking inside the apartment.', '🛏️ Please take good care of the bedsheets, towels, furniture and amenities.', '🍽️ Clean up food waste and wash used dishes.', '🔇 Keep noise to a minimum and respect our neighbours.', '💡 Switch off lights, fans and air conditioning when leaving.', '👥 Additional guests require prior approval.', '🕚 Please follow the check-out time.'],
+      ms: ['✅ Jaga kebersihan dan kelengkapan unit.', '🚭 Dilarang merokok di dalam unit.', '🛏️ Jaga cadar, tuala dan perabot dengan baik.', '🍽️ Bersihkan sisa makanan dan pinggan yang digunakan.', '🔇 Elakkan bunyi bising yang mengganggu jiran.', '💡 Tutup lampu, kipas dan aircond apabila keluar.', '👥 Tetamu tambahan perlu mendapat kebenaran.', '🕚 Patuhi waktu check-out yang ditetapkan.'] },
+    r1: { en: ['✅ Keep the room clean and tidy.', '🚭 No smoking inside the room.', '🛏️ Please take good care of the bedsheets, towels and furniture.', '🗑️ Dispose of rubbish in the designated area.', '🔇 Keep noise to a minimum and respect our neighbours.', '💡 Switch off lights and air conditioning when leaving.', '👥 Additional guests require prior approval.', '🕚 Please follow the check-out time.'],
+      ms: ['✅ Jaga kebersihan bilik dan kelengkapan.', '🚭 Dilarang merokok di dalam bilik.', '🛏️ Jaga cadar, tuala dan perabot.', '🗑️ Buang sampah di tempat yang disediakan.', '🔇 Elakkan bunyi bising yang mengganggu jiran.', '💡 Tutup lampu dan aircond apabila keluar.', '👥 Tetamu tambahan perlu mendapat kebenaran.', '🕚 Patuhi waktu check-out.'] },
+    r2: { en: ['✅ Keep the bedroom, living area and amenities clean.', '🚭 No smoking inside the apartment.', '🛏️ Please take good care of the bedsheets, towels and furniture.', '🍽️ Wash used dishes and clean up food waste.', '🗑️ Dispose of rubbish in the designated area.', '🔇 Keep noise to a minimum and respect our neighbours.', '💡 Switch off lights, fans and air conditioning when leaving.', '👥 Additional guests require prior approval.', '🕚 Please follow the check-out time.'],
+      ms: ['✅ Jaga kebersihan bilik, ruang tamu dan kelengkapan.', '🚭 Dilarang merokok di dalam unit.', '🛏️ Jaga cadar, tuala dan perabot.', '🍽️ Bersihkan pinggan dan sisa makanan.', '🗑️ Buang sampah di tempat yang disediakan.', '🔇 Elakkan bunyi bising dan hormati jiran.', '💡 Tutup lampu, kipas dan aircond apabila keluar.', '👥 Tetamu tambahan perlu mendapat kebenaran.', '🕚 Patuhi waktu check-out.'] },
+    en: { en: ['✅ Keep all rooms and shared spaces clean and tidy.', '🚭 No smoking inside the property.', '🛏️ Please take good care of bedsheets, towels, furniture and amenities.', '🍽️ Wash used dishes and clean up food waste.', '🗑️ Dispose of rubbish in the designated area.', '🔇 Keep noise to a minimum and respect our neighbours.', '💡 Switch off lights, fans and air conditioning when leaving.', '👥 Additional guests require prior approval.', '🕚 Please follow the check-out time.'],
+      ms: ['✅ Jaga kebersihan semua ruang dan kelengkapan.', '🚭 Dilarang merokok di dalam unit.', '🛏️ Jaga cadar, tuala dan perabot.', '🍽️ Bersihkan pinggan dan sisa makanan.', '🗑️ Buang sampah di tempat yang disediakan.', '🔇 Elakkan bunyi bising dan hormati jiran.', '💡 Tutup lampu, kipas dan aircond apabila keluar.', '👥 Tetamu tambahan perlu mendapat kebenaran.', '🕚 Patuhi waktu check-out.'] },
+  };
+  const depAmt = (o) => (o && o.deposit_sen != null ? o.deposit_sen : 10000);
+  // Before booking: stay info + rules + deposit + reply OKAY. which: kj | r1 | r2 | en
+  function preBook(which, lang, o) {
+    const ms = L(lang) === 'ms', kj = which === 'kj', dep = depAmt(o), amt = rm(dep);
+    const unitEn = { r1: 'Room 1 — Studio', r2: 'Room 2 — 1 Bedroom', en: 'Entire Home' }[which], unitMs = { r1: 'Room 1 — Studio', r2: 'Room 2 — 1 Bedroom', en: 'Entire Home' }[which];
+    const head = kj ? '🤎 *WELCOME TO SAFEHAUSS KAJANG 2!* 🏡' : '🤎 *WELCOME TO SAFEHAUSS SUTERA BAY!* 🏡';
+    const rules = PRE_RULES[which][ms ? 'ms' : 'en'];
+    const link = o && o.link ? ['', ms ? `🔗 Pautan penginapan anda: ${o.link}` : `🔗 Your stay link: ${o.link}`] : [];
+    if (ms) {
+      const info = kj ? ['📍 *MAKLUMAT PENGINAPAN*', '🕒 Check-in: Mulai 3.00 petang', '🕚 Check-out: Sebelum 11.00 pagi', '🚗 Parking: Level 5 (Resident Parking)', '🏊 Kemudahan: Level 6 (Kolam Renang, Gim & Surau)', '🌿 Sky Garden: Level 27']
+        : which === 'en' ? ['🏡 *MAKLUMAT PENGINAPAN*', '', 'Tempahan Entire Home merangkumi:', '• Room 1 — Studio', '• Room 2 — 1 Bedroom', '', 'Kedua-dua ruang termasuk dalam tempahan anda.', '', '🕒 Check-in: Mulai 3.00 petang', '🕚 Check-out: Sebelum 11.00 pagi', '🚗 Parking: Berbayar mengikut kadar bangunan', '🏊 Kemudahan: Level 6']
+        : ['📍 *MAKLUMAT PENGINAPAN*', `🏡 Unit: ${unitMs}`, '🕒 Check-in: Mulai 3.00 petang', '🕚 Check-out: Sebelum 11.00 pagi', '🚗 Parking: Berbayar mengikut kadar bangunan', '🏊 Kemudahan: Level 6'];
+      const close = { kj: ['Terima kasih atas kerjasama anda. Kami tak sabar nak menyambut kedatangan anda! 🤎', '', SIGN], r1: ['Terima kasih dan selamat datang ke SafeHauss! 🤎'], r2: ['Terima kasih kerana memilih SafeHauss! 🤎'], en: ['Terima kasih atas kerjasama anda!', '', SIGN + ' 🤎'] }[which];
+      return join([head, '', 'Salam sejahtera! 😊', '', kj ? 'Terima kasih kerana berminat untuk menginap di SafeHauss Canopy Hills, Kajang 2.' : `Terima kasih kerana berminat untuk menginap di SafeHauss Sutera Bay — ${which === 'en' ? 'Entire Home' : which === 'r1' ? 'Room 1 (Studio)' : 'Room 2 (1 Bedroom)'}.`, '',
+        kj ? 'Sebelum kami teruskan tempahan, berikut ialah beberapa maklumat penting untuk rujukan anda.' : which === 'en' ? null : 'Berikut ialah maklumat penting sebelum kami teruskan tempahan anda.', kj || which !== 'en' ? '' : null,
+        ...info, '', kj ? '🏡 *PERATURAN RUMAH*' : '📋 *PERATURAN RUMAH*', ...rules, '',
+        dep ? `💰 *DEPOSIT KESELAMATAN: ${amt}*` : null, dep ? '' : null, dep ? `Deposit akan dipulangkan selepas check-out dan pemeriksaan ${which === 'r1' ? 'bilik' : 'unit'}, tertakluk kepada sebarang kerosakan, kehilangan barang atau kos pembersihan tambahan.` : null, dep ? '' : null,
+        '💬 *PENGESAHAN PERSETUJUAN*', '', `Jika anda bersetuju dengan peraturan rumah${dep ? ` dan syarat deposit ${amt}` : ''}, sila balas “OKAY” untuk kami teruskan ${kj ? 'proses ' : ''}tempahan. ✅`, ...link, '', ...close]);
+    }
+    const info = kj ? ['📍 *STAY INFORMATION*', '🕒 Check-in: From 3:00 PM', '🕚 Check-out: By 11:00 AM', '🚗 Parking: Level 5 (Resident Parking)', '🏊 Facilities: Level 6 (Swimming Pool, Gym & Prayer Room)', '🌿 Sky Garden: Level 27']
+      : which === 'en' ? ['🏡 *STAY INFORMATION*', '', 'Your Entire Home reservation includes:', '• Room 1 — Studio', '• Room 2 — 1 Bedroom', '', 'Both spaces are included in your reservation.', '', '🕒 Check-in: From 3:00 PM', '🕚 Check-out: By 11:00 AM', '🚗 Parking: Paid parking (building rates apply)', '🏊 Facilities: Level 6']
+      : ['📍 *STAY INFORMATION*', `🏡 Unit: ${unitEn}`, '🕒 Check-in: From 3:00 PM', '🕚 Check-out: By 11:00 AM', '🚗 Parking: Paid parking (building rates apply)', '🏊 Facilities: Level 6'];
+    const close = { kj: ['Thank you for your cooperation. We look forward to welcoming you! 🤎', '', SIGN], r1: ['Thank you and welcome to SafeHauss! 🤎'], r2: ['Thank you for choosing SafeHauss! 🤎'], en: ['Thank you for your cooperation!', '', SIGN + ' 🤎'] }[which];
+    return join([head, '', 'Hello & welcome! 😊', '', kj ? 'Thank you for considering SafeHauss Canopy Hills, Kajang 2 for your stay.' : `Thank you for considering SafeHauss Sutera Bay — ${which === 'en' ? 'Entire Home' : which === 'r1' ? 'Room 1 (Studio)' : 'Room 2 (1 Bedroom)'} for your stay.`, '',
+      kj ? 'Before we proceed with your reservation, here are a few important details for your reference.' : which === 'en' ? null : 'Here are a few important details before we proceed with your reservation.', kj || which !== 'en' ? '' : null,
+      ...info, '', kj ? '🏡 *HOUSE RULES*' : '📋 *HOUSE RULES*', ...rules, '',
+      dep ? `💰 *SECURITY DEPOSIT: ${amt}*` : null, dep ? '' : null, dep ? 'Your deposit is refundable after check-out and inspection, subject to any damage, missing items or additional cleaning charges.' : null, dep ? '' : null,
+      '💬 *RESERVATION AGREEMENT*', '', `If you’re happy with our house rules${dep ? ` and the ${amt} security deposit terms` : ''}, simply reply “OKAY” so we can proceed with your reservation. ✅`, ...link, '', ...close]);
+  }
+  // After confirmation: warm welcome. p: kj | kk
+  function welcomeQ(p, lang, o) {
+    const ms = L(lang) === 'ms', kj = p === 'kj', link = o && o.link ? ['', `🔗 ${o.link}`] : [];
+    if (ms) return join([kj ? '🤎 *WELCOME TO SAFEHAUSS KAJANG 2!* 🏡' : '🤎 *WELCOME TO SAFEHAUSS SUTERA BAY!* 🏡', '', 'Salam sejahtera! 😊', '',
+      kj ? 'Terima kasih kerana memilih SafeHauss Canopy Hills, Kajang 2 sebagai tempat penginapan anda.' : 'Terima kasih kerana memilih SafeHauss Sutera Bay, Kota Kinabalu sebagai tempat penginapan anda.', '', '🎉 *Tempahan anda telah disahkan!*', '',
+      '📍 *LOKASI*', kj ? 'Canopy Hills, Kajang 2' : 'Sutera Bay, Kota Kinabalu', '', o && o.checkin_date ? `🕒 Check-in: ${date(o.checkin_date, 'ms')} · Mulai ${time(o.checkin_time || '15:00', 'ms')}` : '🕒 Check-in: Mulai 3.00 petang',
+      o && o.checkout_date ? `🕚 Check-out: ${date(o.checkout_date, 'ms')} · Sebelum ${time(o.checkout_time || '11:00', 'ms')}` : '🕚 Check-out: Sebelum 11.00 pagi', '',
+      kj ? '🏊 *KEMUDAHAN PENGINAPAN*' : '🏊 *KEMUDAHAN*', ...(kj ? ['• Level 6 — Kolam Renang, Gim & Surau', '• Level 27 — Sky Garden'] : ['Level 6 — Kemudahan rekreasi bangunan']), '',
+      '📲 *PANDUAN CHECK-IN*', '', kj ? 'Maklumat ketibaan, parking dan akses unit akan diberikan sebelum hari check-in.' : 'Maklumat ketibaan dan akses unit akan diberikan sebelum hari check-in.', ...link, '',
+      'Jika ada sebarang pertanyaan atau perlukan bantuan, boleh terus WhatsApp kami ya. 😊', '', 'Semoga anda menikmati penginapan yang selesa dan menyeronokkan bersama SafeHauss!', '', 'Jumpa anda nanti! 🤎']);
+    return join([kj ? '🤎 *WELCOME TO SAFEHAUSS KAJANG 2!* 🏡' : '🤎 *WELCOME TO SAFEHAUSS SUTERA BAY!* 🏡', '', 'Hello & welcome! 😊', '',
+      kj ? 'Thank you for choosing SafeHauss Canopy Hills, Kajang 2 for your stay.' : 'Thank you for choosing SafeHauss Sutera Bay, Kota Kinabalu for your stay.', '', '🎉 *Your reservation is confirmed!*', '',
+      '📍 *LOCATION*', kj ? 'Canopy Hills, Kajang 2' : 'Sutera Bay, Kota Kinabalu', '', o && o.checkin_date ? `🕒 Check-in: ${date(o.checkin_date, 'en')} · From ${time(o.checkin_time || '15:00', 'en')}` : '🕒 Check-in: From 3:00 PM',
+      o && o.checkout_date ? `🕚 Check-out: ${date(o.checkout_date, 'en')} · By ${time(o.checkout_time || '11:00', 'en')}` : '🕚 Check-out: By 11:00 AM', '',
+      '🏊 *FACILITIES*', ...(kj ? ['• Level 6 — Swimming Pool, Gym & Prayer Room', '• Level 27 — Sky Garden'] : ['Level 6 — Building recreational facilities']), '',
+      '📲 *CHECK-IN GUIDE*', '', kj ? 'Your arrival instructions, parking details and unit access information will be shared before check-in.' : 'Your arrival instructions and unit access information will be shared before check-in.', ...link, '',
+      'If you have any questions or need assistance, feel free to WhatsApp us anytime. We’re happy to help! 😊', '', 'We hope you have a comfortable and wonderful stay with SafeHauss.', '', 'See you soon! 🤎']);
+  }
+  // After confirmation: house rules & deposit. p: kj | kk
+  function rulesQ(p, lang, o) {
+    const ms = L(lang) === 'ms', kj = p === 'kj', dep = depAmt(o), amt = rm(dep), R = (kj ? KJ_RULES : KK_RULES)[ms ? 'ms' : 'en'];
+    const title = kj ? 'SAFEHAUSS KAJANG 2' : 'SAFEHAUSS SUTERA BAY';
+    if (ms) return join([`🏡 *${title}*`, dep ? '*PERATURAN RUMAH & DEPOSIT*' : '*PERATURAN RUMAH*', '', 'Untuk memastikan penginapan yang selesa dan menyenangkan, mohon kerjasama anda mematuhi beberapa peraturan berikut. 😊', '', '📋 *HOUSE RULES*', '', ...R, '',
+      dep ? `💰 *DEPOSIT KESELAMATAN: ${amt}*` : null, dep ? '' : null, dep ? 'Deposit akan dipulangkan selepas check-out dan pemeriksaan unit, sekiranya tiada kerosakan, kehilangan barang atau kos pembersihan tambahan.' : null, dep ? '' : null,
+      'Jika terdapat sebarang masalah atau kerosakan semasa menginap, boleh maklumkan kepada kami ya.', '', '🤎 Terima kasih kerana membantu kami memastikan SafeHauss sentiasa bersih, terjaga dan selesa untuk semua tetamu!', '', SIGN]);
+    return join([`🏡 *${title}*`, dep ? '*HOUSE RULES & SECURITY DEPOSIT*' : '*HOUSE RULES*', '', 'To help make everyone’s stay comfortable and enjoyable, we kindly ask you to follow a few simple house rules. 😊', '', '📋 *HOUSE RULES*', '', ...R, '',
+      dep ? `💰 *SECURITY DEPOSIT: ${amt}*` : null, dep ? '' : null, dep ? 'Your deposit is refundable after check-out and inspection, provided there are no damages, missing items or additional cleaning charges.' : null, dep ? '' : null,
+      'If you notice any issues or accidental damage during your stay, please let us know. We’re always happy to assist.', '', '🤎 Thank you for helping us keep SafeHauss clean, well-maintained and comfortable for every guest!', '', SIGN]);
+  }
+  // After confirmation: parking. p: kj | kk
+  function parkingQ(p, lang, o) {
+    const ms = L(lang) === 'ms', link = o && o.link ? ['', `🔗 ${o.link}`] : [];
+    if (p === 'kj') {
+      if (ms) return join(['🚗 *SAFEHAUSS KAJANG 2*', '*PARKING & PENDAFTARAN KENDERAAN*', '', 'Hai! 😊', '', 'Untuk memudahkan urusan kemasukan ke Canopy Hills, mohon bantuan anda untuk berkongsi maklumat kenderaan yang akan digunakan semasa check-in.', '',
+        '📝 *MAKLUMAT KENDERAAN*', '', '👤 Nama Pemandu:', '🚘 Nombor Plat:', '🚙 Jenama / Model Kereta:', '🎨 Warna Kereta:', '', '📍 *MAKLUMAT PARKING*', '', '🏢 Lokasi: Canopy Hills, Kajang 2', '🅿️ Resident Parking: Level 5', '',
+        'Sila ikuti arahan pengawal keselamatan semasa ketibaan.', '', '🚗 *BAWA LEBIH DARIPADA SATU KERETA?*', '', 'Jika ada kenderaan tambahan, mohon maklumkan lebih awal supaya kami boleh bantu urusan permohonan visitor parking, tertakluk kepada kelulusan pihak pengurusan.', '',
+        '📲 Panduan masuk, lokasi parking dan akses unit akan dikongsikan sebelum check-in.', ...link, '', 'Terima kasih atas kerjasama anda!', '', 'Jumpa nanti di SafeHauss! 🤎🏡']);
+      return join(['🚗 *SAFEHAUSS KAJANG 2*', '*PARKING & VEHICLE REGISTRATION*', '', 'Hi there! 😊', '', 'To help make your arrival at Canopy Hills smooth and hassle-free, could you please share your vehicle details before check-in?', '',
+        '📝 *VEHICLE DETAILS*', '', '👤 Driver’s Name:', '🚘 Vehicle Plate Number:', '🚙 Car Make / Model:', '🎨 Car Colour:', '', '📍 *PARKING INFORMATION*', '', '🏢 Location: Canopy Hills, Kajang 2', '🅿️ Resident Parking: Level 5', '',
+        'Please follow the security team’s instructions upon arrival.', '', '🚗 *BRINGING MORE THAN ONE CAR?*', '', 'If you’re arriving with additional vehicles, please let us know in advance so we can assist with visitor parking arrangements, subject to management approval.', '',
+        '📲 Your arrival guide, parking directions and unit access details will be shared before check-in.', ...link, '', 'Thank you for your cooperation!', '', 'See you soon at SafeHauss! 🤎🏡']);
+    }
+    if (ms) return join(['🚗 *SAFEHAUSS SUTERA BAY*', '*MAKLUMAT PARKING*', '', 'Hai! 😊', '', 'Berikut ialah maklumat parking untuk memudahkan urusan ketibaan anda di Sutera Bay, Kota Kinabalu.', '',
+      '🅿️ *PARKING BANGUNAN (BERBAYAR)*', '', '• 15 minit pertama — PERCUMA', '• 2 jam pertama — RM2', '• Setiap jam berikutnya — RM1', '', '🚘 *PARKING ALTERNATIF*', '', 'Parking di kawasan shoplot tingkat bawah boleh digunakan, tertakluk kepada peraturan setempat.', '',
+      'Jika parking di kawasan ini, sila alihkan kenderaan sebelum waktu operasi kedai dan pastikan tidak menghalang laluan atau premis perniagaan.', '', '📌 *PERINGATAN PENTING*', '',
+      '✅ Tidak perlu menghantar maklumat nombor plat kepada SafeHauss.', '✅ Bayaran parking adalah tanggungan tetamu.', '✅ Sila patuhi papan tanda dan arahan pihak pengurusan bangunan.', '',
+      '📲 Panduan lokasi dan akses check-in akan dikongsikan sebelum ketibaan anda.', ...link, '', 'Terima kasih atas kerjasama anda!', '', 'Selamat datang ke SafeHauss Sutera Bay! 🤎🏡']);
+    return join(['🚗 *SAFEHAUSS SUTERA BAY*', '*PARKING INFORMATION*', '', 'Hi there! 😊', '', 'Here’s some useful parking information to help make your arrival at Sutera Bay, Kota Kinabalu easier.', '',
+      '🅿️ *BUILDING PARKING (PAID)*', '', '• First 15 minutes — FREE', '• First 2 hours — RM2', '• Each additional hour — RM1', '', '🚘 *ALTERNATIVE PARKING*', '', 'Parking at the ground-floor shoplot area may be available, subject to local parking rules.', '',
+      'If you park here, please move your vehicle before business hours and make sure you’re not blocking any entrances or business premises.', '', '📌 *IMPORTANT REMINDERS*', '',
+      '✅ No vehicle registration details are required by SafeHauss.', '✅ Parking fees are the guest’s responsibility.', '✅ Please follow all parking signs and building management instructions.', '',
+      '📲 Your location guide and check-in access details will be shared before arrival.', ...link, '', 'Thank you for your cooperation!', '', 'Welcome to SafeHauss Sutera Bay! 🤎🏡']);
+  }
+  const UNIT_PRE = { 'kj-entire': 'kj', 'kk-room1': 'r1', 'kk-room2': 'r2', 'kk-entire': 'en' };
+  // The 10 quick replies, in order. stage: before | after
+  const QUICK = [
+    { id: 'kajang-confirm', prop: 'kajang2', stage: 'before', label: 'Before booking — rules, deposit & reply OKAY', make: (l, o) => preBook('kj', l, o) },
+    { id: 'kajang-welcome', prop: 'kajang2', stage: 'after', label: 'Reservation confirmed — warm welcome', make: (l, o) => welcomeQ('kj', l, o) },
+    { id: 'kajang-rules', prop: 'kajang2', stage: 'after', label: 'House rules & deposit', make: (l, o) => rulesQ('kj', l, o) },
+    { id: 'kajang-parking', prop: 'kajang2', stage: 'after', label: 'Parking & vehicle registration', make: (l, o) => parkingQ('kj', l, o) },
+    { id: 'sutera-room1', prop: 'suterabay', stage: 'before', label: 'Before booking — Room 1 (Studio)', make: (l, o) => preBook('r1', l, o) },
+    { id: 'sutera-room2', prop: 'suterabay', stage: 'before', label: 'Before booking — Room 2 (1 Bedroom)', make: (l, o) => preBook('r2', l, o) },
+    { id: 'sutera-entire', prop: 'suterabay', stage: 'before', label: 'Before booking — Entire Home', make: (l, o) => preBook('en', l, o) },
+    { id: 'sutera-welcome', prop: 'suterabay', stage: 'after', label: 'Reservation confirmed — warm welcome', make: (l, o) => welcomeQ('kk', l, o) },
+    { id: 'sutera-rules', prop: 'suterabay', stage: 'after', label: 'House rules & deposit', make: (l, o) => rulesQ('kk', l, o) },
+    { id: 'sutera-parking', prop: 'suterabay', stage: 'after', label: 'Parking information', make: (l, o) => parkingQ('kk', l, o) },
+  ];
+  // Booking-screen versions (filled from the booking): agreement by unit, welcome, rules, parking.
+  T.agreeFor = (o, lang) => preBook(UNIT_PRE[o.unit_id] || (o.property_id === 'kajang2' ? 'kj' : 'en'), lang, o);
+  T.welcomeFor = (o, lang) => welcomeQ(o.property_id === 'kajang2' ? 'kj' : 'kk', lang, o);
+  T.rulesFor = (o, lang) => rulesQ(o.property_id === 'kajang2' ? 'kj' : 'kk', lang, o);
+  T.parkingFor = (o, lang) => parkingQ(o.property_id === 'kajang2' ? 'kj' : 'kk', lang, o);
+  const api = { ...T, QUICK, date, time };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.SHWA = api;
 })(typeof self !== 'undefined' ? self : this);
