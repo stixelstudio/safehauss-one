@@ -72,7 +72,8 @@ Object.assign(TX.en, {
   howpay: 'Transfer the amount due, then upload your receipt below.', upload: 'Upload payment proof', amount: 'Amount transferred (RM)', tref: 'Transfer reference', tdate: 'Transfer date',
   file: 'Receipt screenshot or PDF', send: 'Send proof', sent: 'Proof sent — your host will check the bank credit',
   pst: { under_review: 'Being checked', approved: 'Confirmed', rejected: 'Needs attention' }, proofs: 'Proofs you sent',
-  notmoney: 'Your receipt is issued only after the host confirms the money arrived.', dtypes: { INV: 'Invoice', OR: 'Official receipt', DR: 'Deposit receipt' },
+  notmoney: 'Your receipt is issued only after the host confirms the money arrived.', dtypes: { INV: 'Invoice', OR: 'Official receipt', DR: 'Deposit receipt', RF: 'Refund receipt', DS: 'Deposit statement', CN: 'Credit note' },
+  docs_flow: '🧾 Invoice: from booking · 💳 Receipt: after the host confirms your payment · 💸 Refund receipt + deposit statement: after the refund is sent',
   acc_title: 'Your access codes', acc_wait: 'Your codes appear here from {time} on check-in day, once these are done:', acc_auth: 'All set. Your codes appear here from {time}.',
   acc_end: 'Access has ended for this stay.', why: { arrival: 'Arrival details + house rules', payment: 'Payment confirmed by host' }, acc_keep: 'Keep these private. Do not forward screenshots.',
   vq_title: 'Visitor QR for the guardhouse', vq_wait: 'Your host will upload the management Visitor QR for your plate before arrival.', vq_show: 'Show this QR at the guardhouse.',
@@ -82,7 +83,8 @@ Object.assign(TX.ms, {
   howpay: 'Pindahkan jumlah perlu dibayar, kemudian muat naik resit di bawah.', upload: 'Muat naik bukti bayaran', amount: 'Jumlah dipindahkan (RM)', tref: 'Rujukan pindahan', tdate: 'Tarikh pindahan',
   file: 'Tangkapan skrin resit atau PDF', send: 'Hantar bukti', sent: 'Bukti dihantar — host akan semak penerimaan bank',
   pst: { under_review: 'Sedang disemak', approved: 'Disahkan', rejected: 'Perlu tindakan' }, proofs: 'Bukti yang anda hantar',
-  notmoney: 'Resit dikeluarkan hanya selepas host sahkan wang sudah diterima.', dtypes: { INV: 'Invois', OR: 'Resit rasmi', DR: 'Resit deposit' },
+  notmoney: 'Resit dikeluarkan hanya selepas host sahkan wang sudah diterima.', dtypes: { INV: 'Invois', OR: 'Resit rasmi', DR: 'Resit deposit', RF: 'Resit refund', DS: 'Penyata deposit', CN: 'Nota kredit' },
+  docs_flow: '🧾 Invois: sejak tempahan · 💳 Resit: selepas host sahkan bayaran · 💸 Resit refund + penyata deposit: selepas refund dihantar',
   acc_title: 'Kod akses anda', acc_wait: 'Kod anda dipaparkan di sini mulai {time} pada hari check-in, selepas perkara ini selesai:', acc_auth: 'Semua sudah sedia. Kod anda dipaparkan di sini mulai {time}.',
   acc_end: 'Akses untuk penginapan ini telah tamat.', why: { arrival: 'Butiran ketibaan + peraturan rumah', payment: 'Bayaran disahkan host' }, acc_keep: 'Rahsiakan kod ini. Jangan kongsi tangkapan skrin.',
   vq_title: 'Visitor QR untuk pondok pengawal', vq_wait: 'Host akan muat naik Visitor QR pengurusan untuk plat anda sebelum ketibaan.', vq_show: 'Tunjukkan QR ini di pondok pengawal.',
@@ -397,7 +399,7 @@ function payHtml() {
   }
   if (p.proofs && p.proofs.length) h += `<h3 class="mt">${esc(t.proofs)}</h3>` + p.proofs.map(x => `<div class="money-line"><span>${esc(x.created_at)} · ${rm(x.amount_sen)}${x.note ? `<br><span class="small">${esc(x.note)}</span>` : ''}</span>
     <span class="pill ${x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'bad' : 'warn'}">${esc(t.pst[x.status])}</span></div>`).join('');
-  h += `<h3 class="mt">${esc(t.docs)}</h3>` + (V.documents.length ? V.documents.map(d => `<a class="money-line doc" href="#" data-api-href="${gurl('docs/' + d.serial + '.pdf')}" target="_blank" rel="noopener"><span>${esc(t.dtypes[d.type] || d.type)} <span class="small muted">${esc(d.serial)}</span></span><span class="small">PDF ↗</span></a>`).join('') : `<p class="small muted">${esc(t.nodocs)}</p>`);
+  h += `<h3 class="mt">${esc(t.docs)}</h3><p class="small muted">${esc(t.docs_flow)}</p>` + (V.documents.length ? V.documents.map(d => `<a class="money-line doc" href="#" data-api-href="${gurl('docs/' + d.serial + '.pdf')}" target="_blank" rel="noopener"><span>${esc(t.dtypes[d.type] || d.type)} <span class="small muted">${esc(d.serial)}</span></span><span class="small">PDF ↗</span></a>`).join('') : `<p class="small muted">${esc(t.nodocs)}</p>`);
   return `<div class="stack">${h}</div>`;
 }
 function payAmount() { const p = V.payment, pl = p.plan; return payPick === 'lock' && pl && pl.lock_sen ? pl.lock_sen : p.due_sen; }
