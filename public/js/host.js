@@ -1079,7 +1079,7 @@ function saveContact(b) {
   const [, m1, d1] = b.checkin_date.split('-').map(Number), [, m2, d2] = b.checkout_date.split('-').map(Number);
   const dates = m1 === m2 ? `${d1}-${d2} ${M[m2 - 1]}` : `${d1} ${M[m1 - 1]}-${d2} ${M[m2 - 1]}`;
   const KKU = { 'kk-room1': 'Room 1', 'kk-room2': 'Room 2', 'kk-entire': 'Entire' };
-  const place = b.property_id === 'kajang2' ? 'Kajang - SHCH' : `KK - SHSB ${KKU[b.unit_id] || ''}`.trim();
+  const place = b.property_id === 'kajang2' ? 'Kajang - SHCH' : `KK - SHKK ${KKU[b.unit_id] || ''}`.trim();
   const label = [place, SRC[b.source] || b.source, name, dates, `${b.pax} pax`].join(' - ');
   const vcf = ['BEGIN:VCARD', 'VERSION:3.0', `N:;${e(label)};;;`, `FN:${e(label)}`, `ORG:SafeHauss guest`, `TEL;TYPE=CELL:${e(b.guest.phone)}`,
     `NOTE:${e(`${name} · ${b.ref}${b.platform_ref ? ' · ' + b.platform_ref : ''} · ${b.unit} · ${b.checkin_date} → ${b.checkout_date}`)}`, 'END:VCARD', ''].join('\r\n');
