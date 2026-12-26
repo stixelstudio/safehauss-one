@@ -161,6 +161,11 @@
       if (L(lang) === 'ms') return join(['Hai SafeHauss! 👋😊', '', `Saya ${o.name}, yang menginap di ${PROP[o.property_id] || o.property}.`, '', `🔖 ID Tempahan: ${o.ref}`, '', 'Saya ingin bertanya sedikit mengenai penginapan saya.', '', 'Terima kasih! 🏡']);
       return join(['Hi SafeHauss! 👋😊', '', `I’m ${o.name}, staying at ${PROP[o.property_id] || o.property}.`, '', `🔖 Booking ID: ${o.ref}`, '', 'I would like to ask about my stay. Thank you! 🏡']);
     },
+    // 16 — Guest → host, from the Help topics. o: { name, ref, property_id, property, topic }
+    guestHelp(o, lang) {
+      if (L(lang) === 'ms') return join(['Hai SafeHauss! 👋', '', `Saya ${o.name}, yang menginap di ${PROP[o.property_id] || o.property}.`, `🔖 ID Tempahan: ${o.ref}`, '', `🙋 Saya perlukan bantuan: *${o.topic}*`, '', '', 'Terima kasih! 🏡']);
+      return join(['Hi SafeHauss! 👋', '', `I’m ${o.name}, staying at ${PROP[o.property_id] || o.property}.`, `🔖 Booking ID: ${o.ref}`, '', `🙋 I need help with: *${o.topic}*`, '', '', 'Thank you! 🏡']);
+    },
     // 14 / 15 — Guest → host time request. o: { kind, day, time, fee_sen }
     guestTime(o, lang) {
       const late = o.kind === 'late_checkout', ms = L(lang) === 'ms';

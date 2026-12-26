@@ -285,9 +285,14 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('T-ui-one', (await g3.$$('#tmf button[type=submit]')).length === 1, 'one Send button for check-in and checkout together');
   await g3.click('fieldset[data-tm=late_checkout] label.tchip:has(input[value="13:00"]) span');
   await g3.click('#tmf button[type=submit]'); await g3.waitForSelector('#s-time .tm-st');
-  check('T-ui-guest', chips.some(c => /12:00.*(Free|Percuma)/i.test(c)) && chips.some(c => /1:00.*\+RM/.test(c)) && /waiting|menunggu/i.test(await g3.textContent('#s-time .tm-st')) && (await g3.$$('#s-time a.btn-wa')).length === ((await g3.$$('.gbar-wa')).length ? 1 : 0),
+  check('T-ui-guest', chips.some(c => /12:00.*(Free|Percuma)/i.test(c)) && chips.some(c => /1:00.*\+RM/.test(c)) && /waiting|menunggu/i.test(await g3.textContent('#s-time .tm-st')) && (await g3.$$('#s-time a.btn-wa')).length === 1,
     'checkout choices (12:00 free, 1 PM +fee) → request pending + WhatsApp host button: ' + chips.slice(0, 3).join(' | '));
   await g3.locator('#s-time').screenshot({ path: `${SHOTS}/guest-times-390.png` });
+  { await g3.click('.gbar [data-bar=help]'); await g3.waitForSelector('.sheet .hp-list');
+    const hrefs = await g3.$$eval('.sheet a.hp-t', e => e.map(x => x.href)), tb = await g3.$$('.sheet [data-hp-time]');
+    await g3.click('.sheet [data-hp-time]'); await g3.waitForTimeout(400);
+    check('B-help', hrefs.length >= 6 && hrefs.every(h => h.startsWith('https://wa.me/') && /SH-/.test(decodeURIComponent(h))) && tb.length === 1 && !(await g3.$('.sheet .hp-list')),
+      'one help path: Help opens topics → WhatsApp with booking code; early/late goes to the in-app request'); }
   await hp.goto(BASE + '/host#bookings'); await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-treq]');
   await hp.click('[data-treq]'); await hp.waitForSelector('#trf');
   const feeSug = await hp.inputValue('#trf input[name=fee]');
@@ -347,14 +352,20 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await g3.evaluate(() => { SHG.show('out'); });
   await g3.locator('#cof').scrollIntoViewIfNeeded();
   await g3.screenshot({ path: `${SHOTS}/guest-checkout-390.png` });
-  await g3.click('#cof button[type=submit]');
+  const cosN = await g3.$$eval('#cof [data-cs]', e => e.length), cosVis = await g3.$$eval('#cof [data-cs]', e => e.filter(x => !x.hidden).length);
+  await g3.click('#cof [data-cnext]');
   await g3.waitForSelector('#coerr:not(.hidden)');
-  check('A03-ui-guard', /confirm every item|photo/i.test(await g3.textContent('#coerr')), 'checkout refuses unticked list / no key photo: ' + (await g3.textContent('#coerr')));
+  const g1 = await g3.textContent('#coerr');
   for (const cb of await g3.$$('#cof input[name^=ck_]')) await cb.check();
+  await g3.click('#cof [data-cnext]'); await g3.click('#cof [data-cnext]'); const g2 = await g3.textContent('#coerr');
+  check('A03-ui-guard', cosN >= 3 && cosVis === 1 && /confirm every item|sahkan setiap/i.test(g1) && /photo/i.test(g2), `checkout one step at a time (${cosN} steps); refuses unticked list, then no key photo: ${g1} / ${g2}`);
   const keyPhoto = await mk('DEMO KEY IN MAILBOX', 360, 480);
   await g3.setInputFiles('#cof input[name=key_photo]', keyPhoto);
+  await g3.click('#cof [data-cnext]');
   await g3.selectOption('#cof select[name=bank_name]', 'Maybank');
   await g3.fill('#cof input[name=account]', '1234 5678 9012');
+  await g3.click('#cof [data-cnext]');
+  check('A03-ui-review', /9012/.test(await g3.textContent('#cosum')), 'last step shows what will be sent: ' + (await g3.textContent('#cosum')));
   await g3.click('#cof button[type=submit]');
   await g3.waitForSelector('#rcard');
   const rc = await g3.textContent('#rcard');

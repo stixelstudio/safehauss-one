@@ -765,3 +765,15 @@ details.st-more .row { flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }
 .danger-zone { border-color: #f2b8b5; }
 .danger-zone > summary b { color: #a61b1b; }
 .dz-hr { border: 0; border-top: 1px dashed #f2b8b5; margin: .25rem 0; width: 100%; }
+/* ---------- guest: one help path, checkout one step at a time, step text as short lines ---------- */
+.hp-list { display: grid; gap: .5rem; }
+.hp-t { display: flex; align-items: center; gap: .7rem; min-height: 54px; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--ink); text-decoration: none; font: inherit; text-align: left; width: 100%; cursor: pointer; }
+.hp-t > span { font-size: 1.3rem; } .hp-t b { flex: 1; font-weight: 700; } .hp-t svg { width: 20px; height: 20px; color: var(--sage-700); }
+.hp-t:active { background: var(--sand-100); }
+.cowiz .costep h4 { margin: 0; font-size: 1.05rem; }
+.cowiz .wiz-top { top: 0; position: static; }
+.cowiz .wiz-nav { position: static; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.cowiz [hidden] { display: none !important; }
+.sdl { margin: 0; padding-left: 1.1rem; display: grid; gap: .45rem; line-height: 1.45; }
+.sdl li::marker { color: var(--mocha-700, #8a6f5e); }
+.cowiz .wiz-nav .btn { white-space: nowrap; }

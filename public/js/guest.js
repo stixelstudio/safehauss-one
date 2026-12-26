@@ -119,6 +119,11 @@ Object.assign(TX.en, {
   na_refund_details: ['Where should we send your refund?', 'Add your bank account or your own DuitNow QR.', 'Add refund details'],
   ck: { aircond_off: 'Aircond switched off', lights_off: 'Lights, fans & appliances off', rubbish: 'Rubbish & leftover food thrown away', dishes: 'Dishes washed', belongings: 'All my belongings collected', windows_doors: 'Windows closed, main door locked', key_returned: 'Key/card returned to the mailbox' },
   ck_title: 'Checkout — confirm before you go', ck_photo: 'Photo of the key/card inside the mailbox', ck_photo_tip: 'Show only the key/card — not the PIN pad.', ck_nophoto: 'I can\'t upload a photo', ck_note: 'What happened? (e.g. mailbox jammed, key left with guard)',
+  co_next: 'Next', co_s1: 'Before you go', co_s2: 'Key photo', co_s3: 'Refund details', co_s4: 'Check & submit',
+  co_need_all: 'Please confirm every item on the checklist', co_need_photo: 'Add a photo of the key/card in the mailbox, or tell us why you cannot',
+  co_sum_ck: '{n} of {m} items confirmed', co_sum_photo: 'Key photo added', co_sum_nophoto: 'No photo — reason given', co_sum_rf: 'Refund to: {x}', co_sum_rf_later: 'Refund details: add later',
+  hp_title: 'Need help?', hp_sub: 'Pick a topic. WhatsApp opens with your message ready — you press send.', hp_open: 'Get help', hp_nowa: 'Please contact your host using the number in your booking confirmation.',
+  hp_t: { access: 'Can’t get in / code not working', wifi: 'Wi-Fi', parking: 'Parking', time: 'Early check-in / late checkout', issue: 'Problem in the home', pay: 'Payment or deposit', other: 'Something else' },
   ck_submit: 'Submit checkout', ck_done: 'Checked out — thank you! Access codes are now closed.', ck_open: 'The checkout form opens on your check-in day.',
   rf_title: 'Refund destination', rf_why: 'Your RM deposit is refunded here after the unit is inspected.', rf_bank: 'Bank transfer', rf_qr: 'My DuitNow QR', rf_bankname: 'Bank', rf_holder: 'Account holder name', rf_acct: 'Account number',
   rf_qrfile: 'Your OWN DuitNow QR (that receives money)', rf_later: 'You can add this later — your checkout still counts.', rf_save: 'Save refund details', rf_saved: 'Refund details saved', rf_change: 'Change details',
@@ -129,6 +134,11 @@ Object.assign(TX.ms, {
   na_refund_details: ['Ke mana refund anda?', 'Masukkan akaun bank atau QR DuitNow anda sendiri.', 'Isi butiran refund'],
   ck: { aircond_off: 'Aircond sudah ditutup', lights_off: 'Lampu, kipas & perkakas ditutup', rubbish: 'Sampah & sisa makanan dibuang', dishes: 'Pinggan mangkuk dibasuh', belongings: 'Semua barang saya sudah diambil', windows_doors: 'Tingkap ditutup, pintu utama dikunci', key_returned: 'Kunci/kad dipulangkan ke peti surat' },
   ck_title: 'Checkout — sahkan sebelum keluar', ck_photo: 'Gambar kunci/kad di dalam peti surat', ck_photo_tip: 'Tunjuk kunci/kad sahaja — bukan papan PIN.', ck_nophoto: 'Saya tidak dapat muat naik gambar', ck_note: 'Apa yang berlaku? (cth. peti surat tersekat, kunci diberi kepada pengawal)',
+  co_next: 'Seterusnya', co_s1: 'Sebelum keluar', co_s2: 'Gambar kunci', co_s3: 'Butiran refund', co_s4: 'Semak & hantar',
+  co_need_all: 'Sila sahkan setiap perkara dalam senarai', co_need_photo: 'Tambah gambar kunci/kad dalam peti surat (photo), atau beritahu kenapa tidak boleh',
+  co_sum_ck: '{n} daripada {m} perkara disahkan', co_sum_photo: 'Gambar kunci ditambah', co_sum_nophoto: 'Tiada gambar — sebab diberi', co_sum_rf: 'Refund ke: {x}', co_sum_rf_later: 'Butiran refund: isi kemudian',
+  hp_title: 'Perlukan bantuan?', hp_sub: 'Pilih topik. WhatsApp dibuka dengan mesej siap — anda tekan hantar.', hp_open: 'Dapatkan bantuan', hp_nowa: 'Sila hubungi host melalui nombor dalam pengesahan tempahan anda.',
+  hp_t: { access: 'Tak boleh masuk / kod tak berfungsi', wifi: 'Wi-Fi', parking: 'Parking', time: 'Check-in awal / checkout lewat', issue: 'Masalah di dalam rumah', pay: 'Bayaran atau deposit', other: 'Lain-lain' },
   ck_submit: 'Hantar checkout', ck_done: 'Sudah checkout — terima kasih! Kod akses kini ditutup.', ck_open: 'Borang checkout dibuka pada hari check-in anda.',
   rf_title: 'Destinasi refund', rf_why: 'Deposit anda dipulangkan ke sini selepas unit diperiksa.', rf_bank: 'Pindahan bank', rf_qr: 'QR DuitNow saya', rf_bankname: 'Bank', rf_holder: 'Nama pemegang akaun', rf_acct: 'Nombor akaun',
   rf_qrfile: 'QR DuitNow ANDA SENDIRI (untuk terima wang)', rf_later: 'Boleh isi kemudian — checkout anda tetap direkod.', rf_save: 'Simpan butiran refund', rf_saved: 'Butiran refund disimpan', rf_change: 'Tukar butiran',
@@ -346,9 +356,9 @@ function render() {
       ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}${todoHtml()}</section>
     ${after && b.status.guest === 'checked_out' ? `<div class="secs"><div class="note info small">${esc(t.after_note)}</div></div>` : ''}
     ${stagesHtml(pages)}
-    <section class="sec help-card" id="s-help" aria-labelledby="h-help"><div class="sec-h"><span class="ic">${icon('help')}</span><h3 class="grow" id="h-help">${esc(t.sec_help)}</h3></div><div class="body"><p>${esc(t.help)}</p>${wa ? `<a class="btn btn-wa btn-block" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${icon('wa')} ${esc(t.wa)}</a><p class="small muted">${esc(t.wa_note)}</p>` : ''}</div></section>
+    <section class="sec help-card" id="s-help" aria-labelledby="h-help"><div class="sec-h"><span class="ic">${icon('help')}</span><h3 class="grow" id="h-help">${esc(t.sec_help)}</h3></div><div class="body"><p>${esc(t.help)}</p><button type="button" class="btn btn-wa btn-block" data-help>${icon('wa')} ${esc(t.hp_open)}</button></div></section>
     <footer class="g-foot">SafeHauss · ${esc(b.ref)}<br>Please keep this link private.</footer>
-    <nav class="gbar" aria-label="${esc(t.bar_nav)}"><button type="button" data-bar="home">${icon('home')}<span>${esc(t.bar_home)}</span></button><button type="button" data-bar="in">${icon('key')}<span>${esc(t.bar_in)}</span></button><button type="button" data-bar="guide">${icon('info')}<span>${esc(t.bar_guide)}</span></button>${wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener noreferrer" class="gbar-wa">${icon('wa')}<span>${esc(t.bar_help)}</span></a>` : `<button type="button" data-bar="help">${icon('help')}<span>${esc(t.bar_help)}</span></button>`}</nav>
+    <nav class="gbar" aria-label="${esc(t.bar_nav)}"><button type="button" data-bar="home">${icon('home')}<span>${esc(t.bar_home)}</span></button><button type="button" data-bar="in">${icon('key')}<span>${esc(t.bar_in)}</span></button><button type="button" data-bar="guide">${icon('info')}<span>${esc(t.bar_guide)}</span></button><button type="button" data-bar="help" class="gbar-help">${icon('wa')}<span>${esc(t.bar_help)}</span></button></nav>
   </div>`;
   wire(); tick();
 }
@@ -576,12 +586,18 @@ function stepCards(steps, fullVid, key = 'g') {
     return `<li class="gstep ${i === cur ? 'on' : ''}" data-i="${i}" aria-hidden="${i !== cur}"><div class="gs-h"><span class="num">${i + 1}</span><div><small>${esc(t.stepof.replace('{n}', i + 1).replace('{m}', m))}</small><h3>${esc(title)}</h3></div></div>
       ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="${Math.abs(i - cur) <= 1 ? 'eager' : 'lazy'}" width="1280" height="960"></button>` : ''}
       ${stepCodes(s)}
-      <p>${esc(L(s.d) || (s.en || s.ms ? L(s) : ''))}</p>
+      ${stepText(L(s.d) || (s.en || s.ms ? L(s) : ''))}
       ${(s.route || []).length ? `<p class="small muted swipe">${esc(t.swipe)}</p>${strip(s.route)}` : ''}
       ${vid ? `<button type="button" class="btn btn-soft btn-sm vbtn" data-vid="${esc(vid)}" data-vt="${esc(title)}">${icon('play')} ${esc(s.video ? t.vid_step : t.vid_full)}</button>` : ''}</li>`;
   }).join('')}</ol>
     <div class="wiz-done note ok">${esc(t.wz_done)}</div>
     <div class="wiz-nav"><button type="button" class="btn btn-line" data-wprev>‹ ${esc(t.wz_back)}</button><button type="button" class="btn btn-primary" data-wnext></button></div></div>`;
+}
+// Long step text reads as short lines: one instruction per line, directions (LEFT, RIGHT, B1…) in bold.
+function stepText(txt) {
+  const parts = String(txt || '').split(/(?<=[.!?])\s+(?=[A-Z0-9(“"])/).map(x => x.trim()).filter(Boolean);
+  const bold = (x) => esc(x).replace(/\b([A-Z][A-Z0-9]{2,}|L\d+|B\d+)\b/g, '<b>$1</b>');
+  return parts.length > 1 ? `<ul class="sdl">${parts.map(x => `<li>${bold(x)}</li>`).join('')}</ul>` : `<p>${bold(txt)}</p>`;
 }
 // The codes a step needs, shown big right inside that step (only while access is released).
 const STEP_CODES = [[/mail ?room|mailbox/i, /^mailbox_/], [/smart door|door pin|smart lock/i, /^door_pin$/], [/find your bay|your bay ·/i, /^parking_bay$/]];
@@ -656,6 +672,26 @@ function checkinHtml() {
     if (c.ehailing) h += `<p class="small muted">${esc(L(c.ehailing))}</p>`;
   }
   return `<div class="stack">${h}</div>`;
+}
+// The one way to get help: pick a topic → WhatsApp opens with the message ready (the guest presses send).
+// Early check-in / late checkout goes to the in-app request when it is open, so the host sees it with the booking.
+function helpSheet() {
+  const t = T(), b = V.booking, ph = (V.host_whatsapp || '').replace(/\D/g, '');
+  const timeOpen = !!document.getElementById('s-time');
+  const msg = (k) => window.SHWA.guestHelp({ name: b.guest_name, ref: b.ref, property_id: b.property_id, property: b.property, topic: t.hp_t[k] }, lang);
+  const E = { access: '🔑', wifi: '📶', parking: '🚗', time: '🕐', issue: '🛠️', pay: '💳', other: '💬' };
+  const keys = ['access', 'wifi', 'parking', 'time', 'issue', 'pay', 'other'];
+  const row = (k) => (k === 'time' && timeOpen) ? `<button type="button" class="hp-t" data-hp-time><span aria-hidden="true">${E[k]}</span><b>${esc(t.hp_t[k])}</b>${icon('right')}</button>`
+    : `<a class="hp-t" href="https://wa.me/${esc(ph)}?text=${esc(encodeURIComponent(msg(k)))}" target="_blank" rel="noopener noreferrer" data-hp="${k}"><span aria-hidden="true">${E[k]}</span><b>${esc(t.hp_t[k])}</b>${icon('wa')}</a>`;
+  const bg = document.createElement('div'); bg.className = 'sheet-bg';
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="hp-h"><div class="sheet-head"><h2 id="hp-h">${esc(t.hp_title)}</h2><button class="x" aria-label="${esc(t.close)}">×</button></div>
+    <div class="stack hp">${ph ? `<p class="small muted">${esc(t.hp_sub)}</p><div class="hp-list">${keys.map(row).join('')}</div>` : `<p>${esc(t.hp_nowa)}</p>`}</div></div>`;
+  const last = document.activeElement;
+  const close = () => { bg.remove(); document.removeEventListener('keydown', key); last && last.focus && last.focus(); };
+  const key = (e) => { if (e.key === 'Escape') close(); };
+  bg.querySelector('.x').onclick = close; bg.addEventListener('click', e => { if (e.target === bg) close(); });
+  const tb = bg.querySelector('[data-hp-time]'); if (tb) tb.onclick = () => { close(); showSec('time'); };
+  document.addEventListener('keydown', key); document.body.appendChild(bg); bg.querySelector('.x').focus();
 }
 function videoSheet(id, title) {
   const bg = document.createElement('div'); bg.className = 'sheet-bg';
@@ -852,13 +888,18 @@ function readDest(form) {
 function checkoutForm() {
   const t = T(), r = V.refund;
   const askRefund = r && r.needs_details && !r.destination;
-  return `<form id="cof" class="card stack" novalidate><h3>${esc(t.ck_title)}</h3>
-    <div class="stack">${V.checkout.items.map(k => `<label class="check"><input type="checkbox" name="ck_${k}"> <span>${esc(t.ck[k])}</span></label>`).join('')}</div>
-    <label class="f">${esc(t.ck_photo)}<input type="file" name="key_photo" accept="image/*" capture="environment"></label><p class="small muted">${esc(t.ck_photo_tip)}</p>
+  // one thing per screen: checklist → key photo → (refund details) → check & submit
+  const steps = [[t.co_s1, `<div class="stack">${V.checkout.items.map(k => `<label class="check"><input type="checkbox" name="ck_${k}"> <span>${esc(t.ck[k])}</span></label>`).join('')}</div>`],
+    [t.co_s2, `<label class="f">${esc(t.ck_photo)}<input type="file" name="key_photo" accept="image/*" capture="environment"></label><p class="small muted">${esc(t.ck_photo_tip)}</p>
     <label class="check"><input type="checkbox" name="nophoto"> <span>${esc(t.ck_nophoto)}</span></label>
-    <label class="f hidden" id="conote">${esc(t.ck_note)}<textarea name="exception_note" rows="2"></textarea></label>
-    ${askRefund ? destForm('co') + `<p class="small muted">${esc(t.rf_later)}</p>` : ''}
-    <div class="err hidden" id="coerr" role="alert"></div><button class="btn btn-primary btn-block" type="submit">${esc(t.ck_submit)}</button></form>`;
+    <label class="f hidden" id="conote">${esc(t.ck_note)}<textarea name="exception_note" rows="2"></textarea></label>`]];
+  if (askRefund) steps.push([t.co_s3, destForm('co') + `<p class="small muted">${esc(t.rf_later)}</p>`]);
+  steps.push([t.co_s4, '<ul class="ticks" id="cosum"></ul>']);
+  return `<form id="cof" class="card stack cowiz" novalidate data-n="${steps.length}"><h3>${esc(t.ck_title)}</h3>
+    <div class="wiz-top"><div class="wiz-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="1"><i></i></div><span class="wiz-c small"></span></div>
+    ${steps.map(([h, body], i) => `<div class="costep stack" data-cs="${i}" ${i ? 'hidden' : ''}><h4>${i + 1}. ${esc(h)}</h4>${body}</div>`).join('')}
+    <div class="err hidden" id="coerr" role="alert"></div>
+    <div class="wiz-nav"><button type="button" class="btn btn-line" data-cprev>‹ ${esc(t.wz_back)}</button><button type="button" class="btn btn-primary" data-cnext>${esc(t.co_next)} ›</button><button class="btn btn-primary" type="submit" hidden>${esc(t.ck_submit)}</button></div></form>`;
 }
 function refundCard() {
   const t = T(), r = V.refund;
@@ -961,8 +1002,10 @@ function wire() {
   wireWiz(app);
   app.querySelectorAll('[data-stg]').forEach(b => b.onclick = () => setStage(b.dataset.stg));
   app.querySelectorAll('[data-bar]').forEach(b => b.onclick = () => { const k = b.dataset.bar;
+    if (k === 'help') return helpSheet();
     if (k === 'home') { setStage(autoStage(), { scroll: false }); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     else showSec(k === 'in' ? (V.booking.status.guest === 'checked_out' ? 'out' : document.getElementById('s-in') ? 'in' : 'out') : k === 'guide' ? (document.getElementById('s-home') ? 'home' : 'pay') : 'help'); });
+  app.querySelectorAll('[data-help]').forEach(b => { b.onclick = helpSheet; });
   // swipe between stages, but never when the finger starts on something that scrolls or swipes on its own
   const pg = app.querySelector('.stg-pages');
   if (pg) { let sx = null, sy = 0;
@@ -999,6 +1042,35 @@ function wire() {
   const cof = document.getElementById('cof');
   if (cof) {
     cof.elements.nophoto.onchange = () => document.getElementById('conote').classList.toggle('hidden', !cof.elements.nophoto.checked);
+    const n = Number(cof.dataset.n), err = document.getElementById('coerr'), t = T();
+    let ci = 0;
+    const check = (i) => {
+      if (i === 0 && V.checkout.items.some(k => !cof.elements['ck_' + k].checked)) return t.co_need_all;
+      if (i === 1 && !cof.elements.key_photo.files[0] && !(cof.elements.nophoto.checked && cof.elements.exception_note.value.trim())) return t.co_need_photo;
+      return '';
+    };
+    const summary = () => {
+      const ok = V.checkout.items.filter(k => cof.elements['ck_' + k].checked).length, li = [t.co_sum_ck.replace('{n}', ok).replace('{m}', V.checkout.items.length),
+        cof.elements.key_photo.files[0] ? t.co_sum_photo : t.co_sum_nophoto];
+      if (cof.elements.rkind) { const k = cof.elements.rkind.value, acct = (cof.elements.account.value || '').replace(/\D/g, '');
+        li.push((k === 'bank' && acct) ? t.co_sum_rf.replace('{x}', `${cof.elements.bank_name.value} •••• ${acct.slice(-4)}`) : (k === 'duitnow_qr' && cof.elements.rqr.files[0]) ? t.co_sum_rf.replace('{x}', 'DuitNow QR') : t.co_sum_rf_later); }
+      document.getElementById('cosum').innerHTML = li.map(x => `<li>${esc(x)}</li>`).join('');
+    };
+    const draw = () => {
+      cof.querySelectorAll('[data-cs]').forEach(x => { x.hidden = Number(x.dataset.cs) !== ci; });
+      cof.querySelector('.wiz-bar i').style.width = ((ci + 1) / n * 100) + '%'; cof.querySelector('.wiz-bar').setAttribute('aria-valuenow', String(ci + 1));
+      cof.querySelector('.wiz-c').textContent = t.stepof.replace('{n}', ci + 1).replace('{m}', n);
+      cof.querySelector('[data-cprev]').disabled = ci === 0;
+      cof.querySelector('[data-cnext]').hidden = ci === n - 1; cof.querySelector('[type=submit]').hidden = ci !== n - 1;
+      if (ci === n - 1) summary();
+    };
+    const move = (d) => { err.classList.add('hidden');
+      if (d > 0) { const m = check(ci); if (m) { err.textContent = m; err.classList.remove('hidden'); return; } }
+      ci = Math.max(0, Math.min(n - 1, ci + d)); draw();
+      if (cof.getBoundingClientRect().top < 60) window.scrollTo({ top: cof.getBoundingClientRect().top + window.scrollY - 76 });
+    };
+    cof.querySelector('[data-cnext]').onclick = () => move(1); cof.querySelector('[data-cprev]').onclick = () => move(-1);
+    draw();
     cof.onsubmit = (ev) => { ev.preventDefault(); const e = document.getElementById('coerr'); e.classList.add('hidden');
       busy(cof.querySelector('[type=submit]'), async () => {
         try {
