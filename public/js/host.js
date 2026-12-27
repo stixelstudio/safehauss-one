@@ -106,7 +106,7 @@ function shell(active, title, body, actions = '') {
   <div class="shell">
     <aside class="side"><img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="150" height="62"><nav class="nav">${nav}</nav>
       <div class="grow"></div><button class="btn btn-primary" data-act="new">${icon('plus')} New booking</button></aside>
-    <main class="main"><div class="topbar"><img class="mobile-logo" src="assets/brand/safehauss-mark.png" alt="" width="18" height="30"><h1 class="grow">${title}</h1>${actions}${['today', 'bookings', 'calendar'].includes(active) ? `<button class="btn btn-primary btn-sm fab" data-act="new">${icon('plus')} New booking</button>` : ''}</div><div id="view">${body}</div></main>
+    <main class="main"><div class="topbar"><img class="mobile-logo" src="assets/brand/safehauss-mark.png" alt="" width="18" height="30"><div class="grow tb"><span class="tb-e">${esc(d(SH.todayMyt(), { weekday: 'long', day: 'numeric', month: 'short' }))}</span><h1>${title}</h1></div>${actions}${['today', 'bookings', 'calendar'].includes(active) ? `<button class="btn btn-primary btn-sm fab" data-act="new">${icon('plus')} New booking</button>` : ''}</div><div id="view">${body}</div></main>
   </div>
   <nav class="bottom-nav" aria-label="Main">${nav}</nav>
 `;
@@ -176,9 +176,9 @@ async function todayView() {
   const ds = daySummary(T, mine);
   document.getElementById('view').innerHTML = `${hint('today', '<b>Start here every day.</b> <b>🔴 Your move</b> is your job now; <b>🟠 Waiting for guest</b> is theirs (tap <b>Remind guest</b> if needed); <b>🟢 All set</b> needs nothing. Tap any booking to see or edit it.')}
     <div class="card daysum"><div class="row between"><h2 class="ds-h">${new Date(Date.now() + 8 * 3600e3).getUTCHours() < 12 ? '☀️ Good morning' : new Date(Date.now() + 8 * 3600e3).getUTCHours() < 18 ? '🌤️ Good afternoon' : '🌙 Good evening'}</h2><span class="small muted">${esc(d(T.date, { weekday: 'long', day: 'numeric', month: 'short' }))}</span></div>
-    <div class="kpis"><div class="kpi"><b>${T.arrivals.length}</b><span>Arriving today</span></div><div class="kpi"><b>${T.departures.length}</b><span>Leaving today</span></div>
-      <div class="kpi"><b>${T.staying.length}</b><span>Staying</span></div><div class="kpi kpi-host"><b>${mine.length}</b><span>Your move</span></div>
-      <div class="kpi"><b>${ds.clean}</b><span>To clean</span></div><div class="kpi ${ds.due ? 'kpi-due' : ''}"><b>${ds.due ? rm(ds.due).replace(/\.00$/, '') : '—'}</b><span>Still owed</span></div></div>
+    <div class="kpis"><div class="kpi"><b>${T.arrivals.length}</b><span>Arriving today</span><i aria-hidden="true">🔑</i></div><div class="kpi"><b>${T.departures.length}</b><span>Leaving today</span><i aria-hidden="true">🧳</i></div>
+      <div class="kpi"><b>${T.staying.length}</b><span>Staying</span><i aria-hidden="true">🛏️</i></div><div class="kpi kpi-host"><b>${mine.length}</b><span>Your move</span><i aria-hidden="true">🔴</i></div>
+      <div class="kpi"><b>${ds.clean}</b><span>To clean</span><i aria-hidden="true">🧹</i></div><div class="kpi ${ds.due ? 'kpi-due' : ''}"><b>${ds.due ? rm(ds.due).replace(/\.00$/, '') : '—'}</b><span>Still owed</span><i aria-hidden="true">💳</i></div></div>
     <div class="ds-btns"><button class="btn btn-soft btn-sm" id="ds-copy">📋 Copy summary</button><a class="btn btn-wa btn-sm" id="ds-wa" target="_blank" rel="noopener noreferrer" href="#">${icon('wa')} WhatsApp</a></div></div>
     <div class="cols"><section><div class="section-title"><h2>Action Centre</h2></div><div class="list">${act}</div></section>
       <section class="stack"><div><h2>Arriving · ${esc(d(T.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</h2>${list(T.arrivals, b => 'from ' + t(b.checkin_time))}</div>
@@ -1233,7 +1233,7 @@ async function bookingDetail(id) {
   sh.setTitle(`${b.guest.name} · ${b.ref}`); sh.el.innerHTML = `<div class="stack">
     <div class="bstat-wrap">${pills}</div>
     ${trPend.length ? trHtml : ''}
-    <div class="card stack"><div class="grid2"><div><div class="small muted">Room</div><b>${esc(b.unit)}</b></div><div><div class="small muted">Source</div><b class="src">${esc(SRC[b.source])}</b>${b.platform_ref ? ' · ' + esc(b.platform_ref) : ''}</div>
+    <div class="card stack bk-hero"><div class="grid2"><div><div class="small muted">Room</div><b>${esc(b.unit)}</b></div><div><div class="small muted">Source</div><b class="src">${esc(SRC[b.source])}</b>${b.platform_ref ? ' · ' + esc(b.platform_ref) : ''}</div>
       <div><div class="small muted">Check-in</div><b>${esc(d(b.checkin_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkin_time))}</div>
       <div><div class="small muted">Check-out</div><b>${esc(d(b.checkout_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkout_time))}</div>
       <div><div class="small muted">Guests</div><b>${b.pax}</b></div><div><div class="small muted">WhatsApp</div><a href="https://wa.me/${esc(b.guest.phone.slice(1))}" target="_blank" rel="noopener noreferrer">${esc(b.guest.phone)}</a></div></div>
@@ -1243,7 +1243,7 @@ async function bookingDetail(id) {
 <div class="card"><h3>Payable to host</h3>${lines}<div class="money-line total"><span>Due now</span><span class="mono">${rm(b.money.due_sen)}</span></div>
       <p class="small muted">Booking value (internal${b.source !== 'direct' ? ', hidden from guest' : ''}): ${rm(b.internal_value_sen)}</p></div>
     ${guestMsgHtml(b)}
-    <div class="bst" role="tablist" aria-label="Stay stage">${BST.map(([k, n, l]) => `<button type="button" role="tab" data-bst="${k}" aria-selected="${k === stg}" class="${k === stg ? 'on' : ''}"><i>${n}</i>${l}${need[k] ? '<b class="bst-need" aria-label="needs you"></b>' : ''}</button>`).join('')}</div>
+    <div class="bst" role="tablist" aria-label="Stay stage">${BST.map(([k, n, l], i) => `<button type="button" role="tab" data-bst="${k}" aria-selected="${k === stg}" class="${k === stg ? 'on' : ''}${i < BST.findIndex(x => x[0] === stg) ? ' dn' : ''}"><i>${n}</i>${l}${need[k] ? '<b class="bst-need" aria-label="needs you"></b>' : ''}</button>`).join('')}</div>
     ${pane('before', `${paySection(b)}${active ? `<div class="card stack">${shareHtml(b.share)}</div>` : ''}${active ? `<details class="card acc"><summary>${icon('edit')}<b class="grow">Edit dates, room or guests</b>${icon('chev')}</summary><form id="ef" class="stack" novalidate>
       <div class="seg">${S.units.filter(u => u.property_id === b.property_id).map(u => `<label><input type="radio" name="unit_id" value="${esc(u.id)}" ${u.id === b.unit_id ? 'checked' : ''}><span>${esc(unitShort[u.id])}</span></label>`).join('')}</div>
       <div class="grid2"><label class="f">Check-in<input type="date" name="checkin_date" value="${b.checkin_date}"></label><label class="f">Check-out<input type="date" name="checkout_date" value="${b.checkout_date}"></label>

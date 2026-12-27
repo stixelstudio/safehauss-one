@@ -1078,3 +1078,83 @@ body.focus-on .gbar { display: none; }
 .vbig[aria-expanded="true"] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: #FBF7F2; }
 .vbig[aria-expanded="true"] .vbig-c { transform: rotate(180deg); }
 .vbig-p { border: 1.5px solid var(--mocha-900); border-top: 0; border-radius: 0 0 16px 16px; padding: .6rem; background: #fff; }
+
+/* ===== Host in the guest app's style: white cards, eyebrows, pill buttons, step tracker ===== */
+body.host { background: #FAF7F2; }
+.host .topbar { align-items: flex-end; }
+.host .tb { display: grid; gap: 0; min-width: 0; }
+.host .tb-e { color: #2D6650; font-weight: 800; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+.host .topbar h1 { font-size: 1.6rem; line-height: 1.15; }
+.host .topbar .btn { border-radius: 999px; }
+.host .card { border-radius: 20px; border-color: #EFE4D5; box-shadow: 0 8px 24px rgba(47,38,32,.05); }
+.host .hint { background: #fff; border: 1px solid #EFE4D5; border-radius: 16px; font-size: .85rem; padding: .55rem .7rem; }
+.host .hint .btn { border-radius: 999px; }
+.host .btn { border-radius: 999px; }
+.host input:not([type=checkbox]):not([type=radio]), .host select, .host textarea { border-radius: 14px; }
+.host .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.host .tabs::-webkit-scrollbar { display: none; }
+.host .tabs button { flex: none; }
+.host h2 { font-size: 1.12rem; }
+/* bottom bar */
+@media (max-width: 1023px) {
+  .host .bottom-nav { background: rgba(255,255,255,.96); backdrop-filter: blur(8px); border-top: 1px solid #EFE4D5; box-shadow: 0 -6px 20px rgba(47,38,32,.06); }
+  .host .bottom-nav a[aria-current="page"] { background: none; color: var(--mocha-900); }
+  .host .bottom-nav a[aria-current="page"] svg { background: #F1E8DC; border-radius: 999px; padding: 3px 12px; width: 46px; height: 28px; box-sizing: border-box; }
+}
+/* Today: day card like the guest's home card */
+.host .daysum { background: #fff; padding: 1.1rem; }
+.host .daysum .ds-h { font-size: 1.3rem; color: var(--mocha-900); }
+.host .daysum .kpis { gap: .5rem; }
+.host .daysum .kpi { position: relative; background: #FBF7F2; border: 0; border-radius: 16px; padding: .7rem .7rem .6rem; min-height: 78px; display: flex; flex-direction: column; justify-content: flex-end; }
+.host .daysum .kpi i { position: absolute; top: .5rem; right: .55rem; font-style: normal; font-size: .95rem; opacity: .9; }
+.host .daysum .kpi b { font-size: 1.55rem; }
+.host .daysum .kpi span { font-size: .74rem; line-height: 1.2; }
+.host .daysum .kpi.kpi-host { background: #FFF1EF; } .host .daysum .kpi.kpi-due { background: #FFF6E3; }
+.host .ds-btns .btn { min-height: 46px; }
+/* action cards */
+.host .card.action { border-left: 0; position: relative; padding: 1rem 1rem .9rem; }
+.host .card.action::before { content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 4px; border-radius: 0 4px 4px 0; background: var(--gold); }
+.host .card.action.p0::before { background: #d93025; }
+.host .tg-guest .card.action::before { background: #d4a017; }
+.host .action-body { align-items: stretch; }
+.host .action-body > .grow { min-width: 100%; }
+.host .action-btns { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; width: 100%; }
+.host .action-btns .btn { min-height: 46px; justify-content: center; }
+.host .action-btns .btn:only-child { grid-column: 1 / -1; }
+.host .action .pill, .host .bk .pill { border-radius: 999px; }
+.host .tgroup > h3 { font-size: 1.02rem; }
+/* booking rows like the guest's list rows */
+.host .bk { background: #fff; border: 1px solid #EFE4D5; border-radius: 18px; padding: .75rem .8rem; box-shadow: 0 4px 14px rgba(47,38,32,.04); }
+.host .bk .date { background: #F6EFE6; border-radius: 14px; min-width: 54px; padding: .4rem .5rem; }
+.host .bk .date small { color: #2D6650; letter-spacing: .04em; }
+.host .bk .go { width: 30px; height: 30px; border-radius: 50%; background: #F6EFE6; display: grid; place-items: center; color: var(--mocha-900); }
+.host .bk .go svg { width: 16px; height: 16px; }
+.host .bk.bk-host, .host .bk.bk-guest, .host .bk.bk-ok { box-shadow: 0 4px 14px rgba(47,38,32,.04); }
+.host .bk .needs .tier { border-radius: 999px; }
+/* finance and other number tiles: 2 across on a phone, amounts on one line */
+.host .kpi { border-radius: 16px; border-color: #EFE4D5; }
+@media (max-width: 600px) {
+  .host .kpis:not(.daysum .kpis) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .host .kpis:not(.daysum .kpis) .kpi b { font-size: 1.2rem; white-space: nowrap; overflow-wrap: normal; }
+}
+/* booking sheet */
+.host .sheet { background: #FAF7F2; }
+.host .bk-hero { background: #fff; }
+.host .bk-hero .grid2 > div:not(.small) { background: #FBF7F2; border-radius: 14px; padding: .55rem .7rem; }
+.host .bk-hero .grid2 > div .small { font-size: .7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #2D6650; }
+.host .bk-hero > .grid2:last-of-type > *, .host .bk-hero .btn { min-height: 46px; }
+.host .bk-hero > .grid2:last-of-type > div { background: none; padding: 0; }
+.host .bstat { border-radius: 16px; }
+/* the 4 stay stages as the guest's step tracker */
+.host .bst { background: #fff; border: 1px solid #EFE4D5; border-radius: 18px; padding: .6rem .4rem .5rem; gap: 0; position: sticky; }
+.host .bst button { flex-direction: column; gap: .3rem; min-height: 56px; font-size: .74rem; color: #6B5F57; border-radius: 12px; position: relative; }
+.host .bst button::before { content: ''; position: absolute; top: calc(.5rem + 13px); left: -50%; width: 100%; height: 3px; background: #EFE7DC; z-index: 0; }
+.host .bst button:first-child::before { display: none; }
+.host .bst button i { position: relative; z-index: 1; width: 28px; height: 28px; font-size: .78rem; font-weight: 800; background: #EFE7DC; border: 0; color: #8A7D74; }
+.host .bst button.on { background: none; box-shadow: none; color: #2D6650; }
+.host .bst button.on i { background: #fff; border: 3px solid #2D6650; color: #2D6650; box-shadow: 0 0 0 4px rgba(45,102,80,.14); }
+.host .bst-need { top: 2px; right: calc(50% - 20px); z-index: 2; border: 2px solid #fff; width: 11px; height: 11px; }
+.host .daysum .row.between > .small { display: none; }
+.host .action-btns .btn { font-size: .9rem; white-space: nowrap; padding: 0 .6rem; }
+.host .bst button.dn i { background: #2D6650; color: #fff; }
+.host .bst button.dn::before, .host .bst button.on::before { background: #2D6650; }
