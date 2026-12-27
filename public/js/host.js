@@ -142,6 +142,22 @@ function bkRow(b, sub) {
     <div class="grow"><div class="who">${esc(b.guest)}</div><div class="small muted">${esc(unitShort[b.unit_id] || b.unit)} · ${SH.nights(b.checkin_date, b.checkout_date)}n · ${b.pax} pax · <span class="src">${esc(SRC[b.source] || b.source)}</span>${sub ? ' · ' + esc(sub) : ''}</div>
     <div class="needs">${tierChip(b.tier)}${pay}<span class="pill">${esc(b.ref)}</span></div></div><span class="go" aria-hidden="true">${icon('right')}</span></button>`;
 }
+// Morning summary: the day at a glance, and the same as text to copy or send to a helper (you pick the chat).
+function daySummary(T, mine) {
+  const ms = window.SHL && SHL.lang === 'ms';
+  const owe = T.actions.filter(a => a.needs).flatMap(a => a.needs.filter(n => n.kind === 'payment_due').map(n => ({ guest: a.booking.guest, amt: n.amount_sen })));
+  const cleanIds = new Set([...T.departures.map(b => b.id), ...T.actions.filter(a => a.kind === 'turnover' && ['cleaning', 'inspection'].includes(a.step)).map(a => a.booking.id)]);
+  const due = owe.reduce((x, o) => x + o.amt, 0);
+  const u = (b) => unitShort[b.unit_id] || b.unit;
+  const L = ms ? { h: 'Ringkasan', in: 'Masuk', out: 'Keluar', stay: 'Menginap', clean: 'Perlu dibersihkan', owe: 'Belum bayar', you: 'Tindakan saya', none: 'tiada', from: 'dari', by: 'sebelum' }
+    : { h: 'Summary', in: 'Arriving', out: 'Leaving', stay: 'Staying', clean: 'To clean', owe: 'Still owed', you: 'My actions', none: 'none', from: 'from', by: 'by' };
+  const lines = [`🏡 SafeHauss · ${L.h} ${d(T.date, { weekday: 'short', day: 'numeric', month: 'short' })}`, '',
+    `🔑 ${L.in} (${T.arrivals.length})${T.arrivals.length ? '' : ': ' + L.none}`, ...T.arrivals.map(b => `   • ${b.guest} · ${u(b)} · ${L.from} ${t(b.checkin_time)} · ${b.pax} pax`),
+    `🧳 ${L.out} (${T.departures.length})${T.departures.length ? '' : ': ' + L.none}`, ...T.departures.map(b => `   • ${b.guest} · ${u(b)} · ${L.by} ${t(b.checkout_time)}`),
+    `🛏️ ${L.stay}: ${T.staying.length}`, `🧹 ${L.clean}: ${cleanIds.size}`,
+    `💳 ${L.owe}: ${due ? rm(due) + ` (${owe.length})` : L.none}`, `🔴 ${L.you}: ${mine.length}`];
+  return { clean: cleanIds.size, due, text: lines.join('\n') };
+}
 async function todayView() {
   shell('today', 'Today', LOADING);
   let T; const g = S.gen;
@@ -157,14 +173,20 @@ async function todayView() {
     <div class="tgroup tg-guest"><h3>${tierChip('guest')} <span class="tg-n">${theirs.length}</span></h3><p class="small muted">The guest has to do these. Remind them only if their arrival is close.</p>${theirs.map(card).join('') || '<div class="card empty small">No one to chase.</div>'}</div>
     <div class="tgroup tg-ok"><h3>${tierChip('ok')} <span class="tg-n">${okCount}</span></h3><p class="small muted">Booked, paid and ready — see the lists.</p></div>`;
   const list = (arr, sub) => arr.length ? `<div class="list">${arr.map(b => bkRow(b, sub(b))).join('')}</div>` : '<div class="empty small">None</div>';
+  const ds = daySummary(T, mine);
   document.getElementById('view').innerHTML = `${hint('today', '<b>Start here every day.</b> <b>🔴 Your move</b> is your job now; <b>🟠 Waiting for guest</b> is theirs (tap <b>Remind guest</b> if needed); <b>🟢 All set</b> needs nothing. Tap any booking to see or edit it.')}
+    <div class="card daysum"><div class="row between"><h2 class="ds-h">${new Date(Date.now() + 8 * 3600e3).getUTCHours() < 12 ? '☀️ Good morning' : new Date(Date.now() + 8 * 3600e3).getUTCHours() < 18 ? '🌤️ Good afternoon' : '🌙 Good evening'}</h2><span class="small muted">${esc(d(T.date, { weekday: 'long', day: 'numeric', month: 'short' }))}</span></div>
     <div class="kpis"><div class="kpi"><b>${T.arrivals.length}</b><span>Arriving today</span></div><div class="kpi"><b>${T.departures.length}</b><span>Leaving today</span></div>
-      <div class="kpi"><b>${T.staying.length}</b><span>Staying</span></div><div class="kpi kpi-host"><b>${mine.length}</b><span>Your move</span></div></div>
+      <div class="kpi"><b>${T.staying.length}</b><span>Staying</span></div><div class="kpi kpi-host"><b>${mine.length}</b><span>Your move</span></div>
+      <div class="kpi"><b>${ds.clean}</b><span>To clean</span></div><div class="kpi ${ds.due ? 'kpi-due' : ''}"><b>${ds.due ? rm(ds.due).replace(/\.00$/, '') : '—'}</b><span>Still owed</span></div></div>
+    <div class="ds-btns"><button class="btn btn-soft btn-sm" id="ds-copy">📋 Copy summary</button><a class="btn btn-wa btn-sm" id="ds-wa" target="_blank" rel="noopener noreferrer" href="#">${icon('wa')} WhatsApp</a></div></div>
     <div class="cols"><section><div class="section-title"><h2>Action Centre</h2></div><div class="list">${act}</div></section>
       <section class="stack"><div><h2>Arriving · ${esc(d(T.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</h2>${list(T.arrivals, b => 'from ' + t(b.checkin_time))}</div>
         <div><h2>Leaving</h2>${list(T.departures, b => 'by ' + t(b.checkout_time))}</div>
         <div><h2>Staying</h2>${list(T.staying, b => 'out ' + d(b.checkout_date))}</div>
         <div><h2>Next 14 days</h2>${list(T.upcoming, () => '')}</div></section></div>`;
+  document.getElementById('ds-wa').href = 'https://wa.me/?text=' + encodeURIComponent(ds.text);
+  document.getElementById('ds-copy').onclick = async () => toast(await copy(ds.text) ? 'Copied' : 'Copy failed');
   wireRows();
 }
 function opsNote(o) {

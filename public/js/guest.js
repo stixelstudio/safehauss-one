@@ -248,6 +248,11 @@ const RVX = {
     proof_h: 'Payment proof sent', proof_p: 'Your host will check the bank credit. You will see it here once confirmed.',
     rf_h: 'Refund details sent', rf_p: 'Your host will check them before transferring your deposit.',
     arr_h: 'Arrival details saved', arr_p: 'Thank you! Your host now knows when and how you are arriving.',
+    conf_h: 'Booking confirmed!', conf_p1: 'Payment received — thank you!', conf_p: 'Payment received — you are all set. Explore the home and read the check-in guide any time before you arrive.', help_btn: 'Need help?',
+    upd_h: 'Updates', upd_next: 'Next', upd_all: 'See all updates',
+    ev: { INV: '🧾 Invoice issued', OR: '✅ Payment confirmed — receipt ready', DR: '🛡️ Deposit received', PC: '✅ Payment confirmed', RF: '💸 Deposit refund transferred', DS: '📄 Deposit settlement ready', CN: '🧾 Credit note issued',
+      proof: '📤 You sent a payment proof ({rm})', proof_ok: '📤 Payment proof sent ({rm}) · accepted', proof_bad: '📤 Payment proof sent ({rm}) · needs attention ⚠️', codes: '🔑 Access codes ready', codes_at: '🔑 Access codes open {d}', out: '🧳 You checked out', rated: '⭐ You rated your stay {s}' },
+    pc_total: 'Total', pc_paid: 'Paid', pc_due: 'To pay now', pc_done: 'Fully paid ✓',
     swipe: 'SWIPE TO CHECK OUT', swipe_hint: 'Slide the button to the right to send (or press Enter).' },
   ms: { done_h: 'Checkout selesai!', done_p: 'Terima kasih menginap di {p}, {n}. Selamat jalan! 🚗', d_stay: 'Penginapan', d_guests: 'Tetamu', d_dep: 'Refund deposit',
     d_dep_wait: 'menunggu pemeriksaan unit', d_dep_tip: 'Biasanya dalam 24 jam. Anda akan dapat notis.', d_dep_none: 'Tiada deposit untuk penginapan ini',
@@ -264,6 +269,11 @@ const RVX = {
     proof_h: 'Bukti bayaran dihantar', proof_p: 'Host akan semak penerimaan bank. Anda akan nampak di sini bila disahkan.',
     rf_h: 'Butiran refund dihantar', rf_p: 'Host akan semak sebelum memindahkan deposit anda.',
     arr_h: 'Butiran ketibaan disimpan', arr_p: 'Terima kasih! Host kini tahu bila dan bagaimana anda datang.',
+    conf_h: 'Tempahan disahkan!', conf_p1: 'Bayaran diterima — terima kasih!', conf_p: 'Bayaran diterima — semua sudah siap. Terokai rumah dan baca panduan check-in bila-bila masa sebelum tiba.', help_btn: 'Perlu bantuan?',
+    upd_h: 'Kemas kini', upd_next: 'Seterusnya', upd_all: 'Lihat semua kemas kini',
+    ev: { INV: '🧾 Invois dikeluarkan', OR: '✅ Bayaran disahkan — resit sedia', DR: '🛡️ Deposit diterima', PC: '✅ Bayaran disahkan', RF: '💸 Refund deposit dipindahkan', DS: '📄 Penyata deposit sedia', CN: '🧾 Nota kredit dikeluarkan',
+      proof: '📤 Anda hantar bukti bayaran ({rm})', proof_ok: '📤 Bukti bayaran dihantar ({rm}) · diterima', proof_bad: '📤 Bukti bayaran dihantar ({rm}) · perlu tindakan ⚠️', codes: '🔑 Kod akses sedia', codes_at: '🔑 Kod akses dibuka {d}', out: '🧳 Anda sudah checkout', rated: '⭐ Anda beri rating {s}' },
+    pc_total: 'Jumlah', pc_paid: 'Dibayar', pc_due: 'Perlu dibayar', pc_done: 'Dibayar penuh ✓',
     swipe: 'LERET UNTUK CHECKOUT', swipe_hint: 'Leret butang ke kanan untuk hantar (atau tekan Enter).' },
 };
 const RT = () => RVX[lang];
@@ -366,6 +376,31 @@ function resultSheet(o) {
   bg.querySelectorAll('[data-res]').forEach(x => x.onclick = () => { close(); if (x.dataset.res === 'retry' && o.retry) o.retry(); });
   bg.addEventListener('click', e => { if (e.target === bg) close(); });
   document.addEventListener('keydown', key); document.body.appendChild(bg); bg.querySelector('[data-res]').focus();
+}
+// "Booking confirmed" card: replaces the plain next-action card once everything is paid and the stay has not begun.
+function confirmedHtml(na, target) {
+  const t = RT(), b = V.booking, n = SH.nights(b.checkin_date, b.checkout_date), wait = V.next_action === 'wait';
+  return `<section class="next ok confirmed" aria-live="polite"><div class="cf-top"><div class="tick-big sm" aria-hidden="true"><b>✓</b></div><div><h2>${esc(t.conf_h)}</h2><p>${esc(wait ? t.conf_p : t.conf_p1)}</p></div></div>
+    <div class="cf-stay">${thumb() ? `<img src="${esc(thumb())}" alt="" width="64" height="64">` : ''}<div><b>${esc(b.unit)}</b><span>${esc(dfmt(b.checkin_date))} – ${esc(dfmt(b.checkout_date))} · ${n} ${esc(n > 1 ? T().nights : T().night)} · ${b.pax} ${esc(T().guests.toLowerCase())}</span></div></div>
+    ${wait ? '' : `<p class="cf-next"><b>${esc(na[0])}</b> ${esc(na[1])}</p>`}<div class="pc-btns"><button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button><button type="button" class="btn btn-line" data-help>${esc(t.help_btn)}</button></div>${todoHtml()}</section>`;
+}
+// What happened so far, newest first, from documents, proofs, access and checkout (all already in the view).
+function updates() {
+  const t = RT().ev, b = V.booking, ev = [];
+  for (const d of V.documents || []) if (t[d.type] && d.status !== 'void') ev.push({ at: d.at || d.date, txt: t[d.type] });
+  for (const p of (V.payment && V.payment.proofs) || []) ev.push({ at: p.at || p.created_at, txt: (p.status === 'approved' ? t.proof_ok : p.status === 'rejected' ? t.proof_bad : t.proof).replace('{rm}', rm(p.amount_sen)) });
+  const a = V.access;
+  if (a && a.status === 'released') ev.push({ at: a.release_at || b.checkin_date, txt: t.codes });
+  else if (a && a.status === 'authorized' && a.release_at) ev.push({ at: '9999', txt: t.codes_at.replace('{d}', `${dfmt(a.release_at.slice(0, 10))}, ${new Date(a.release_at).toLocaleTimeString(lang === 'ms' ? 'ms-MY' : 'en-GB', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur' })}`), soon: true });
+  if (b.status.guest === 'checked_out') ev.push({ at: b.checkout_date + 'T23:59', txt: t.out });
+  if (V.review && V.review.mine) ev.push({ at: V.review.mine.created_at, txt: t.rated.replace('{s}', stars(V.review.mine.stars)) });
+  return ev.sort((x, y) => String(y.at || '').localeCompare(String(x.at || '')));
+}
+function updatesHtml() {
+  const ev = updates(); if (!ev.length) return '';
+  const row = (e) => `<li class="${e.soon ? 'soon' : ''}"><span class="u-d">${esc(e.soon ? RT().upd_next : dfmt(String(e.at).slice(0, 10), { day: 'numeric', month: 'short' }))}</span><span>${esc(e.txt)}</span></li>`;
+  return `<div class="secs"><div class="card upd"><h3>🔔 ${esc(RT().upd_h)}</h3><ul class="u-list">${ev.slice(0, 3).map(row).join('')}</ul>
+    ${ev.length > 3 ? `<details><summary class="small">${esc(RT().upd_all)} (${ev.length})</summary><ul class="u-list">${ev.slice(3).map(row).join('')}</ul></details>` : ''}</div></div>`;
 }
 // Network/server trouble → failure sheet with retry; a message about the form itself stays next to the form.
 const netFail = (er) => !er.status || er.status >= 500;
@@ -511,8 +546,9 @@ function render() {
       <div class="st-out"><small><span aria-hidden="true">🧳</span> ${esc(t.checkout)}</small><b>${esc(dfmt(b.checkout_date))}</b><div class="st-t">${esc(t.by)} <strong>${esc(SH.t(b.checkout_time))}</strong></div></div>
       <div class="st-pax"><small><span aria-hidden="true">👥</span> ${esc(t.guests)}</small><b>${b.pax}</b><div class="st-t">🌙 ${n} ${esc(n > 1 ? t.nights : t.night)}</div></div></div>
     ${cdHtml() ? `<div class="hero-cd">${cdHtml()}</div>` : ''}
-    <section class="next ${okNa ? 'ok' : ''}" aria-live="polite"><h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>
-      ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}${todoHtml()}</section>
+    ${['wait', 'arrival', 'checkin'].includes(V.next_action) && V.payment.total_sen > 0 && !V.payment.due_sen && b.status.guest !== 'checked_out' && V.booking.checkin_date > SH.todayMyt() ? confirmedHtml(na, target) : `<section class="next ${okNa ? 'ok' : ''}" aria-live="polite"><h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>
+      ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}${todoHtml()}</section>`}
+    ${updatesHtml()}
     ${after && b.status.guest === 'checked_out' ? `<div class="secs">${pastCardHtml(false)}<div class="note info small">${esc(t.after_note)}</div></div>` : ''}
     ${stagesHtml(pages)}
     <section class="sec help-card" id="s-help" aria-labelledby="h-help"><div class="sec-h"><span class="ic">${icon('help')}</span><h3 class="grow" id="h-help">${esc(t.sec_help)}</h3></div><div class="body"><p>${esc(t.help)}</p><button type="button" class="btn btn-wa btn-block" data-help>${icon('wa')} ${esc(t.hp_open)}</button></div></section>
@@ -665,10 +701,11 @@ function payHtml() {
   let h = '';
   if (!p.lines.length) h += `<div class="note ok">${esc(b.is_platform ? t.pay_platform : t.pay_none)}</div>`;
   else {
-    h += payStatus(p) + `<div class="bill">${p.lines.map(l => `<div class="money-line"><span>${esc(l.description)}</span><span class="mono">${rm(l.amount_sen)}</span></div>`).join('')}
+    const n = SH.nights(b.checkin_date, b.checkout_date);
+    h += payStatus(p) + `<div class="bill pay-card"><div class="rv-hd">${thumb() ? `<img src="${esc(thumb())}" alt="" width="54" height="54">` : ''}<div><b>${esc(b.unit)}</b><span>${esc(dfmt(b.checkin_date))} – ${esc(dfmt(b.checkout_date))} · ${n} ${esc(n > 1 ? t.nights : t.night)} · ${b.pax} ${esc(t.guests.toLowerCase())}</span></div></div>${p.lines.map(l => `<div class="money-line"><span>${esc(l.description)}</span><span class="mono">${rm(l.amount_sen)}</span></div>`).join('')}
       <div class="money-line total"><span>${esc(t.total)}</span><span class="mono">${rm(p.total_sen)}</span></div>
       ${p.received_sen ? `<div class="money-line"><span>${esc(t.received)}</span><span class="mono">− ${rm(p.received_sen)}</span></div>` : ''}
-      <div class="money-line due"><span>${esc(p.due_sen ? t.due_left : t.paid_all)}</span><span class="mono">${rm(p.due_sen)}</span></div></div>`;
+      <div class="pc-due ${p.due_sen ? '' : 'ok'}"><span>${esc(p.due_sen ? RT().pc_due : RT().pc_done)}</span><b class="mono">${rm(p.due_sen)}</b></div></div>`;
     if (p.lines.some(l => l.kind === 'deposit')) h += `<p class="small muted">${esc(t.deposit_note)}</p>`;
     if (b.is_platform && p.due_sen) h += `<div class="note info small">${esc(t.pay_ota)}</div>`;
     if (p.under_review) { /* the status card at the top says it all */ }

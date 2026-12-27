@@ -847,3 +847,31 @@ body.flow-open { overflow: hidden; }
 .rv-cm { font-style: italic; color: var(--ink-2); margin: .2rem 0; }
 .rv-sum { display: grid; gap: .1rem; padding: .8rem; } .rv-sum small { color: var(--ink-3); font-weight: 700; } .rv-sum b { font-size: 1.4rem; color: var(--gold); }
 .rv-st { color: var(--gold); letter-spacing: .05em; } .rv-st.low { color: var(--bad-fg); }
+.daysum { padding: 1rem; display: grid; gap: .7rem; margin-bottom: 1rem; }
+.daysum .ds-h { margin: 0; font-size: 1.15rem; }
+.daysum .kpis { margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.daysum .kpi b { overflow-wrap: anywhere; }
+.daysum .kpis .kpi.kpi-due b { color: var(--warn-fg); font-size: 1.05rem; white-space: nowrap; overflow-wrap: normal; }
+.ds-btns { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+/* P1b guest: booking confirmed, updates timeline, payment card */
+.confirmed .cf-top { display: flex; gap: .8rem; align-items: center; text-align: left; }
+.confirmed .cf-top h2 { margin: 0 0 .2rem; }
+.confirmed .cf-top p { margin: 0; }
+.confirmed .tick-big.sm { flex: none; margin: 0; }
+.cf-stay, .pay-card .rv-hd { display: flex; gap: .7rem; align-items: center; text-align: left; background: rgba(255,255,255,.6); border-radius: 14px; padding: .55rem; margin: .8rem 0; }
+.cf-stay img, .pay-card .rv-hd img { border-radius: 10px; object-fit: cover; flex: none; }
+.cf-stay div, .pay-card .rv-hd div { display: grid; gap: .15rem; }
+.cf-stay span, .pay-card .rv-hd span { font-size: .85rem; color: var(--ink-2, #5F524A); }
+.pay-card .rv-hd { background: var(--cream, #F8F2EA); margin-top: 0; }
+.pc-due { display: flex; justify-content: space-between; align-items: baseline; margin-top: .6rem; padding: .75rem .9rem; border-radius: 14px; background: #FDF3DF; color: #7A5608; font-weight: 600; }
+.pc-due b { font-size: 1.45rem; }
+.pc-due.ok { background: #EEF6F0; color: #2D6650; }
+.upd h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.u-list { list-style: none; margin: 0; padding: 0 0 0 .9rem; border-left: 2px solid #EADFD2; display: grid; gap: .55rem; }
+.u-list li { position: relative; display: grid; gap: .05rem; font-size: .92rem; }
+.u-list li::before { content: ""; position: absolute; left: calc(-.9rem - 6px); top: .35rem; width: 10px; height: 10px; border-radius: 50%; background: #2D6650; }
+.u-list li.soon::before { background: #fff; border: 2px solid #C9A25E; }
+.u-list .u-d { font-size: .75rem; color: var(--ink-3, #8A7D74); text-transform: uppercase; letter-spacing: .03em; }
+.upd details { margin-top: .5rem; }
+.upd details .u-list { margin-top: .5rem; }
+.cf-next { text-align: left; margin: 0 0 .7rem; font-size: .92rem; }

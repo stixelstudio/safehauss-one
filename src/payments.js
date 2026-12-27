@@ -156,7 +156,7 @@ function reject(db, actor, proofId, f) {
 
 function guestProofs(db, bookingId) {
   return db.prepare('SELECT claimed_amount_sen amount_sen, claimed_ref ref, status, review_note note, created_at FROM payment_proofs WHERE booking_id=? ORDER BY created_at DESC').all(bookingId)
-    .map(p => ({ ...p, status: p.status === 'duplicate_hold' ? 'under_review' : p.status, created_at: p.created_at.slice(0, 10) }));
+    .map(p => ({ ...p, status: p.status === 'duplicate_hold' ? 'under_review' : p.status, created_at: p.created_at.slice(0, 10), at: p.created_at }));
 }
 
 module.exports = { getReceiving, setReceiving, submitProof, pendingProofs, approve, reject, guestProofs, planAllocation, depositHeld, openCharges };

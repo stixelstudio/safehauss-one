@@ -115,7 +115,7 @@ function view(db, cfg, tok) {
     times: require('./times').guestTimes(db, b),
     review: require('./reviews').forGuest(db, b),
     arrival, next_action: nextAction(b, m, arrival, proofPending, todayMyt()),
-    documents: docs.listForBooking(db, bid, 'guest').map(d => ({ serial: d.serial, type: d.doc_type, status: d.status, date: d.created_at.slice(0, 10) })),
+    documents: docs.listForBooking(db, bid, 'guest').map(d => ({ serial: d.serial, type: d.doc_type, status: d.status, date: d.created_at.slice(0, 10), at: d.created_at })),
     content: contentFor(b.property_id), gallery: galleryFor(b.property_id, b.unit_id),
     host_whatsapp: cfg.hostWhatsApp || null,
   };

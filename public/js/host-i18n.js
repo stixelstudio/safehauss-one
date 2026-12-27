@@ -265,6 +265,8 @@
     'Your parking bay (Level 5)': 'Petak parking anda (Aras 5)', 'Wi-Fi name': 'Nama Wi-Fi', 'Wi-Fi password': 'Kata laluan Wi-Fi', 'Go live': 'Go live',
     'A backup copy of the database is saved first (Drive › 99 Backups & Previous Versions).': 'Salinan backup pangkalan data disimpan dahulu (Drive › 99 Backups & Previous Versions).',
     'preparing': 'bersiap', '👁 See what the guest sees': '👁 Lihat paparan tetamu',
+    '☀️ Good morning': '☀️ Selamat pagi', '🌤️ Good afternoon': '🌤️ Selamat petang', '🌙 Good evening': '🌙 Selamat malam',
+    'To clean': 'Perlu dibersihkan', 'Still owed': 'Belum bayar', '📋 Copy summary': '📋 Salin ringkasan',
     '⭐ Guest ratings': '⭐ Rating tetamu', 'Open ratings': 'Buka rating', 'Mark handled': 'Tanda selesai', 'Marked handled': 'Ditanda selesai',
     "Stars, what guests liked or want improved, and which reviews may be shown on the SafeHauss site (only with the guest's permission).": 'Bintang, apa yang tetamu suka atau mahu diperbaiki, dan ulasan mana boleh dipapar di laman SafeHauss (hanya dengan izin tetamu).',
     'Contact the guest and fix it, then mark it handled.': 'Hubungi tetamu dan baiki, kemudian tanda selesai.',
