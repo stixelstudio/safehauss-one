@@ -243,20 +243,23 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await k.evaluate(() => SHG.focus('in', 2)); await k.waitForTimeout(150);
   const steps = await k.$$eval('#s-in .gstep', els => els.length), strips = await k.$$eval('#s-in .strip .sp', els => els.length), vbtn = await k.$$eval('#s-in .gstep [data-vid]', els => els.length);
   check('G06-kj-steps', steps >= 8 && strips >= 20 && vbtn === steps, `detailed check-in: ${steps} steps, ${strips} route photos, a video on every step`);
-  const bar = () => k.$eval('#s-in .wiz-bar i', e => Math.round(parseFloat(e.style.width)));
-  const b1 = await bar(), vis1 = await k.$$eval('#s-in .gstep.on', e => e.length);
-  await k.click('#s-in [data-wnext]'); await k.click('#s-in [data-wnext]');
-  const b3 = await bar(), on3 = await k.$eval('#s-in .gstep.on', e => e.dataset.i);
-  check('G06-kj-pager', vis1 === 1 && on3 === '2' && b3 > b1, `one step at a time; Next → step 3, progress ${b1}% → ${b3}%`);
-  await k.screenshot({ path: `${SHOTS}/guest-checkin-pager-390.png`, fullPage: false });
-  await k.click('#s-in .gstep.on [data-vid]'); await k.waitForSelector('.sheet .vframe iframe');
+  check('P3-ci-list', (await k.$$('#s-in .wiz-nav')).length === 0 && (await k.$$eval('#s-in .glist .gstep', e => e.filter(x => x.offsetParent).length)) === steps, `check-in step 3 is one photo list (${steps} cards), no pager inside the step`);
+  await k.click('#s-in .gstep [data-vid] >> nth=0'); await k.waitForSelector('.sheet .vframe iframe');
   check('G06-kj-vid', /youtube-nocookie\.com\/embed\//.test(await k.getAttribute('.sheet .vframe iframe', 'src')), 'step video opens in a player');
   await k.keyboard.press('Escape');
-  await k.click('#s-in .gstep.on .strip .sp >> nth=0'); await k.waitForSelector('.lb');
-  check('G06-kj-zoom', !!(await k.$('.lb .lb-stage img')), 'tapping a route photo enlarges it'); await k.keyboard.press('Escape');
-  for (let i = 0; i < steps && !(await k.$('#s-in .wiz.done')); i++) await k.click('#s-in [data-wnext]');
-  check('G06-kj-done', (await bar()) === 100 && await k.isVisible('#s-in .wiz-done'), 'last step → Done fills the progress bar');
+  await k.click('#s-in .gstep .strip .sp >> nth=0'); await k.waitForSelector('.lb');
+  check('G06-kj-zoom', !!(await k.$('.lb .lb-stage img')) && !!(await k.$('#s-in.focus')), 'tapping a route photo enlarges it (full screen stays open)'); await k.keyboard.press('Escape');
   await k.screenshot({ path: `${SHOTS}/guest-checkin-kj-390.png`, fullPage: false });
+  await k.evaluate(() => SHG.unfocus()); await k.evaluate(() => SHG.show('out')); await k.waitForTimeout(200);
+  { // the step pager still runs the checkout route guide
+    const bar = () => k.$eval('#s-out .wiz-bar i', e => Math.round(parseFloat(e.style.width)));
+    const n = await k.$$eval('#s-out .wiz .gstep', e => e.length);
+    const b1 = await bar(), vis1 = await k.$$eval('#s-out .gstep.on', e => e.length);
+    await k.click('#s-out [data-wnext]'); await k.click('#s-out [data-wnext]');
+    const b3 = await bar(), on3 = await k.$eval('#s-out .gstep.on', e => e.dataset.i);
+    check('G06-kj-pager', vis1 === 1 && on3 === '2' && b3 > b1, `checkout route: one step at a time; Next → step 3, progress ${b1}% → ${b3}%`);
+    for (let i = 0; i < n && !(await k.$('#s-out .wiz.done')); i++) await k.click('#s-out [data-wnext]');
+    check('G06-kj-done', (await bar()) === 100 && await k.isVisible('#s-out .wiz-done'), 'last step → Done fills the progress bar'); }
   const broken = await k.evaluate(async () => { const ims = [...document.querySelectorAll('#s-in img')]; ims.forEach(i => i.loading = 'eager'); await new Promise(r => setTimeout(r, 1500)); return ims.filter(i => !i.complete || i.naturalWidth === 0).map(i => i.src); });
   check('G06-kj-img', broken.length === 0, 'Kajang step-by-step photos load' + (broken.length ? ' broken: ' + broken.join(',') : ''));
   const kjTours = await k.$$eval('#s-gallery [data-yt]', els => els.length);
@@ -308,13 +311,12 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('T-ui-guest', chips.some(c => /12:00.*(Free|Percuma)/i.test(c)) && chips.some(c => /1:00.*\+RM/.test(c)) && /waiting|menunggu/i.test(await g3.textContent('#s-time .tm-st')) && (await g3.$$('#s-time a.btn-wa')).length === 1,
     'checkout choices (12:00 free, 1 PM +fee) → request pending + WhatsApp host button: ' + chips.slice(0, 3).join(' | '));
   await g3.locator('#s-time').screenshot({ path: `${SHOTS}/guest-times-390.png` });
-  { await g3.evaluate(() => SHG.focus('in', 2)); await g3.waitForTimeout(300);
-    const jr = await g3.$('#s-in .wiz-jump');
-    if (jr) { const n = await g3.$$eval('#s-in .wiz-jump [data-wj]', e => e.length); await g3.click(`#s-in .wiz-jump [data-wj="${n - 2}"]`); await g3.waitForTimeout(300);
-      const on = await g3.$eval('#s-in .wiz .gstep.on', e => Number(e.dataset.i)), cur = await g3.$eval('#s-in .wiz-jump [aria-current=step]', e => Number(e.dataset.wj));
+  { await g3.evaluate(() => SHG.show('out')); await g3.waitForTimeout(300);
+    const jr = await g3.$('#s-out .wiz-jump');
+    if (jr) { const n = await g3.$$eval('#s-out .wiz-jump [data-wj]', e => e.length); await g3.click(`#s-out .wiz-jump [data-wj="${n - 2}"]`); await g3.waitForTimeout(300);
+      const on = await g3.$eval('#s-out .wiz .gstep.on', e => Number(e.dataset.i)), cur = await g3.$eval('#s-out .wiz-jump [aria-current=step]', e => Number(e.dataset.wj));
       check('B-jump', on === n - 2 && cur === n - 2, `step-number row: tap ${n - 1} of ${n} → that step shows`); }
-    else check('B-jump', false, 'no step-number row on the check-in guide');
-    await g3.click('#s-in.focus .fx'); await g3.waitForTimeout(200); }
+    else check('B-jump', false, 'no step-number row on the checkout route guide'); }
   { await g3.click('.gbar [data-bar=help]'); await g3.waitForSelector('.sheet .hp-list');
     const hrefs = await g3.$$eval('.sheet a.hp-t', e => e.map(x => x.href)), tb = await g3.$$('.sheet [data-hp-time]');
     await g3.click('.sheet [data-hp-time]'); await g3.waitForTimeout(400);

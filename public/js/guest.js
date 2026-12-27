@@ -248,19 +248,19 @@ const RVX = {
     proof_h: 'Payment proof sent', proof_p: 'Your host will check the bank credit. You will see it here once confirmed.',
     rf_h: 'Refund details sent', rf_p: 'Your host will check them before transferring your deposit.',
     arr_h: 'Arrival details saved', arr_p: 'Thank you! Your host now knows when and how you are arriving.',
-    ci_h: 'Check-in in 3 steps', ci_s: 'Only what you need at the door. Everything else stays in the Guide.', ci_go: 'Start check-in', ci_done: 'Done ✓',
-    ci1t: 'Your keys', ci1: 'Access codes & card', ci1s: 'Codes open on check-in day. Keep the access card with you all the time.',
-    ci2t: 'QR & parking', ci2: 'Enter & park', ci2s: 'Show the overnight parking form at the guard house, then park at a VISITOR bay.',
+    ci_h: 'Check-in in 3 steps', ci_s: 'Only what you need at the door.', ci_go: 'Start check-in', ci_done: 'Done ✓',
+    ci1t: 'Your keys', ci1: 'Access codes & card', ci1s: 'Codes open on check-in day.',
+    ci2t: 'QR & parking', ci2: 'Enter & park', ci2s: 'Show the form at the guard house, park at VISITOR.',
     ci2kt: 'Overview', ci2k: 'Before you go up', ci2ks: 'A quick look at the way in.',
-    ci3t: 'To the unit', ci3: 'Follow these steps', ci3s: 'Photo steps from the car park to your door. Tap a photo to zoom.',
-    ci_ready: 'ready', ci_later: 'opens on check-in day', ci_steps: '{n} photo steps', ci_vid: 'Watch the full video', ci_more: 'Access card = your key (read)',
+    ci3t: 'To the unit', ci3: 'Follow these steps', ci3s: 'From the car park to your door. Tap a photo to zoom.',
+    ci_ready: 'ready', ci_k1: 'Carry the card: Parking L5, L8, Facilities L6, Rooftop L27', ci_k2: 'Always lock the door', ci_k3: 'Checkout: car down first (L5 → L1), then card to the Block B mailbox', ci_k4: 'Watch children at the pool & playground', ci_full: 'Read the full poster', wz_photo: 'Entrance to look for', ci_later: 'opens on check-in day', ci_steps: '{n} photo steps', ci_vid: 'Watch the full video', ci_more: 'Access card = your key (read)',
     wz_step: 'Step {n} of {m}', wz_next: 'Next', wz_back: 'Back', wz_need: 'Please complete this step first',
-    aq1t: 'Your car', aq1: 'Which car are you bringing?', aq1s: 'For the guard house register. You can change it later.',
+    aq1t: 'Your car', aq1: 'Which car are you bringing?', aq1s: 'For the guard house. You can change it later.',
     aq2t: 'Map & directions', aq2: 'How to get here', aq2s: 'Save it now, open it when you drive.',
     aq3t: 'QR & house rules', aq3: 'Before you arrive', aq3s: 'Your overnight parking form appears here, then agree to the house rules.',
     kq1t: 'Directions', kq2t: 'Arrival time', kq2: 'When will you arrive?', kq2s: 'So your host knows when to expect you.', kq3t: 'House rules', kq3: 'House rules', kq3s: 'Please read and agree before you arrive.',
     pq1t: 'Amount', pq2t: 'How to pay', pq3t: 'Upload receipt',
-    wz_guard: 'At the guard house', wz_guard_s: 'Show your visitor QR / give the guest name', wz_park_s: 'Follow the parking guide in the app', aq3q: 'QR to enter', aq3qs: 'Your host fills in the overnight parking form. Your QR appears here when it is ready.', wz_key_t: 'Remember: access card', wz_key_s: 'Collect it from the mailbox. Keep it with you for your whole stay.',
+    wz_guard: 'At the guard house', wz_guard_s: 'Show your visitor QR / give the guest name', wz_park_s: 'Follow the parking guide in the app', aq3q: 'QR to enter', aq3qs: 'Appears here once your host adds it.', wz_key_t: 'Remember: access card', wz_key_s: 'Collect it from the mailbox. Keep it with you for your whole stay.',
     tr: ['Booked', 'Paid', 'Arrival', 'Check-in', 'Checkout'], my_h: '📌 My info (tap to read again)',
     my_car: 'Car', my_nocar: 'No car', my_map: 'Map & directions', my_qr: 'Visitor QR / parking', my_qr_ok: 'ready', my_qr_wait: 'waiting', my_pay: 'Payment & receipts', my_paid: 'fully paid', my_due: '{rm} to pay', my_codes: 'Access codes', my_rules: 'House rules', my_todo: 'not yet',
     kb_h: 'Carry your access card everywhere', kb_p: 'Without it the lifts and facilities cannot be used',
@@ -298,19 +298,19 @@ const RVX = {
     proof_h: 'Bukti bayaran dihantar', proof_p: 'Host akan semak penerimaan bank. Anda akan nampak di sini bila disahkan.',
     rf_h: 'Butiran refund dihantar', rf_p: 'Host akan semak sebelum memindahkan deposit anda.',
     arr_h: 'Butiran ketibaan disimpan', arr_p: 'Terima kasih! Host kini tahu bila dan bagaimana anda datang.',
-    ci_h: 'Check-in dalam 3 langkah', ci_s: 'Hanya yang perlu di pintu. Info lain kekal dalam Panduan.', ci_go: 'Mula check-in', ci_done: 'Selesai ✓',
-    ci1t: 'Kunci anda', ci1: 'Kod akses & kad', ci1s: 'Kod dibuka pada hari check-in. Simpan kad akses bersama anda sepanjang masa.',
-    ci2t: 'QR & parking', ci2: 'Masuk & parking', ci2s: 'Tunjuk borang parking bermalam di pondok pengawal, kemudian parking di petak VISITOR.',
+    ci_h: 'Check-in dalam 3 langkah', ci_s: 'Hanya yang perlu di pintu.', ci_go: 'Mula check-in', ci_done: 'Selesai ✓',
+    ci1t: 'Kunci anda', ci1: 'Kod akses & kad', ci1s: 'Kod dibuka pada hari check-in.',
+    ci2t: 'QR & parking', ci2: 'Masuk & parking', ci2s: 'Tunjuk borang di pondok pengawal, parking di VISITOR.',
     ci2kt: 'Ringkasan', ci2k: 'Sebelum naik', ci2ks: 'Gambaran ringkas jalan masuk.',
-    ci3t: 'Ke unit', ci3: 'Ikut langkah ini', ci3s: 'Langkah bergambar dari parking ke pintu rumah. Tekan gambar untuk besarkan.',
-    ci_ready: 'sedia', ci_later: 'dibuka pada hari check-in', ci_steps: '{n} langkah bergambar', ci_vid: 'Tonton video penuh', ci_more: 'Kad akses = kunci anda (baca)',
+    ci3t: 'Ke unit', ci3: 'Ikut langkah ini', ci3s: 'Dari parking ke pintu rumah. Tekan gambar untuk besarkan.',
+    ci_ready: 'sedia', ci_k1: 'Bawa kad: Parking Tingkat 5, 8, Fasiliti L6, Rooftop L27', ci_k2: 'Sentiasa kunci pintu', ci_k3: 'Checkout: kereta turun dulu (Tingkat 5 → 1), baru kad ke peti surat Blok B', ci_k4: 'Awasi anak di kolam & taman permainan', ci_full: 'Baca poster penuh', wz_photo: 'Pintu masuk yang dicari', ci_later: 'dibuka pada hari check-in', ci_steps: '{n} langkah bergambar', ci_vid: 'Tonton video penuh', ci_more: 'Kad akses = kunci anda (baca)',
     wz_step: 'Langkah {n} daripada {m}', wz_next: 'Seterusnya', wz_back: 'Balik', wz_need: 'Sila lengkapkan langkah ini dahulu',
-    aq1t: 'Kereta anda', aq1: 'Kereta yang anda bawa?', aq1s: 'Untuk daftar di pondok pengawal. Boleh ubah kemudian.',
+    aq1t: 'Kereta anda', aq1: 'Kereta yang anda bawa?', aq1s: 'Untuk pondok pengawal. Boleh ubah kemudian.',
     aq2t: 'Peta & arah', aq2: 'Cara ke rumah', aq2s: 'Simpan sekarang, buka bila memandu.',
     aq3t: 'QR & peraturan', aq3: 'Sebelum anda tiba', aq3s: 'Borang parking bermalam anda muncul di sini, kemudian setuju peraturan rumah.',
     kq1t: 'Arah', kq2t: 'Masa tiba', kq2: 'Bila anda sampai?', kq2s: 'Supaya host tahu bila menjangka anda.', kq3t: 'Peraturan', kq3: 'Peraturan rumah', kq3s: 'Sila baca dan setuju sebelum tiba.',
     pq1t: 'Jumlah', pq2t: 'Cara bayar', pq3t: 'Muat naik resit',
-    wz_guard: 'Di pondok pengawal', wz_guard_s: 'Tunjuk QR pelawat / sebut nama tetamu', wz_park_s: 'Ikut panduan parking dalam app', aq3q: 'QR untuk masuk', aq3qs: 'Host isi borang parking bermalam. QR anda muncul di sini bila sedia.', wz_key_t: 'Ingat: kad akses', wz_key_s: 'Ambil dari peti surat. Simpan bersama anda sepanjang menginap.',
+    wz_guard: 'Di pondok pengawal', wz_guard_s: 'Tunjuk QR pelawat / sebut nama tetamu', wz_park_s: 'Ikut panduan parking dalam app', aq3q: 'QR untuk masuk', aq3qs: 'Muncul di sini bila host sudah letak.', wz_key_t: 'Ingat: kad akses', wz_key_s: 'Ambil dari peti surat. Simpan bersama anda sepanjang menginap.',
     tr: ['Tempah', 'Bayar', 'Ketibaan', 'Check-in', 'Checkout'], my_h: '📌 Info saya (tekan untuk baca semula)',
     my_car: 'Kereta', my_nocar: 'Tiada kereta', my_map: 'Peta & arah', my_qr: 'QR pelawat / parking', my_qr_ok: 'sedia', my_qr_wait: 'menunggu', my_pay: 'Bayaran & resit', my_paid: 'dibayar penuh', my_due: '{rm} perlu dibayar', my_codes: 'Kod akses', my_rules: 'Peraturan rumah', my_todo: 'belum',
     kb_h: 'Bawa kad akses ke mana-mana', kb_p: 'Tanpa kad, lif dan fasiliti tidak boleh diguna',
@@ -859,7 +859,7 @@ function arrivalHtml() {
     <div class="err hidden" id="aerr" role="alert"></div>
     <button class="btn btn-primary btn-block ${mode ? '' : 'hidden'}" type="submit" data-after>${esc(t.save)}</button>`;
   const R = RT(), q = (h, sub) => `<div class="wz-qh"><h2 class="wz-q">${esc(h)}</h2><p class="wz-qs">${esc(sub)}</p></div>`;
-  if (!kj) return `<form id="af" class="ar wz" novalidate><div data-ws="0" data-wt="${esc(R.kq1t)}">${kkWayHtml()}</div>
+  if (!kj) return `<form id="af" class="ar wz" novalidate><div data-ws="0" data-wt="${esc(R.kq1t)}">${q(R.aq2, R.aq2s)}${kkWayHtml()}</div>
     <div data-ws="1" data-wt="${esc(R.kq2t)}">${q(R.kq2, R.kq2s)}${etaHtml(a)}</div><div data-ws="2" data-wt="${esc(R.kq3t)}">${q(R.kq3, R.kq3s)}${agree}</div></form>`;
   const opts = [['one', '🚗', t.ar_one, t.ar_one_d], ['multi', '🚗🚙', t.ar_multi, t.ar_multi_d], ['ehailing', '🚕', t.grab, t.ar_grab_d], ['other', '🚶', t.ar_other, t.ar_other_d]];
   const c = V.content, pk = c.parking || {}, vq = V.visitor_qr;
@@ -870,6 +870,7 @@ function arrivalHtml() {
         <span><i aria-hidden="true">${e}</i><b>${esc(l)}</b><small>${esc(d)}</small></span></label>`).join('')}</div></section>
     <div id="cars">${carsHtml(mode)}</div></div>
     <div data-ws="1" data-wt="${esc(R.aq2t)}">${q(R.aq2, R.aq2s)}
+      ${(() => { const s0 = (c.checkinSteps || [])[0], im = s0 && (s0.img || s0.ig); return im ? `<figure class="wz-only wz-photo"><img src="${esc(im)}" alt="${esc(L(s0.t) || R.wz_photo)}" width="1280" height="960" loading="lazy"><figcaption>📍 ${esc(R.wz_photo)} · ${esc(c.name)}</figcaption></figure>` : ''; })()}
       <div class="wz-only grid2">${c.maps ? `<a class="btn btn-line" href="${esc(c.maps)}" target="_blank" rel="noopener noreferrer">🗺️ ${esc(t.maps)}</a>` : ''}${c.waze ? `<a class="btn btn-line" href="${esc(c.waze)}" target="_blank" rel="noopener noreferrer">🚘 ${esc(t.waze)}</a>` : ''}</div>
       <div class="wz-only wz-rows"><div class="my-r"><span class="my-i" aria-hidden="true">🛂</span><span class="my-t"><b>${esc(R.wz_guard)}</b><br><span class="small muted">${esc(R.wz_guard_s)}</span></span></div>
       <div class="my-r"><span class="my-i" aria-hidden="true">🅿️</span><span class="my-t"><b>${esc(t.parking)}</b><br><span class="small muted">${esc(pk.summary ? L(pk.summary) : R.wz_park_s)}</span></span></div></div>
@@ -1001,6 +1002,18 @@ function stepCards(steps, fullVid, key = 'g') {
     <div class="wiz-done note ok">${esc(t.wz_done)}</div>
     <div class="wiz-nav"><button type="button" class="btn btn-line" data-wprev>‹ ${esc(t.wz_back)}</button><button type="button" class="btn btn-primary" data-wnext></button></div></div>`;
 }
+// The same steps as one scrolling list of photo cards (check-in full screen): no pager inside a step.
+function stepList(steps, fullVid) {
+  const t = T(); if (!steps.length) return '';
+  return `<ol class="gsteps glist">${steps.map((s, i) => {
+    const title = L(s.t) || `${t.step_n} ${i + 1}`, main = s.img || s.ig, vid = s.video || fullVid;
+    return `<li class="gstep on" data-i="${i}"><div class="gs-h"><span class="num">${i + 1}</span><div><h3>${esc(title)}</h3></div></div>
+      ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="${i < 2 ? 'eager' : 'lazy'}" width="1280" height="960"></button>` : ''}
+      ${stepCodes(s)}${stepText(L(s.d) || (s.en || s.ms ? L(s) : ''))}
+      ${(s.route || []).length ? strip(s.route) : ''}
+      ${vid ? `<button type="button" class="btn btn-soft btn-sm vbtn" data-vid="${esc(vid)}" data-vt="${esc(title)}">${icon('play')} ${esc(s.video ? t.vid_step : t.vid_full)}</button>` : ''}</li>`;
+  }).join('')}</ol>`;
+}
 // Long step text reads as short lines: one instruction per line, directions (LEFT, RIGHT, B1…) in bold.
 function stepText(txt) {
   const parts = String(txt || '').split(/(?<=[.!?])\s+(?=[A-Z0-9(“"])/).map(x => x.trim()).filter(Boolean);
@@ -1078,7 +1091,8 @@ function checkinHtml() {
     ${row(2, '🚶', R.ci3t, R.ci_steps.replace('{n}', steps.length), false)}</div>
     <button type="button" class="btn btn-primary btn-block" data-go="in" data-step="0">${esc(R.ci_go)} ›</button></div>`;
   let w = `<div data-ws="0" data-wt="${esc(R.ci1t)}">${q(R.ci1, R.ci1s)}${accessHtml()}
-    ${kj ? accessPosterHtml() : ''}</div>`;
+    ${kj ? `<ul class="ci-k">${[['💳', R.ci_k1], ['🔒', R.ci_k2], ['🚗', R.ci_k3], ['👀', R.ci_k4]].map(([e, x]) => `<li><span aria-hidden="true">${e}</span><span>${esc(x)}</span></li>`).join('')}</ul>
+      <details class="ap-d"><summary>💳 ${esc(R.ci_full)}</summary>${accessPosterHtml()}</details>` : ''}</div>`;
   if (kj) w += `<div data-ws="1" data-wt="${esc(R.ci2t)}">${q(R.ci2, R.ci2s)}${visitorHtml() || `<div class="note info small">${esc(t.td_form_wait)}</div>`}
     ${mode === 'ehailing' && c.ehailing ? `<div class="note info small">${esc(L(c.ehailing))}</div>` : ''}</div>`;
   else w += `<div data-ws="1" data-wt="${esc(R.ci2kt)}">${q(R.ci2k, R.ci2ks)}${(c.checkinSummary || []).length ? `<ul class="ticks boxed">${c.checkinSummary.map(x => `<li>${esc(L(x))}</li>`).join('')}</ul>` : ''}
@@ -1086,7 +1100,7 @@ function checkinHtml() {
   const extra = kj && mode === 'car' ? c.tutorials.filter(v => v.group === 'arrive' && v.mode === 'car' && (!fv || v.id !== fv.id)) : [];
   w += `<div data-ws="2" data-wt="${esc(R.ci3t)}">${q(R.ci3, R.ci3s)}
     ${kj ? `<div class="seg big" role="group" aria-label="${esc(t.how)}"><button type="button" data-ci="car" aria-pressed="${mode === 'car'}">🚗 ${esc(t.car)}</button><button type="button" data-ci="ehailing" aria-pressed="${mode === 'ehailing'}">🚕 ${esc(t.grab)}</button></div>` : ''}
-    ${stepCards(steps, fv && fv.id, kj ? 'in-' + mode : 'in')}
+    ${stepList(steps, fv && fv.id)}
     ${fv || extra.length ? `<details class="ap-d"><summary>🎬 ${esc(R.ci_vid)}</summary><div class="stack">${fv ? videoCard(fv.id, L(fv), fv.poster) : ''}${extra.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div></details>` : ''}
     <button type="button" class="btn btn-primary btn-block ci-done" data-ci-done>${esc(R.ci_done)}</button></div>`;
   return `${card}<div class="wz ci-wz" id="inwz">${w}</div>`;
@@ -1344,7 +1358,7 @@ function checkoutForm() {
     <div class="err hidden" id="coerr" role="alert"></div>
     <button class="swipe" type="submit" hidden aria-describedby="swhint"><span class="sw-k" aria-hidden="true">»</span><span class="sw-t">${esc(RT().swipe)}</span></button>
     <p class="small muted center sw-hint" id="swhint" hidden>${esc(RT().swipe_hint)}</p>
-    <div class="wiz-nav"><button type="button" class="btn btn-line" data-cprev>‹ ${esc(t.wz_back)}</button><button type="button" class="btn btn-primary" data-cnext>${esc(t.co_next)} ›</button></div></form>`;
+    <div class="wiz-nav"><button type="button" class="btn btn-line" data-cprev>‹ ${esc(t.wz_back)}</button><button type="button" class="btn btn-primary" data-cnext>${esc(t.co_next)}</button></div></form>`;
 }
 function refundCard() {
   const t = T(), r = V.refund;

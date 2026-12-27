@@ -1016,3 +1016,17 @@ body.focus-on .gbar { display: none; }
 .sec.focus #cof .wiz-nav:has([data-cnext][hidden]) { display: none; }
 .sec.focus .body > .stack:has(> #cof) > :not(#cof) { display: none; }
 .sec.focus #cof .cs-n { display: none; }
+/* P3 polish */
+.sec.focus #af [data-car="0"] label:has(input[name=driver]) { display: none; }
+.sec.focus #af #cars .ar-step > .ar-h, .sec.focus #af #cars .ar-step > p.small { display: none; }
+.sec.focus #af #cars .car:only-of-type > legend { display: none; }
+.sec.focus #af #cars .car:only-of-type { border: 0; padding: 0; margin: 0; }
+.sec.focus .wz-qs { white-space: normal; }
+.ci-k { list-style: none; margin: .6rem 0; padding: 0; display: grid; gap: .45rem; }
+.ci-k li { display: flex; gap: .65rem; align-items: center; background: #fff; border: 1px solid #EFE4D5; border-radius: 14px; padding: .65rem .8rem; font-size: .92rem; color: #2E2520; }
+.ci-k li > span:first-child { font-size: 1.15rem; }
+.glist { gap: 1rem; } .glist .gstep { display: grid; }
+.wz-photo { margin: .4rem 0 .6rem; border-radius: 18px; overflow: hidden; background: #fff; border: 1px solid #EFE4D5; }
+.wz-photo img { display: block; width: 100%; height: 170px; object-fit: cover; }
+.wz-photo figcaption { padding: .55rem .8rem; font-size: .85rem; font-weight: 700; color: var(--mocha-900); }
+.sec.focus #af .wz-qh + .ar-step > h3:first-child { display: none; }
