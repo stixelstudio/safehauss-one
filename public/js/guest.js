@@ -168,6 +168,8 @@ Object.assign(TX.en, {
   kk_pub: 'You can also park at the public bays below the building. Weekends and public holidays are usually fine. On weekdays during office hours (about 8 AM–5 PM) DBKK officers may issue fines — use the building parking or move your car before office hours.',
   eta_pick: 'Choose a time', eta_need: 'Please choose your arrival time.', eta_early: 'Arriving before {std}? Ask for early check-in under "Check-in & checkout time" — your host confirms it first.',
   sec_time: 'Check-in & checkout time', tm_wait_pill: 'Waiting', tm_in_h: 'Check-in time', tm_out_h: 'Checkout time',
+  tm_busy_in: 'Early check-in is not available for this stay — another guest checks out on your check-in day. Check-in is from {std}.',
+  tm_busy_out: 'Late checkout is not available for this stay — another guest checks in on your checkout day. Please check out by {std}.',
   tm_in_d: 'Standard check-in is from {std}. Need to come earlier (from 10:00 AM)? Ask here — your host confirms first, because the previous guest and cleaning come first.',
   tm_out_d: 'Standard checkout is by {std}. {free} is free if you tell your host first. From 1:00 PM there is a late fee of {hr} an hour.',
   tm_ask: 'Ask host', tm_std: 'Standard', tm_free: 'Free', tm_send: 'Send to host', tm_pick: 'Choose a time first',
@@ -206,6 +208,8 @@ Object.assign(TX.ms, {
   kk_pub: 'Anda juga boleh parking di petak awam di bawah bangunan. Hujung minggu dan cuti umum biasanya OK. Hari bekerja waktu pejabat (lebih kurang 8 pagi–5 petang) pegawai DBKK mungkin mengeluarkan saman — guna parking bangunan atau alihkan kereta sebelum waktu pejabat.',
   eta_pick: 'Pilih masa', eta_need: 'Sila pilih masa tiba anda.', eta_early: 'Tiba sebelum {std}? Mohon early check-in di bahagian "Masa check-in & checkout" — host sahkan dulu.',
   sec_time: 'Masa check-in & checkout', tm_wait_pill: 'Menunggu', tm_in_h: 'Masa check-in', tm_out_h: 'Masa checkout',
+  tm_busy_in: 'Daftar masuk awal tidak tersedia untuk penginapan ini — ada tetamu lain checkout pada hari check-in anda. Check-in mulai {std}.',
+  tm_busy_out: 'Daftar keluar lewat tidak tersedia untuk penginapan ini — ada tetamu lain check-in pada hari checkout anda. Sila checkout sebelum {std}.',
   tm_in_d: 'Check-in biasa mulai {std}. Nak datang lebih awal (seawal 10:00 pagi)? Mohon di sini — host perlu sahkan dulu kerana tetamu sebelum dan pembersihan didahulukan.',
   tm_out_d: 'Checkout biasa sebelum {std}. {free} percuma jika beritahu host dulu. Mulai 1:00 petang ada caj lewat {hr} sejam.',
   tm_ask: 'Mohon host', tm_std: 'Biasa', tm_free: 'Percuma', tm_send: 'Hantar kepada host', tm_pick: 'Pilih masa dahulu',
@@ -408,8 +412,11 @@ function timesHtml() {
       <div class="tgrid">${chip('co', 'standard', SH.t(x.checkout.standard), t.tm_std, !coReq, 'std')}${x.checkout.options.map(o => chip('co', o.time, SH.t(o.time), fee(o), coReq === o.time, o.fee_sen ? 'fee' : 'free')).join('')}</div>
       ${x.fee_via === 'platform' ? `<p class="small muted">${esc(t.tm_via_platform)}</p>` : ''}
       ${st(x.checkout.request, 'out')}</fieldset>` : '';
-  if (!ci && !co) return `<p class="muted">${esc(t.tm_closed)}</p>`;
-  return `<form id="tmf" class="stack">${ci}${co}<p class="small muted" id="tmsum"></p><button class="btn btn-primary btn-block" type="submit">${esc(t.tm_send)}</button></form>`;
+  const busy = (h, txt, q, kind) => `<fieldset class="tm tm-busy"><legend class="ar-h">${h}</legend><div class="note warn small">🚫 ${esc(txt)}</div>${q && q.status === 'approved' ? st(q, kind) : ''}</fieldset>`;
+  const ciB = !ci && ciOpen && x.checkin.busy ? busy('🔑 ' + esc(t.tm_in_h), t.tm_busy_in.replace('{std}', SH.t(x.checkin.standard)), x.checkin.request, 'in') : '';
+  const coB = !co && coOpen && x.checkout.busy ? busy('🧳 ' + esc(t.tm_out_h), t.tm_busy_out.replace('{std}', SH.t(x.checkout.standard)), x.checkout.request, 'out') : '';
+  if (!ci && !co) return ciB || coB ? `<div class="stack">${ciB}${coB}</div>` : `<p class="muted">${esc(t.tm_closed)}</p>`;
+  return `<form id="tmf" class="stack">${ciB}${ci}${coB}${co}<p class="small muted" id="tmsum"></p><button class="btn btn-primary btn-block" type="submit">${esc(t.tm_send)}</button></form>`;
 }
 function waReq(q, kind) {
   if (!V.host_whatsapp) return '';

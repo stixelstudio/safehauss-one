@@ -50,10 +50,13 @@ const pub = (r) => r && { kind: r.kind, time: r.req_time, status: r.status, fee_
 // What the guest sees: standard times, the choices and the state of their requests.
 function guestTimes(db, b) {
   const st = standard(db, b), rows = rowsFor(db, b.id), hf = hourlyFee(b), direct = directChargesAllowed(db, b);
+  // Another guest checks out on our check-in day / checks in on our checkout day: no early/late choices
+  // (the guest only sees that the unit is taken that day, never who).
+  const busyIn = !!neighbour(db, b, 'early_checkin'), busyOut = !!neighbour(db, b, 'late_checkout');
   return {
-    checkin: { standard: st.checkin, current: b.checkin_time, options: EARLY.filter(t => t < st.checkin), request: pub(latest(rows, 'early_checkin')) },
-    checkout: { standard: st.checkout, current: b.checkout_time, free_until: FREE_UNTIL,
-      options: LATE.filter(t => t > st.checkout).map(t => ({ time: t, fee_sen: lateFee(b, t) })), hourly_sen: hf,
+    checkin: { standard: st.checkin, current: b.checkin_time, busy: busyIn, options: busyIn ? [] : EARLY.filter(t => t < st.checkin), request: pub(latest(rows, 'early_checkin')) },
+    checkout: { standard: st.checkout, current: b.checkout_time, free_until: FREE_UNTIL, busy: busyOut,
+      options: busyOut ? [] : LATE.filter(t => t > st.checkout).map(t => ({ time: t, fee_sen: lateFee(b, t) })), hourly_sen: hf,
       request: pub(latest(rows, 'late_checkout')) },
     fee_via: direct ? 'host' : 'platform',
     open: b.status === 'confirmed' && b.guest_status !== 'checked_out',
@@ -75,6 +78,7 @@ function request(db, bid, kind, time, actor) {
       audit(db, actor, 'time_request.cancel', 'booking', bid, null, { kind });
       return null;
     }
+    if (neighbour(db, b, kind)) throw bad(kind === 'early_checkin' ? 'Early check-in is not available — another guest checks out that day' : 'Late checkout is not available — another guest checks in that day');
     const ok = kind === 'early_checkin' ? EARLY.includes(time) && time < st.checkin : LATE.includes(time) && time > st.checkout;
     if (!ok) throw bad('Choose one of the listed times');
     // While waiting, the booking keeps the standard time.

@@ -316,6 +316,20 @@ test('T01 early check-in / late checkout requests: host approves, fees by rate, 
   assert.ok(!pol.json.policies.find(p => p.property_id === 'kajang2' && p.source === 'agoda').allow_offplatform);
 });
 
+test('T03 another guest on the turnover day → no early check-in / late checkout, only a note', async () => {
+  const a = await book({ checkin_date: myt(80), checkout_date: myt(82) });
+  const nx = await book({ checkin_date: myt(82), checkout_date: myt(84) }); // checks in on a's checkout day
+  let g = await call('GET', '/api/g/' + tok(a.share.link));
+  assert.equal(g.json.times.checkout.busy, true); assert.deepEqual(g.json.times.checkout.options, []);
+  assert.equal(g.json.times.checkin.busy, false); assert.ok(g.json.times.checkin.options.length > 0);
+  assert.ok(!JSON.stringify(g.json.times).includes(nx.ref), 'the other guest is never named');
+  const r = await call('POST', `/api/g/${tok(a.share.link)}/time-request`, { kind: 'late_checkout', time: '13:00' });
+  assert.equal(r.status, 400); assert.match(r.json.error, /Late checkout is not available/);
+  g = await call('GET', '/api/g/' + tok(nx.share.link));
+  assert.equal(g.json.times.checkin.busy, true); assert.deepEqual(g.json.times.checkin.options, []);
+  assert.equal((await call('POST', `/api/g/${tok(nx.share.link)}/time-request`, { kind: 'early_checkin', time: '12:00' })).status, 400);
+});
+
 test('T02 Agoda/Airbnb booked while deposits were OFF → host adds the RM100 deposit before check-in, once', async () => {
   assert.equal((await host('POST', '/api/host/policies/suterabay/airbnb', { allow: false })).status, 200);
   const o = await book({ unit_id: 'kk-room1', source: 'airbnb', checkin_date: myt(70), checkout_date: myt(72) });

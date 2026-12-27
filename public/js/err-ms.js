@@ -29,6 +29,8 @@
     'Account number should be 6–20 digits': 'Nombor akaun mesti 6–20 digit', 'Upload your own DuitNow QR (to receive money)': 'Muat naik QR DuitNow anda sendiri (untuk terima wang)',
     'This refund is already completed — please WhatsApp your host': 'Refund ini sudah selesai — sila WhatsApp host',
     'Refund already transferred': 'Refund sudah dipindahkan', 'Tell the host what you would like reviewed': 'Beritahu host apa yang anda mahu disemak',
+    'Early check-in is not available — another guest checks out that day': 'Daftar masuk awal tidak tersedia — ada tetamu lain checkout pada hari itu',
+    'Late checkout is not available — another guest checks in that day': 'Daftar keluar lewat tidak tersedia — ada tetamu lain check-in pada hari itu',
     'Available after checkout': 'Tersedia selepas checkout', 'Not available': 'Tidak tersedia', 'Not found': 'Tidak dijumpai',
     'Security check failed — reload the page': 'Semakan keselamatan gagal — muat semula halaman',
     'Too many attempts. Try again in 15 minutes.': 'Terlalu banyak cubaan. Cuba lagi dalam 15 minit.',

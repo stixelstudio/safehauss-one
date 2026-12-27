@@ -113,13 +113,11 @@
         kj ? 'Kami ingin berkongsi sedikit peringatan mesra sebelum anda daftar keluar.' : 'Sedikit peringatan mesra sebelum anda daftar keluar.', '',
         `📅 Tarikh Daftar Keluar: ${date(o.checkout_date, 'ms')}`, `🕚 Masa: Sebelum ${time(o.checkout_time, 'ms')}`, '', '*Perkara Sebelum Daftar Keluar* ✨', '', ...items, '',
         '*Dah Bersedia Nak Daftar Keluar?* ✅', '', `Sila tekan “Check out” melalui pautan penginapan${o.deposit ? ' dan lengkapkan maklumat pemulangan deposit' : ''}.`, '', `🔗 ${o.link}`, '',
-        `Perlukan ${kj ? 'sedikit ' : ''}masa tambahan? Anda boleh mohon daftar keluar lewat melalui pautan tersebut, tertakluk pada kekosongan.`, '',
         kj ? 'Terima kasih kerana menginap bersama SafeHauss!' : 'Terima kasih kerana memilih SafeHauss!', '', kj ? 'Semoga perjalanan pulang anda selamat! 🚗' : 'Semoga perjalanan anda selamat dan jumpa lagi! ✈️', '', 'Pasukan SafeHauss 🏡']);
       return join([`Hi ${first(o.name)}! 👋😊`, '', kj ? `Hope you’ve had a lovely stay with us at ${P}! 🏡` : `Hope you’ve had a wonderful stay at ${P}! 🏡`, '',
         kj ? 'Just a little reminder that your check-out is coming up.' : 'Here’s a friendly reminder before you head off.', '',
         `📅 Check-out: ${date(o.checkout_date, 'en')}`, `🕚 Time: By ${time(o.checkout_time, 'en')}`, '', '*Before You Leave* ✨', '', ...items, '',
         '*Ready to Check Out?* ✅', '', `Please tap “Check out” in your personal stay link${o.deposit ? ' and complete your deposit refund details' : ''}.`, '', `🔗 ${o.link}`, '',
-        `Need ${kj ? 'a little extra' : 'more'} time? You can request late checkout through the link, subject to availability.`, '',
         kj ? 'Thank you for staying with SafeHauss!' : 'Thank you for choosing SafeHauss!', kj ? 'Have a safe journey home! 🚗' : 'Safe travels & hope to see you again! ✈️', '', 'SafeHauss Team 🏡']);
     },
     // 09 / 10 — Deposit refund transferred. o: { refunded_sen, deposit_sen, deductions: [{reason, amount_sen}], bank_ref }
