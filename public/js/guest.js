@@ -253,7 +253,7 @@ const RVX = {
     ci2t: 'QR & parking', ci2: 'Enter & park', ci2s: 'Show the form at the guard house, park at VISITOR.',
     ci2kt: 'Overview', ci2k: 'Before you go up', ci2ks: 'A quick look at the way in.',
     ci3t: 'To the unit', ci3: 'Follow these steps', ci3s: 'From the car park to your door. Tap a photo to zoom.',
-    ci_ready: 'ready', ci_k1: 'Carry the card: Parking L5, L8, Facilities L6, Rooftop L27', ci_k2: 'Always lock the door', ci_k3: 'Checkout: car down first (L5 → L1), then card to the Block B mailbox', ci_k4: 'Watch children at the pool & playground', ci_full: 'Read the full poster', ci_rd: 'Read more', wz_photo: 'Entrance to look for', ci_later: 'opens on check-in day', ci_steps: '{n} photo steps', ci_vid: 'Watch the full video', ci_more: 'Access card = your key (read)',
+    ci_ready: 'ready', ci_k1: 'Carry the card: Parking L5, L8, Facilities L6, Rooftop L27', ci_k2: 'Always lock the door', ci_k3: 'Checkout: car down first (L5 → L1), then card to the Block B mailbox', ci_k4: 'Watch children at the pool & playground', ci_full: 'Read the full poster', ci_rd: 'Read more', tut_h: 'Watch first', tut_steps: 'Photo steps', tut_more: 'More videos', wz_photo: 'Entrance to look for', ci_later: 'opens on check-in day', ci_steps: '{n} photo steps', ci_vid: 'Watch the full video', ci_more: 'Access card = your key (read)',
     wz_step: 'Step {n} of {m}', wz_next: 'Next', wz_back: 'Back', wz_need: 'Please complete this step first',
     aq1t: 'Your car', aq1: 'Which car are you bringing?', aq1s: 'For the guard house. You can change it later.',
     aq2t: 'Map & directions', aq2: 'How to get here', aq2s: 'Save it now, open it when you drive.',
@@ -303,7 +303,7 @@ const RVX = {
     ci2t: 'QR & parking', ci2: 'Masuk & parking', ci2s: 'Tunjuk borang di pondok pengawal, parking di VISITOR.',
     ci2kt: 'Ringkasan', ci2k: 'Sebelum naik', ci2ks: 'Gambaran ringkas jalan masuk.',
     ci3t: 'Ke unit', ci3: 'Ikut langkah ini', ci3s: 'Dari parking ke pintu rumah. Tekan gambar untuk besarkan.',
-    ci_ready: 'sedia', ci_k1: 'Bawa kad: Parking Tingkat 5, 8, Fasiliti L6, Rooftop L27', ci_k2: 'Sentiasa kunci pintu', ci_k3: 'Checkout: kereta turun dulu (Tingkat 5 → 1), baru kad ke peti surat Blok B', ci_k4: 'Awasi anak di kolam & taman permainan', ci_full: 'Baca poster penuh', ci_rd: 'Baca lagi', wz_photo: 'Pintu masuk yang dicari', ci_later: 'dibuka pada hari check-in', ci_steps: '{n} langkah bergambar', ci_vid: 'Tonton video penuh', ci_more: 'Kad akses = kunci anda (baca)',
+    ci_ready: 'sedia', ci_k1: 'Bawa kad: Parking Tingkat 5, 8, Fasiliti L6, Rooftop L27', ci_k2: 'Sentiasa kunci pintu', ci_k3: 'Checkout: kereta turun dulu (Tingkat 5 → 1), baru kad ke peti surat Blok B', ci_k4: 'Awasi anak di kolam & taman permainan', ci_full: 'Baca poster penuh', ci_rd: 'Baca lagi', tut_h: 'Tonton dulu', tut_steps: 'Langkah bergambar', tut_more: 'Video lain', wz_photo: 'Pintu masuk yang dicari', ci_later: 'dibuka pada hari check-in', ci_steps: '{n} langkah bergambar', ci_vid: 'Tonton video penuh', ci_more: 'Kad akses = kunci anda (baca)',
     wz_step: 'Langkah {n} daripada {m}', wz_next: 'Seterusnya', wz_back: 'Balik', wz_need: 'Sila lengkapkan langkah ini dahulu',
     aq1t: 'Kereta anda', aq1: 'Kereta yang anda bawa?', aq1s: 'Untuk pondok pengawal. Boleh ubah kemudian.',
     aq2t: 'Peta & arah', aq2: 'Cara ke rumah', aq2s: 'Simpan sekarang, buka bila memandu.',
@@ -1006,8 +1006,8 @@ function stepCards(steps, fullVid, key = 'g') {
 function stepList(steps, fullVid) {
   const t = T(); if (!steps.length) return '';
   return `<ol class="gsteps glist">${steps.map((s, i) => {
-    const title = L(s.t) || `${t.step_n} ${i + 1}`, main = s.img || s.ig, vid = s.video || fullVid;
-    return `<li class="gstep on" data-i="${i}"><div class="gs-h"><span class="num">${i + 1}</span><div><h3>${esc(title)}</h3></div></div>
+    const title = L(s.t) || `${t.step_n} ${i + 1}`, main = s.img || s.ig || ((s.route || [])[0] || {}).img, vid = s.video || fullVid;
+    return `<li class="gstep" data-i="${i}"><div class="gs-h"><span class="num">${i + 1}</span><div><h3>${esc(title)}</h3></div></div>
       ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="${i < 2 ? 'eager' : 'lazy'}" width="1280" height="960"></button>` : ''}
       ${stepCodes(s)}${(() => {
         const txt = L(s.d) || (s.en || s.ms ? L(s) : ''), parts = String(txt).split(/(?<=[.!?])\s+(?=[A-Z0-9(“"])/).map(x => x.trim()).filter(Boolean);
@@ -1080,6 +1080,20 @@ function fullVideo(mode, group = 'arrive') {
   const v = V.content.tutorials.filter(x => x.group === group && (!x.mode || x.mode === 'all' || x.mode === mode));
   return v[0] || null;
 }
+// Video + photo steps for one flow, with a Car / Grab switch that only shows / hides (nothing re-renders).
+function tutBlock(group, mode, steps, cls = '', stepsMode = '') {
+  const t = T(), R = RT(), c = V.content;
+  const vids = (m) => c.tutorials.filter(v => v.group === group && (!v.mode || v.mode === 'all' || v.mode === m));
+  const modes = ['car', 'ehailing'].filter(m => vids(m).length);
+  if (!modes.length && !steps.length) return '';
+  const pane = (m) => { const v = vids(m); return v.length ? `<div class="tut-p" data-tm="${m}" ${m === mode || modes.length < 2 ? '' : 'hidden'}>${videoCard(v[0].id, L(v[0]), v[0].poster)}
+    ${v.length > 1 ? `<p class="small muted">${esc(R.tut_more)}</p><div class="stack">${v.slice(1).map(x => videoCard(x.id, L(x), x.poster)).join('')}</div>` : ''}
+    ${stepsMode === m && steps.length ? `<h3 class="tut-h">📸 ${esc(R.tut_steps)}</h3>${stepList(steps, null)}` : ''}</div>` : ''; };
+  return `<div class="tut ${cls}"><h3 class="tut-h">🎬 ${esc(R.tut_h)}</h3>
+    ${modes.length > 1 ? `<div class="seg big" role="group" aria-label="${esc(t.how)}">${modes.map(m => `<button type="button" data-tseg="${m}" aria-pressed="${m === mode}">${m === 'car' ? '🚗 ' + esc(t.car) : '🚕 ' + esc(t.grab)}</button>`).join('')}</div>` : ''}
+    ${modes.map(pane).join('')}
+    ${!stepsMode && steps.length ? `<h3 class="tut-h">📸 ${esc(R.tut_steps)}</h3>${stepList(steps, null)}` : ''}</div>`;
+}
 function checkinHtml() {
   // Dashboard: one small card (3 steps + Start). Full screen: one step at a time, like the arrival flow.
   const c = V.content, t = T(), R = RT(), kj = V.booking.property_id === 'kajang2', a = V.access, vq = V.visitor_qr;
@@ -1104,8 +1118,10 @@ function checkinHtml() {
   const extra = kj && mode === 'car' ? c.tutorials.filter(v => v.group === 'arrive' && v.mode === 'car' && (!fv || v.id !== fv.id)) : [];
   w += `<div data-ws="2" data-wt="${esc(R.ci3t)}">${q(R.ci3, R.ci3s)}
     ${kj ? `<div class="seg big" role="group" aria-label="${esc(t.how)}"><button type="button" data-ci="car" aria-pressed="${mode === 'car'}">🚗 ${esc(t.car)}</button><button type="button" data-ci="ehailing" aria-pressed="${mode === 'ehailing'}">🚕 ${esc(t.grab)}</button></div>` : ''}
-    ${stepList(steps, fv && fv.id)}
-    ${fv || extra.length ? `<details class="ap-d"><summary>🎬 ${esc(R.ci_vid)}</summary><div class="stack">${fv ? videoCard(fv.id, L(fv), fv.poster) : ''}${extra.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div></details>` : ''}
+    ${fv ? `<h3 class="tut-h">🎬 ${esc(R.tut_h)}</h3>${videoCard(fv.id, L(fv), fv.poster)}` : ''}
+    ${extra.length ? `<details class="ap-d"><summary>🎬 ${esc(R.tut_more)} (${extra.length})</summary><div class="stack">${extra.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div></details>` : ''}
+    ${steps.length ? `<h3 class="tut-h">📸 ${esc(R.tut_steps)}</h3>` : ''}${stepList(steps, fv && fv.id)}
+
     <button type="button" class="btn btn-primary btn-block ci-done" data-ci-done>${esc(R.ci_done)}</button></div>`;
   return `${card}<div class="wz ci-wz" id="inwz">${w}</div>`;
 }
@@ -1353,7 +1369,7 @@ function checkoutForm() {
     [t.co_s2, `<label class="f">${esc(t.ck_photo)}<input type="file" name="key_photo" accept="image/*" capture="environment"></label><p class="small muted">${esc(t.ck_photo_tip)}</p>
     <label class="check"><input type="checkbox" name="nophoto"> <span>${esc(t.ck_nophoto)}</span></label>
     <label class="f hidden" id="conote">${esc(t.ck_note)}<textarea name="exception_note" rows="2"></textarea></label>`]];
-  if (kj && V.checkout.items.includes('key_returned')) steps.splice(1, 1, [RT().kco_s, kjCheckoutStep() + `<div class="co-ph stack"><b>📸 ${esc(t.co_s2)}</b>${steps[1][1]}</div>`, 'kj']);
+  if (kj && V.checkout.items.includes('key_returned')) steps.splice(1, 1, [RT().kco_s, tutBlock('checkout', V.arrival && V.arrival.transport === 'ehailing' ? 'ehailing' : 'car', (V.content.checkoutRoute || []).map(x => ({ t: shortTitle(x), d: x, route: x.route, ig: x.ig })), 'wz-only', 'car') + kjCheckoutStep() + `<div class="co-ph stack"><b>📸 ${esc(t.co_s2)}</b>${steps[1][1]}</div>`, 'kj']);
   if (askRefund) steps.push([t.co_s3, destForm('co') + `<p class="small muted">${esc(t.rf_later)}</p>`]);
   steps.push([t.co_s4, '<ul class="ticks" id="cosum"></ul>']);
   return `<form id="cof" class="card stack cowiz" novalidate data-n="${steps.length}"><h3>${esc(t.ck_title)}</h3>
@@ -1465,6 +1481,9 @@ function wire() {
   });
   app.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { ciMode = b.dataset.ci; rerender('in'); });
   app.querySelectorAll('[data-ci-done]').forEach(b => b.onclick = () => closeFocus());
+  app.querySelectorAll('[data-tseg]').forEach(b => b.onclick = () => { const box = b.closest('.tut');
+    box.querySelectorAll('[data-tseg]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    box.querySelectorAll('.tut-p').forEach(x => { x.hidden = x.dataset.tm !== b.dataset.tseg; }); });
   wireWiz(app);
   app.querySelectorAll('[data-stg]').forEach(b => b.onclick = () => setStage(b.dataset.stg));
   app.querySelectorAll('[data-bar]').forEach(b => b.onclick = () => { const k = b.dataset.bar;

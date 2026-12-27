@@ -1036,3 +1036,5 @@ body.focus-on .gbar { display: none; }
 .gs-more[open] { display: grid; gap: .55rem; }
 .glist .gs-img img { max-height: 210px; object-fit: cover; }
 .co-ph { margin-top: .8rem; padding-top: .8rem; border-top: 1px dashed var(--line); }
+.tut { display: grid; gap: .6rem; } .tut-h { margin: .6rem 0 0; font-size: 1.02rem; color: var(--mocha-900); }
+.sec.focus .tut.wz-only { display: grid; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px dashed var(--line); }

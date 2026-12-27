@@ -395,6 +395,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
     const kjTxt = await g3.textContent('#cof [data-ck="kj"]');
     await g3.click('#cof [data-cnext]'); gKj = await g3.textContent('#coerr');
     check('P3-kj-out', /Tingkat 5|Level 5/.test(kjTxt) && /Blok B|Block B/.test(kjTxt) && /sahkan setiap|confirm every/i.test(gKj), 'Kajang checkout: car Level 5 → 1 then card to Block B mailbox, both ticks required');
+    { const vids = await g3.$$eval('#cof [data-ck="kj"] .tut [data-yt]', e => e.map(x => x.dataset.yt)), photos = await g3.$$eval('#cof [data-ck="kj"] .tut .gstep', e => e.length);
+      check('P3-kj-tut', vids.length >= 2 && photos >= 5, `Kajang card & car step carries the checkout videos (car + Grab: ${vids.length}) and ${photos} photo steps`); }
     for (const cb of await g3.$$('#cof [data-ck="kj"] input[name^=ck_]')) await cb.check();
     await g3.click('#cof [data-cnext]');
   }
