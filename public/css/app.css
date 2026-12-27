@@ -1038,3 +1038,14 @@ body.focus-on .gbar { display: none; }
 .co-ph { margin-top: .8rem; padding-top: .8rem; border-top: 1px dashed var(--line); }
 .tut { display: grid; gap: .6rem; } .tut-h { margin: .6rem 0 0; font-size: 1.02rem; color: var(--mocha-900); }
 .sec.focus .tut.wz-only { display: grid; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px dashed var(--line); }
+/* photo viewer: clear caption, progress, Back / Next */
+.lb-prog { height: 3px; background: rgba(255,255,255,.15); } .lb-prog i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .2s; }
+.lb-cap { gap: .35rem; padding-top: .8rem; }
+.lb-step { font-size: .85rem; }
+#lbc { font-size: 1.08rem; font-weight: 700; line-height: 1.35; color: #fff; }
+.lb-btns { display: grid; grid-template-columns: 1fr 2fr; gap: .5rem; margin-top: .4rem; }
+.lb-btns .btn { min-height: 50px; border-radius: 999px; }
+.lb-btns .btn-line { background: transparent; color: #fff; border-color: rgba(255,255,255,.45); }
+.lb-btns .btn-primary { background: #fff; color: var(--mocha-900); }
+.gs-img { position: relative; }
+.gs-zoom { position: absolute; left: .5rem; bottom: .5rem; background: rgba(28,22,18,.78); color: #fff; font-size: .78rem; font-weight: 700; padding: .3rem .6rem; border-radius: 999px; }

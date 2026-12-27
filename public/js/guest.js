@@ -253,7 +253,7 @@ const RVX = {
     ci2t: 'QR & parking', ci2: 'Enter & park', ci2s: 'Show the form at the guard house, park at VISITOR.',
     ci2kt: 'Overview', ci2k: 'Before you go up', ci2ks: 'A quick look at the way in.',
     ci3t: 'To the unit', ci3: 'Follow these steps', ci3s: 'From the car park to your door. Tap a photo to zoom.',
-    ci_ready: 'ready', ci_k1: 'Carry the card: Parking L5, L8, Facilities L6, Rooftop L27', ci_k2: 'Always lock the door', ci_k3: 'Checkout: car down first (L5 → L1), then card to the Block B mailbox', ci_k4: 'Watch children at the pool & playground', ci_full: 'Read the full poster', ci_rd: 'Read more', tut_h: 'Watch first', tut_steps: 'Photo steps', tut_more: 'More videos', wz_photo: 'Entrance to look for', ci_later: 'opens on check-in day', ci_steps: '{n} photo steps', ci_vid: 'Watch the full video', ci_more: 'Access card = your key (read)',
+    ci_ready: 'ready', ci_k1: 'Carry the card: Parking L5, L8, Facilities L6, Rooftop L27', ci_k2: 'Always lock the door', ci_k3: 'Checkout: car down first (L5 → L1), then card to the Block B mailbox', ci_k4: 'Watch children at the pool & playground', ci_full: 'Read the full poster', ci_rd: 'Read more', ci_zoom: 'Tap: step-by-step photos', tut_h: 'Watch first', tut_steps: 'Photo steps', tut_more: 'More videos', wz_photo: 'Entrance to look for', ci_later: 'opens on check-in day', ci_steps: '{n} photo steps', ci_vid: 'Watch the full video', ci_more: 'Access card = your key (read)',
     wz_step: 'Step {n} of {m}', wz_next: 'Next', wz_back: 'Back', wz_need: 'Please complete this step first',
     aq1t: 'Your car', aq1: 'Which car are you bringing?', aq1s: 'For the guard house. You can change it later.',
     aq2t: 'Map & directions', aq2: 'How to get here', aq2s: 'Save it now, open it when you drive.',
@@ -303,7 +303,7 @@ const RVX = {
     ci2t: 'QR & parking', ci2: 'Masuk & parking', ci2s: 'Tunjuk borang di pondok pengawal, parking di VISITOR.',
     ci2kt: 'Ringkasan', ci2k: 'Sebelum naik', ci2ks: 'Gambaran ringkas jalan masuk.',
     ci3t: 'Ke unit', ci3: 'Ikut langkah ini', ci3s: 'Dari parking ke pintu rumah. Tekan gambar untuk besarkan.',
-    ci_ready: 'sedia', ci_k1: 'Bawa kad: Parking Tingkat 5, 8, Fasiliti L6, Rooftop L27', ci_k2: 'Sentiasa kunci pintu', ci_k3: 'Checkout: kereta turun dulu (Tingkat 5 → 1), baru kad ke peti surat Blok B', ci_k4: 'Awasi anak di kolam & taman permainan', ci_full: 'Baca poster penuh', ci_rd: 'Baca lagi', tut_h: 'Tonton dulu', tut_steps: 'Langkah bergambar', tut_more: 'Video lain', wz_photo: 'Pintu masuk yang dicari', ci_later: 'dibuka pada hari check-in', ci_steps: '{n} langkah bergambar', ci_vid: 'Tonton video penuh', ci_more: 'Kad akses = kunci anda (baca)',
+    ci_ready: 'sedia', ci_k1: 'Bawa kad: Parking Tingkat 5, 8, Fasiliti L6, Rooftop L27', ci_k2: 'Sentiasa kunci pintu', ci_k3: 'Checkout: kereta turun dulu (Tingkat 5 → 1), baru kad ke peti surat Blok B', ci_k4: 'Awasi anak di kolam & taman permainan', ci_full: 'Baca poster penuh', ci_rd: 'Baca lagi', ci_zoom: 'Tekan: gambar langkah demi langkah', tut_h: 'Tonton dulu', tut_steps: 'Langkah bergambar', tut_more: 'Video lain', wz_photo: 'Pintu masuk yang dicari', ci_later: 'dibuka pada hari check-in', ci_steps: '{n} langkah bergambar', ci_vid: 'Tonton video penuh', ci_more: 'Kad akses = kunci anda (baca)',
     wz_step: 'Langkah {n} daripada {m}', wz_next: 'Seterusnya', wz_back: 'Balik', wz_need: 'Sila lengkapkan langkah ini dahulu',
     aq1t: 'Kereta anda', aq1: 'Kereta yang anda bawa?', aq1s: 'Untuk pondok pengawal. Boleh ubah kemudian.',
     aq2t: 'Peta & arah', aq2: 'Cara ke rumah', aq2s: 'Simpan sekarang, buka bila memandu.',
@@ -1008,7 +1008,7 @@ function stepList(steps, fullVid) {
   return `<ol class="gsteps glist">${steps.map((s, i) => {
     const title = L(s.t) || `${t.step_n} ${i + 1}`, main = s.img || s.ig || ((s.route || [])[0] || {}).img, vid = s.video || fullVid;
     return `<li class="gstep" data-i="${i}"><div class="gs-h"><span class="num">${i + 1}</span><div><h3>${esc(title)}</h3></div></div>
-      ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="${i < 2 ? 'eager' : 'lazy'}" width="1280" height="960"></button>` : ''}
+      ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="${i < 2 ? 'eager' : 'lazy'}" width="1280" height="960"><span class="gs-zoom">🔍 ${esc(RT().ci_zoom)}</span></button>` : ''}
       ${stepCodes(s)}${(() => {
         const txt = L(s.d) || (s.en || s.ms ? L(s) : ''), parts = String(txt).split(/(?<=[.!?])\s+(?=[A-Z0-9(“"])/).map(x => x.trim()).filter(Boolean);
         const rest = parts.slice(1).join(' '), hasMore = rest || (s.route || []).length || vid;
@@ -1161,28 +1161,36 @@ function videoSheet(id, title) {
 // closing it leaves the guide on the step of the last photo seen.
 function zoomFrom(btn) {
   const t = T(), wiz = btn.closest('[data-wiz]');
-  const root = wiz || btn.closest('.care-pics, .strip, .how, .gs-list, .sec') || btn.parentElement;
-  const els = [...root.querySelectorAll('[data-zoom]')];
+  const list = btn.closest('.glist');
+  const root = wiz || list || btn.closest('.care-pics, .strip, .how, .gs-list, .sec') || btn.parentElement;
+  const seen = new Set(); // in a photo list: every step's photos in order, each photo once
+  const els = [...root.querySelectorAll('[data-zoom]')].filter(el => { if (!list) return true; if (el !== btn && seen.has(el.dataset.zoom)) return false; seen.add(el.dataset.zoom); return true; });
+  const nSteps = list ? list.querySelectorAll(':scope > .gstep').length : 0;
   const items = els.map(el => { const li = el.closest('.gstep'); return { src: el.dataset.zoom, cap: el.dataset.cap || '', step: li ? Number(li.dataset.i) : null, title: li ? (li.querySelector('h3') || {}).textContent || '' : '' }; });
   let i = Math.max(0, els.indexOf(btn));
   const lb = document.createElement('div'); lb.className = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', items[i].cap || t.close);
   const multi = items.length > 1;
   lb.innerHTML = `<div class="lb-top"><span class="grow small lb-n" id="lbn"></span><button class="x" aria-label="${esc(t.close)}">×</button></div>
+    ${multi ? '<div class="lb-prog" aria-hidden="true"><i></i></div>' : ''}
     <div class="lb-stage"><img id="lbi" alt="">${multi ? `<button class="lb-nav lb-prev" aria-label="${esc(t.prev)}">‹</button><button class="lb-nav lb-next" aria-label="${esc(t.next)}">›</button>` : ''}</div>
-    <div class="lb-cap"><b id="lbs" class="lb-step"></b><span id="lbc"></span>${multi ? `<span class="lb-hint">${esc(t.lb_swipe)}</span>` : ''}</div>`;
+    <div class="lb-cap"><b id="lbs" class="lb-step"></b><span id="lbc"></span>${multi ? `<span class="lb-hint">${esc(t.lb_swipe)}</span>
+      <div class="lb-btns"><button type="button" class="btn btn-line" data-lbp>‹ ${esc(T().wz_back)}</button><button type="button" class="btn btn-primary" data-lbn>${esc(RT().wz_next)} ›</button></div>` : ''}</div>`;
   const img = lb.querySelector('#lbi');
   const show = (k) => {
     i = (k + items.length) % items.length; const p = items[i];
     img.src = p.src; img.alt = p.cap;
     lb.querySelector('#lbc').textContent = p.cap;
-    lb.querySelector('#lbs').textContent = p.step != null ? `${t.step_n} ${p.step + 1} · ${p.title}` : '';
+    lb.querySelector('#lbs').textContent = p.step != null ? `${nSteps ? RT().wz_step.replace('{n}', p.step + 1).replace('{m}', nSteps) : t.step_n + ' ' + (p.step + 1)} · ${p.title}` : '';
+    const pg = lb.querySelector('.lb-prog i'); if (pg) pg.style.width = ((i + 1) / items.length * 100) + '%';
+    const nb = lb.querySelector('[data-lbn]'); if (nb) nb.textContent = i === items.length - 1 ? '✓ ' + T().close : RT().wz_next + ' ›';
     lb.querySelector('#lbn').textContent = multi ? `${i + 1} / ${items.length}` : '';
     [i - 1, i + 1].forEach(n => { const q = items[(n + items.length) % items.length]; if (q) { const pre = new Image(); pre.src = q.src; } });
   };
   const close = () => { lb.remove(); document.removeEventListener('keydown', key); if (wiz && wiz._goto && items[i].step != null) wiz._goto(items[i].step); btn.focus && btn.focus({ preventScroll: true }); };
   const key = (e) => { if (e.key === 'Escape') close(); else if (multi && e.key === 'ArrowLeft') show(i - 1); else if (multi && e.key === 'ArrowRight') show(i + 1); };
   lb.querySelector('.x').onclick = close;
-  if (multi) { lb.querySelector('.lb-prev').onclick = () => show(i - 1); lb.querySelector('.lb-next').onclick = () => show(i + 1); }
+  if (multi) { lb.querySelector('.lb-prev').onclick = () => show(i - 1); lb.querySelector('.lb-next').onclick = () => show(i + 1);
+    lb.querySelector('[data-lbp]').onclick = () => show(i - 1); lb.querySelector('[data-lbn]').onclick = () => (i === items.length - 1 ? close() : show(i + 1)); }
   const stage = lb.querySelector('.lb-stage');
   let x0 = null, y0 = null;
   stage.addEventListener('pointerdown', e => { if (e.isPrimary) { x0 = e.clientX; y0 = e.clientY; } });

@@ -250,6 +250,10 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await k.keyboard.press('Escape');
   await k.evaluate(() => document.querySelectorAll('#s-in .gs-more').forEach(d => { d.open = true; }));
   await k.click('#s-in .gstep .strip .sp >> nth=0'); await k.waitForSelector('.lb');
+  { const n1 = await k.textContent('#lbn'); await k.click('.lb [data-lbn]'); await k.click('.lb [data-lbn]');
+    const n3 = await k.textContent('#lbn'), cap = await k.textContent('#lbs');
+    check('P3-lb-steps', parseInt(n3) === parseInt(n1) + 2 && /\/ \d{2,}/.test(n1) && /(Step|Langkah) \d+ (of|daripada) \d+ ·/.test(cap), `photo viewer walks all step photos with Next (${n1.trim()} → ${n3.trim()}), caption: ${cap}`);
+    await k.click('.lb [data-lbp]'); await k.click('.lb [data-lbp]'); }
   check('G06-kj-zoom', !!(await k.$('.lb .lb-stage img')) && !!(await k.$('#s-in.focus')), 'tapping a route photo enlarges it (full screen stays open)'); await k.keyboard.press('Escape');
   await k.screenshot({ path: `${SHOTS}/guest-checkin-kj-390.png`, fullPage: false });
   await k.evaluate(() => SHG.unfocus()); await k.evaluate(() => SHG.show('out')); await k.waitForTimeout(200);
