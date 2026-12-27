@@ -248,6 +248,12 @@ const RVX = {
     proof_h: 'Payment proof sent', proof_p: 'Your host will check the bank credit. You will see it here once confirmed.',
     rf_h: 'Refund details sent', rf_p: 'Your host will check them before transferring your deposit.',
     arr_h: 'Arrival details saved', arr_p: 'Thank you! Your host now knows when and how you are arriving.',
+    ci_h: 'Check-in in 3 steps', ci_s: 'Only what you need at the door. Everything else stays in the Guide.', ci_go: 'Start check-in', ci_done: 'Done ✓',
+    ci1t: 'Your keys', ci1: 'Access codes & card', ci1s: 'Codes open on check-in day. Keep the access card with you all the time.',
+    ci2t: 'QR & parking', ci2: 'Enter & park', ci2s: 'Show the overnight parking form at the guard house, then park at a VISITOR bay.',
+    ci2kt: 'Overview', ci2k: 'Before you go up', ci2ks: 'A quick look at the way in.',
+    ci3t: 'To the unit', ci3: 'Follow these steps', ci3s: 'Photo steps from the car park to your door. Tap a photo to zoom.',
+    ci_ready: 'ready', ci_later: 'opens on check-in day', ci_steps: '{n} photo steps', ci_vid: 'Watch the full video', ci_more: 'Access card = your key (read)',
     wz_step: 'Step {n} of {m}', wz_next: 'Next', wz_back: 'Back', wz_need: 'Please complete this step first',
     aq1t: 'Your car', aq1: 'How are you coming?', aq1s: 'We register every car for the guard house and overnight parking. You can change it later.',
     aq2t: 'Map & directions', aq2: 'How to get here', aq2s: 'Save it now, open it when you drive.',
@@ -292,6 +298,12 @@ const RVX = {
     proof_h: 'Bukti bayaran dihantar', proof_p: 'Host akan semak penerimaan bank. Anda akan nampak di sini bila disahkan.',
     rf_h: 'Butiran refund dihantar', rf_p: 'Host akan semak sebelum memindahkan deposit anda.',
     arr_h: 'Butiran ketibaan disimpan', arr_p: 'Terima kasih! Host kini tahu bila dan bagaimana anda datang.',
+    ci_h: 'Check-in dalam 3 langkah', ci_s: 'Hanya yang perlu di pintu. Info lain kekal dalam Panduan.', ci_go: 'Mula check-in', ci_done: 'Selesai ✓',
+    ci1t: 'Kunci anda', ci1: 'Kod akses & kad', ci1s: 'Kod dibuka pada hari check-in. Simpan kad akses bersama anda sepanjang masa.',
+    ci2t: 'QR & parking', ci2: 'Masuk & parking', ci2s: 'Tunjuk borang parking bermalam di pondok pengawal, kemudian parking di petak VISITOR.',
+    ci2kt: 'Ringkasan', ci2k: 'Sebelum naik', ci2ks: 'Gambaran ringkas jalan masuk.',
+    ci3t: 'Ke unit', ci3: 'Ikut langkah ini', ci3s: 'Langkah bergambar dari parking ke pintu rumah. Tekan gambar untuk besarkan.',
+    ci_ready: 'sedia', ci_later: 'dibuka pada hari check-in', ci_steps: '{n} langkah bergambar', ci_vid: 'Tonton video penuh', ci_more: 'Kad akses = kunci anda (baca)',
     wz_step: 'Langkah {n} daripada {m}', wz_next: 'Seterusnya', wz_back: 'Balik', wz_need: 'Sila lengkapkan langkah ini dahulu',
     aq1t: 'Kereta anda', aq1: 'Bagaimana anda datang?', aq1s: 'Setiap kereta didaftar untuk pondok pengawal dan parking bermalam. Boleh ubah kemudian.',
     aq2t: 'Peta & arah', aq2: 'Cara ke rumah', aq2s: 'Simpan sekarang, buka bila memandu.',
@@ -575,7 +587,7 @@ function showSec(id) {
   return el;
 }
 // P3: the big tasks (arrival, payment, checkout) open full screen, one task at a time, with ✕ back to home.
-const FOCUS = new Set(['arrival', 'pay', 'out']);
+const FOCUS = new Set(['arrival', 'pay', 'out', 'in']);
 let focusId = null, focusLast = null;
 function applyFocus() {
   document.querySelectorAll('.sec.focus').forEach(x => { x.classList.remove('focus'); x.removeAttribute('role'); x.removeAttribute('aria-modal'); x.querySelectorAll('.fx, .sec-h > .wz-top, .sec-h > .wz-back, .sec-h > .wz-bar').forEach(n => n.remove()); const h = x.querySelector('.sec-h'); h && h.classList.remove('wz-head'); });
@@ -590,9 +602,10 @@ function applyFocus() {
   el.querySelectorAll('.wz').forEach(wzDraw);
   return el;
 }
-function openFocus(id) {
+function openFocus(id, step) {
   if (!document.getElementById('s-' + id)) return null;
   focusLast = document.activeElement; focusId = id; Object.keys(FWZ).forEach(k => delete FWZ[k]);
+  if (step) { const w = document.querySelector('#s-' + id + ' .wz'); if (w) FWZ[w.id || 'wz'] = Number(step) || 0; }
   const el = applyFocus(); el.scrollTop = 0;
   try { history.pushState({ shFocus: id }, '', location.href); } catch (_) { /* no history in some webviews */ }
   setTimeout(() => { const f = el.querySelector('.fx'); f && f.focus({ preventScroll: true }); }, 50);
@@ -651,8 +664,9 @@ function wzMove(c, d) {
   const sec = c.closest('.sec.focus'); if (sec) sec.scrollTop = 0;
 }
 window.addEventListener('popstate', () => { if (focusId) closeFocus(true); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && focusId && !document.querySelector('.sheet-bg, .res-bg, #flow')) closeFocus(); });
-window.SHG = { show: showSec, stage: (k) => setStage(k), focus: openFocus, unfocus: () => closeFocus() };
+// capture phase: look before a sheet / photo / video layer closes itself on the same key
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && focusId && !document.querySelector('.sheet-bg, .res-bg, #flow, .lb')) closeFocus(); }, true);
+window.SHG = { show: showSec, stage: (k) => setStage(k), focus: (id, step) => openFocus(id, step), unfocus: () => closeFocus() };
 
 // ---------- "what to do now": a short checklist for the guest's current stage ----------
 function todoItems(k) {
@@ -706,7 +720,7 @@ function render() {
       ${b.status.booking === 'confirmed' ? sec('arrival', 'car', t.sec_arrival, arrivalHtml(), V.arrival ? '<span class="pill ok">✓</span>' : '<span class="pill warn">!</span>') : ''}
       ${sec('pay', 'pay', t.sec_pay, payHtml(), V.payment.due_sen ? `<span class="pill warn">${rm(V.payment.due_sen)}</span>` : '')}
       ${after ? '' : sec('rules', 'rules', t.sec_rules, rulesHtml())}${early ? timeSec : ''}`,
-    arrive: after ? '' : `${sec('loc', 'pin', t.sec_loc, locHtml())}${sec('in', 'key', t.sec_in, checkinHtml())}`,
+    arrive: after ? '' : `${sec('in', 'key', t.sec_in, checkinHtml())}${sec('loc', 'pin', t.sec_loc, locHtml())}`,
     stay: after ? '' : `${sec('home', 'info', t.sec_home, homeHtml())}${early ? '' : timeSec}${sec('gallery', 'photo', t.sec_gallery, galleryHtml())}`,
     out: sec('out', 'out', t.sec_out, outHtml()),
   };
@@ -1046,25 +1060,32 @@ function fullVideo(mode, group = 'arrive') {
   return v[0] || null;
 }
 function checkinHtml() {
-  const c = V.content, t = T(), kj = V.booking.property_id === 'kajang2';
-  let h = accessHtml() + visitorHtml() + (kj ? `<details class="ap-d"><summary>💳 ${esc(RT().ap_h)}</summary>${accessPosterHtml()}</details>` : "");
-  if (kj) {
-    const mode = ciMode || (V.arrival && V.arrival.transport === 'ehailing' ? 'ehailing' : 'car');
-    h += `<div class="seg big" role="group" aria-label="${esc(t.how)}"><button type="button" data-ci="car" aria-pressed="${mode === 'car'}">🚗 ${esc(t.car)}</button><button type="button" data-ci="ehailing" aria-pressed="${mode === 'ehailing'}">🚕 ${esc(t.grab)}</button></div>`;
-    const fv = fullVideo(mode);
-    if (fv) h += `<div class="fullvid"><p class="small"><b>${esc(t.vid_top)}</b> ${esc(t.vid_top_d)}</p>${videoCard(fv.id, L(fv), fv.poster)}</div>`;
-    if (mode === 'ehailing' && c.ehailing) h += `<div class="note info small">${esc(L(c.ehailing))}</div>`;
-    h += stepCards(mode === 'car' ? (c.checkinSteps || []) : (c.ehailingSteps || []), fv && fv.id, 'in-' + mode);
-    const extra = mode === 'car' ? c.tutorials.filter(v => v.group === 'arrive' && v.mode === 'car' && (!fv || v.id !== fv.id)) : [];
-    if (extra.length) h += `<h3>${esc(t.video)}</h3><div class="stack">${extra.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
-  } else {
-    const fv = fullVideo('all');
-    if ((c.checkinSummary || []).length) h += `<div class="park"><div class="park-h"><span aria-hidden="true">🧭</span><b>${esc(t.overview)}</b></div><ul class="ticks">${c.checkinSummary.map(x => `<li>${esc(L(x))}</li>`).join('')}</ul></div>`;
-    if (fv) h += `<div class="fullvid">${videoCard(fv.id, L(fv), fv.poster)}</div>`;
-    h += stepCards(c.checkinSteps || [], fv && fv.id, 'in');
-    if (c.ehailing) h += `<p class="small muted">${esc(L(c.ehailing))}</p>`;
-  }
-  return `<div class="stack">${h}</div>`;
+  // Dashboard: one small card (3 steps + Start). Full screen: one step at a time, like the arrival flow.
+  const c = V.content, t = T(), R = RT(), kj = V.booking.property_id === 'kajang2', a = V.access, vq = V.visitor_qr;
+  const q = (h, sub) => `<div class="wz-qh"><h2 class="wz-q">${esc(h)}</h2><p class="wz-qs">${esc(sub)}</p></div>`;
+  const mode = kj ? (ciMode || (V.arrival && V.arrival.transport === 'ehailing' ? 'ehailing' : 'car')) : 'all';
+  const steps = kj ? (mode === 'car' ? (c.checkinSteps || []) : (c.ehailingSteps || [])) : (c.checkinSteps || []);
+  const fv = fullVideo(mode);
+  const keysOk = a && a.status === 'released';
+  const row = (n, ic, label, val, ok) => `<button type="button" class="my-r" data-go="in" data-step="${n}"><span class="my-i" aria-hidden="true">${ic}</span><span class="my-t"><b>${esc(label)}</b>${val ? ` · <span class="muted">${esc(val)}</span>` : ''}</span><span class="my-s">${ok ? '✓' : ''} ›</span></button>`;
+  const card = `<div class="ci-card stack"><div><h3 class="ci-h">${esc(R.ci_h)}</h3><p class="small muted">${esc(R.ci_s)}</p></div>
+    <div class="stack ci-rows">${row(0, '🔑', R.ci1t, keysOk ? R.ci_ready : R.ci_later, keysOk)}
+    ${kj ? row(1, '🅿️', R.ci2t, vq && vq.available ? R.ci_ready : t.td_form_wait, vq && vq.available) : row(1, '🧭', R.ci2kt, '', false)}
+    ${row(2, '🚶', R.ci3t, R.ci_steps.replace('{n}', steps.length), false)}</div>
+    <button type="button" class="btn btn-primary btn-block" data-go="in" data-step="0">${esc(R.ci_go)} ›</button></div>`;
+  let w = `<div data-ws="0" data-wt="${esc(R.ci1t)}">${q(R.ci1, R.ci1s)}${accessHtml()}${kj ? keyBandHtml() : ''}
+    ${kj ? `<details class="ap-d"><summary>💳 ${esc(R.ci_more)}</summary>${accessPosterHtml()}</details>` : ''}</div>`;
+  if (kj) w += `<div data-ws="1" data-wt="${esc(R.ci2t)}">${q(R.ci2, R.ci2s)}${visitorHtml() || `<div class="note info small">${esc(t.td_form_wait)}</div>`}
+    ${mode === 'ehailing' && c.ehailing ? `<div class="note info small">${esc(L(c.ehailing))}</div>` : ''}</div>`;
+  else w += `<div data-ws="1" data-wt="${esc(R.ci2kt)}">${q(R.ci2k, R.ci2ks)}${(c.checkinSummary || []).length ? `<ul class="ticks boxed">${c.checkinSummary.map(x => `<li>${esc(L(x))}</li>`).join('')}</ul>` : ''}
+    ${c.ehailing ? `<p class="small muted">${esc(L(c.ehailing))}</p>` : ''}</div>`;
+  const extra = kj && mode === 'car' ? c.tutorials.filter(v => v.group === 'arrive' && v.mode === 'car' && (!fv || v.id !== fv.id)) : [];
+  w += `<div data-ws="2" data-wt="${esc(R.ci3t)}">${q(R.ci3, R.ci3s)}
+    ${kj ? `<div class="seg big" role="group" aria-label="${esc(t.how)}"><button type="button" data-ci="car" aria-pressed="${mode === 'car'}">🚗 ${esc(t.car)}</button><button type="button" data-ci="ehailing" aria-pressed="${mode === 'ehailing'}">🚕 ${esc(t.grab)}</button></div>` : ''}
+    ${stepCards(steps, fv && fv.id, kj ? 'in-' + mode : 'in')}
+    ${fv || extra.length ? `<details class="ap-d"><summary>🎬 ${esc(R.ci_vid)}</summary><div class="stack">${fv ? videoCard(fv.id, L(fv), fv.poster) : ''}${extra.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div></details>` : ''}
+    <button type="button" class="btn btn-primary btn-block ci-done" data-ci-done>${esc(R.ci_done)}</button></div>`;
+  return `${card}<div class="wz ci-wz" id="inwz">${w}</div>`;
 }
 // The one way to get help: pick a topic → WhatsApp opens with the message ready (the guest presses send).
 // Early check-in / late checkout goes to the in-app request when it is open, so the host sees it with the booking.
@@ -1417,10 +1438,11 @@ function wire() {
   app.querySelectorAll('[data-fl-receipt]').forEach(x => x.onclick = () => showSec('pay'));
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; try { localStorage.setItem('sh1_lang', lang); } catch {} document.documentElement.lang = lang === 'ms' ? 'ms' : 'en'; render(); });
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = (e) => {
-    e.preventDefault(); const id = b.dataset.go; const el = FOCUS.has(id) && !b.closest('.sec.focus') ? openFocus(id) : showSec(id); if (!el) return;
+    e.preventDefault(); const id = b.dataset.go; const el = FOCUS.has(id) && !b.closest('.sec.focus') ? openFocus(id, b.dataset.step) : showSec(id); if (!el) return;
     const f = el.querySelector('input, button.btn'); f && setTimeout(() => f.focus({ preventScroll: true }), 300);
   });
   app.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { ciMode = b.dataset.ci; rerender('in'); });
+  app.querySelectorAll('[data-ci-done]').forEach(b => b.onclick = () => closeFocus());
   wireWiz(app);
   app.querySelectorAll('[data-stg]').forEach(b => b.onclick = () => setStage(b.dataset.stg));
   app.querySelectorAll('[data-bar]').forEach(b => b.onclick = () => { const k = b.dataset.bar;

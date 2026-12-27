@@ -989,3 +989,11 @@ body.focus-on .gbar { display: none; }
 .wz-rows { display: grid !important; gap: .5rem; }
 .wz-qr { text-align: center; } .wz-qr img { width: min(260px, 70%); height: auto; border-radius: 16px; background: #fff; padding: .5rem; box-shadow: 0 6px 18px rgba(47,38,32,.1); }
 .my-ok { color: var(--sage-700); font-weight: 800; }
+/* P3: check-in — small card on the dashboard, 3 steps full screen */
+.sec:not(.focus) .ci-wz { display: none; }
+.sec.focus .ci-card { display: none; }
+.ci-card { background: #fff; border: 1px solid #EFE4D5; border-radius: 20px; padding: 1rem; }
+.ci-h { margin: 0 0 .2rem; font-size: 1.15rem; color: var(--mocha-900); }
+.ci-rows { gap: .5rem; }
+.sec.focus .ci-wz .ci-done { margin-top: 1rem; min-height: 56px; border-radius: 999px; font-size: 1.05rem; }
+.sec.focus .ci-wz .seg.big { margin-bottom: .6rem; }

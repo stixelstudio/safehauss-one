@@ -234,7 +234,13 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await k.click('[data-ncar="3"]');
   check('B04-kj-3', (await k.$$('#af [data-car]')).length === 3, 'choose 3 cars → three car cards');
   await k.screenshot({ path: `${SHOTS}/guest-arrival-kj-390.png`, fullPage: false });
-  await k.evaluate((id) => SHG.show(id), 'in'); await k.waitForTimeout(150);
+  { await k.evaluate(() => SHG.stage('arrive')); await k.waitForTimeout(200);
+    const rows = await k.$$eval('#s-in .ci-card .my-r', e => e.length), hidden = !(await k.isVisible('#s-in .ci-wz'));
+    await k.click('#s-in .ci-card .btn-primary'); await k.waitForSelector('#s-in.focus');
+    const top = await k.textContent('#s-in.focus .wz-top');
+    check('P3-ci', rows === 3 && hidden && /1 (of|daripada) 3/.test(top) && !(await k.isVisible('#s-in .ci-card')), `check-in: small 3-row card on the dashboard, Start opens step 1 of 3 full screen (${top.trim()})`);
+    await k.click('#s-in.focus .fx'); await k.waitForTimeout(200); }
+  await k.evaluate(() => SHG.focus('in', 2)); await k.waitForTimeout(150);
   const steps = await k.$$eval('#s-in .gstep', els => els.length), strips = await k.$$eval('#s-in .strip .sp', els => els.length), vbtn = await k.$$eval('#s-in .gstep [data-vid]', els => els.length);
   check('G06-kj-steps', steps >= 8 && strips >= 20 && vbtn === steps, `detailed check-in: ${steps} steps, ${strips} route photos, a video on every step`);
   const bar = () => k.$eval('#s-in .wiz-bar i', e => Math.round(parseFloat(e.style.width)));
@@ -302,12 +308,13 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('T-ui-guest', chips.some(c => /12:00.*(Free|Percuma)/i.test(c)) && chips.some(c => /1:00.*\+RM/.test(c)) && /waiting|menunggu/i.test(await g3.textContent('#s-time .tm-st')) && (await g3.$$('#s-time a.btn-wa')).length === 1,
     'checkout choices (12:00 free, 1 PM +fee) → request pending + WhatsApp host button: ' + chips.slice(0, 3).join(' | '));
   await g3.locator('#s-time').screenshot({ path: `${SHOTS}/guest-times-390.png` });
-  { await g3.evaluate(() => SHG.show('in')); await g3.waitForTimeout(300);
+  { await g3.evaluate(() => SHG.focus('in', 2)); await g3.waitForTimeout(300);
     const jr = await g3.$('#s-in .wiz-jump');
     if (jr) { const n = await g3.$$eval('#s-in .wiz-jump [data-wj]', e => e.length); await g3.click(`#s-in .wiz-jump [data-wj="${n - 2}"]`); await g3.waitForTimeout(300);
       const on = await g3.$eval('#s-in .wiz .gstep.on', e => Number(e.dataset.i)), cur = await g3.$eval('#s-in .wiz-jump [aria-current=step]', e => Number(e.dataset.wj));
       check('B-jump', on === n - 2 && cur === n - 2, `step-number row: tap ${n - 1} of ${n} → that step shows`); }
-    else check('B-jump', false, 'no step-number row on the check-in guide'); }
+    else check('B-jump', false, 'no step-number row on the check-in guide');
+    await g3.click('#s-in.focus .fx'); await g3.waitForTimeout(200); }
   { await g3.click('.gbar [data-bar=help]'); await g3.waitForSelector('.sheet .hp-list');
     const hrefs = await g3.$$eval('.sheet a.hp-t', e => e.map(x => x.href)), tb = await g3.$$('.sheet [data-hp-time]');
     await g3.click('.sheet [data-hp-time]'); await g3.waitForTimeout(400);
