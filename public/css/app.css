@@ -1030,3 +1030,9 @@ body.focus-on .gbar { display: none; }
 .wz-photo img { display: block; width: 100%; height: 170px; object-fit: cover; }
 .wz-photo figcaption { padding: .55rem .8rem; font-size: .85rem; font-weight: 700; color: var(--mocha-900); }
 .sec.focus #af .wz-qh + .ar-step > h3:first-child { display: none; }
+.gs-more summary { cursor: pointer; font-weight: 700; color: var(--mocha-800); font-size: .9rem; padding: .3rem 0; list-style: none; }
+.gs-more summary::-webkit-details-marker { display: none; }
+.gs-more summary::after { content: ' ›'; } .gs-more[open] summary::after { content: ' ⌄'; }
+.gs-more[open] { display: grid; gap: .55rem; }
+.glist .gs-img img { max-height: 210px; object-fit: cover; }
+.co-ph { margin-top: .8rem; padding-top: .8rem; border-top: 1px dashed var(--line); }
