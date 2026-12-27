@@ -254,6 +254,7 @@ const RVX = {
     aq3t: 'QR & house rules', aq3: 'Before you arrive', aq3s: 'Your overnight parking form appears here, then agree to the house rules.',
     kq1t: 'Directions', kq2t: 'Arrival time', kq2: 'When will you arrive?', kq2s: 'So your host knows when to expect you.', kq3t: 'House rules', kq3: 'House rules', kq3s: 'Please read and agree before you arrive.',
     pq1t: 'Amount', pq2t: 'How to pay', pq3t: 'Upload receipt',
+    wz_guard: 'At the guard house', wz_guard_s: 'Show your visitor QR / give the guest name', wz_park_s: 'Follow the parking guide in the app', aq3q: 'QR to enter', aq3qs: 'Your host fills in the overnight parking form. Your QR appears here when it is ready.', wz_key_t: 'Remember: access card', wz_key_s: 'Collect it from the mailbox. Keep it with you for your whole stay.',
     tr: ['Booked', 'Paid', 'Arrival', 'Check-in', 'Checkout'], my_h: '📌 My info (tap to read again)',
     my_car: 'Car', my_nocar: 'No car', my_map: 'Map & directions', my_qr: 'Visitor QR / parking', my_qr_ok: 'ready', my_qr_wait: 'waiting', my_pay: 'Payment & receipts', my_paid: 'fully paid', my_due: '{rm} to pay', my_codes: 'Access codes', my_rules: 'House rules', my_todo: 'not yet',
     kb_h: 'Carry your access card everywhere', kb_p: 'Without it the lifts and facilities cannot be used',
@@ -297,6 +298,7 @@ const RVX = {
     aq3t: 'QR & peraturan', aq3: 'Sebelum anda tiba', aq3s: 'Borang parking bermalam anda muncul di sini, kemudian setuju peraturan rumah.',
     kq1t: 'Arah', kq2t: 'Masa tiba', kq2: 'Bila anda sampai?', kq2s: 'Supaya host tahu bila menjangka anda.', kq3t: 'Peraturan', kq3: 'Peraturan rumah', kq3s: 'Sila baca dan setuju sebelum tiba.',
     pq1t: 'Jumlah', pq2t: 'Cara bayar', pq3t: 'Muat naik resit',
+    wz_guard: 'Di pondok pengawal', wz_guard_s: 'Tunjuk QR pelawat / sebut nama tetamu', wz_park_s: 'Ikut panduan parking dalam app', aq3q: 'QR untuk masuk', aq3qs: 'Host isi borang parking bermalam. QR anda muncul di sini bila sedia.', wz_key_t: 'Ingat: kad akses', wz_key_s: 'Ambil dari peti surat. Simpan bersama anda sepanjang menginap.',
     tr: ['Tempah', 'Bayar', 'Ketibaan', 'Check-in', 'Checkout'], my_h: '📌 Info saya (tekan untuk baca semula)',
     my_car: 'Kereta', my_nocar: 'Tiada kereta', my_map: 'Peta & arah', my_qr: 'QR pelawat / parking', my_qr_ok: 'sedia', my_qr_wait: 'menunggu', my_pay: 'Bayaran & resit', my_paid: 'dibayar penuh', my_due: '{rm} perlu dibayar', my_codes: 'Kod akses', my_rules: 'Peraturan rumah', my_todo: 'belum',
     kb_h: 'Bawa kad akses ke mana-mana', kb_p: 'Tanpa kad, lif dan fasiliti tidak boleh diguna',
@@ -576,7 +578,7 @@ function showSec(id) {
 const FOCUS = new Set(['arrival', 'pay', 'out']);
 let focusId = null, focusLast = null;
 function applyFocus() {
-  document.querySelectorAll('.sec.focus').forEach(x => { x.classList.remove('focus'); x.removeAttribute('role'); x.removeAttribute('aria-modal'); const b = x.querySelector('.fx'); b && b.remove(); });
+  document.querySelectorAll('.sec.focus').forEach(x => { x.classList.remove('focus'); x.removeAttribute('role'); x.removeAttribute('aria-modal'); x.querySelectorAll('.fx, .sec-h > .wz-top, .sec-h > .wz-back, .sec-h > .wz-bar').forEach(n => n.remove()); const h = x.querySelector('.sec-h'); h && h.classList.remove('wz-head'); });
   const el = focusId && document.getElementById('s-' + focusId);
   document.body.classList.toggle('focus-on', !!el);
   if (!el) { focusId = null; return null; }
@@ -612,19 +614,28 @@ function wzDraw(c) {
   c.querySelectorAll('[data-ws]').forEach(x => x.classList.toggle('wz-on', Number(x.dataset.ws) === steps[i]));
   c.classList.toggle('wz-last', i === steps.length - 1);
   const tEl = c.querySelector(`[data-ws="${steps[i]}"][data-wt]`);
-  let top = c.querySelector(':scope > .wz-top');
-  if (!top) { top = document.createElement('div'); top.className = 'wz-top'; c.prepend(top); }
-  top.innerHTML = `<small>${esc(RT().wz_step.replace('{n}', i + 1).replace('{m}', steps.length))}${tEl ? ' · <b>' + esc(tEl.dataset.wt) + '</b>' : ''}</small><div class="wz-bar">${steps.map((_, k) => `<i class="${k <= i ? 'd' : ''}"></i>`).join('')}</div>`;
+  // the step name and bar sit in the full-screen header: ✕ · Step n of m / name · Back
+  const sec = c.closest('.sec'), head = sec && sec.querySelector('.sec-h');
+  let top = head && head.querySelector('.wz-top');
+  if (head && !top) {
+    top = document.createElement('div'); top.className = 'wz-top'; head.append(top); head.classList.add('wz-head');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'wz-back'; b.dataset.wzb = '';
+    b.textContent = '‹ ' + RT().wz_back; b.onclick = () => wzMove(c, -1); head.append(b);
+    const bar = document.createElement('div'); bar.className = 'wz-bar'; head.append(bar);
+  }
+  if (top) {
+    top.innerHTML = `<small>${esc(RT().wz_step.replace('{n}', i + 1).replace('{m}', steps.length))}</small><b>${esc(tEl ? tEl.dataset.wt : '')}</b>`;
+    head.querySelector('.wz-bar').innerHTML = steps.map((_, k) => `<i class="${k <= i ? 'd' : ''}"></i>`).join('');
+    head.querySelector('.wz-back').hidden = i === 0;
+  }
   let nav = c.querySelector(':scope > .wz-nav');
   if (!nav) {
     nav = document.createElement('div'); nav.className = 'wz-nav';
-    nav.innerHTML = `<button type="button" class="btn btn-line" data-wzb>‹ ${esc(RT().wz_back)}</button><button type="button" class="btn btn-primary" data-wzn>${esc(RT().wz_next)} ›</button>`;
+    nav.innerHTML = `<button type="button" class="btn btn-primary btn-block" data-wzn>${esc(RT().wz_next)}</button>`;
     c.append(nav);
-    nav.querySelector('[data-wzb]').onclick = () => wzMove(c, -1);
     nav.querySelector('[data-wzn]').onclick = () => wzMove(c, 1);
   }
-  nav.querySelector('[data-wzb]').hidden = i === 0;
-  nav.querySelector('[data-wzn]').hidden = i === steps.length - 1;
+  nav.hidden = i === steps.length - 1;
 }
 function wzMove(c, d) {
   const steps = wzSteps(c), key = c.id || 'wz', i = FWZ[key] || 0;
@@ -842,11 +853,13 @@ function arrivalHtml() {
     <div id="cars">${carsHtml(mode)}</div></div>
     <div data-ws="1" data-wt="${esc(R.aq2t)}">${q(R.aq2, R.aq2s)}
       <div class="wz-only grid2">${c.maps ? `<a class="btn btn-line" href="${esc(c.maps)}" target="_blank" rel="noopener noreferrer">🗺️ ${esc(t.maps)}</a>` : ''}${c.waze ? `<a class="btn btn-line" href="${esc(c.waze)}" target="_blank" rel="noopener noreferrer">🚘 ${esc(t.waze)}</a>` : ''}</div>
-      ${pk.summary ? `<div class="wz-only park"><div class="park-h"><span aria-hidden="true">🅿️</span><b>${esc(t.parking)}</b></div><p class="park-s">${esc(L(pk.summary))}</p></div>` : ''}
+      <div class="wz-only wz-rows"><div class="my-r"><span class="my-i" aria-hidden="true">🛂</span><span class="my-t"><b>${esc(R.wz_guard)}</b><br><span class="small muted">${esc(R.wz_guard_s)}</span></span></div>
+      <div class="my-r"><span class="my-i" aria-hidden="true">🅿️</span><span class="my-t"><b>${esc(t.parking)}</b><br><span class="small muted">${esc(pk.summary ? L(pk.summary) : R.wz_park_s)}</span></span></div></div>
       ${etaHtml(a).replace('class="ar-step"', `class="ar-step ${mode ? '' : 'hidden'}"`)}</div>
-    <div data-ws="2" data-wt="${esc(R.aq3t)}">${q(R.aq3, R.aq3s)}
-      <div class="wz-only my-r"><span class="my-i" aria-hidden="true">🅿️</span><span class="my-t"><b>${esc(t.td_form)}</b><br><span class="small muted">${esc(vq && vq.available ? t.td_form_ok : t.td_form_wait)}</span></span></div>
-      <div class="wz-only">${keyBandHtml()}</div>
+    <div data-ws="2" data-wt="${esc(R.aq3t)}">${q(R.aq3q, R.aq3qs)}
+      ${vq && vq.available && !vq.pdf ? `<div class="wz-only wz-qr"><img class="vform" data-api-src="${gurl('file/visitor-qr')}" alt="${esc(t.td_form)}" width="600" height="848"></div>` : ''}
+      <div class="wz-only my-r"><span class="my-i" aria-hidden="true">📝</span><span class="my-t"><b>${esc(t.td_form)}</b><br><span class="small muted">${esc(vq && vq.available ? t.td_form_ok : t.td_form_wait)}</span></span>${vq && vq.available ? '<span class="my-ok" aria-hidden="true">✓</span>' : ''}</div>
+      <div class="wz-only"><div class="keyb"><span class="kb-i" aria-hidden="true">💳</span><div><b>${esc(R.wz_key_t)}</b><span>${esc(R.wz_key_s)}</span></div></div></div>
     ${agree}</div></form>`;
 }
 function carsHtml(mode) {
