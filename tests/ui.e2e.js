@@ -246,6 +246,9 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('P3-ci-list', (await k.$$('#s-in .wiz-nav')).length === 0 && (await k.$$eval('#s-in .glist .gstep', e => e.filter(x => x.offsetParent).length)) === steps, `check-in step 3 is one photo list (${steps} cards), no pager inside the step`);
   { const c1 = await k.textContent('#s-in .gcar-c'); await k.click('#s-in [data-gn]'); await k.waitForTimeout(700);
     const c2 = await k.textContent('#s-in .gcar-c'), vb = await k.$$('#s-in .vbig'), att = await k.$$('#s-in [data-ws="0"] .ci-att, #s-in [data-ws="0"] .poster');
+    await k.click('#s-in [data-vx] >> nth=0'); const vxOpen = await k.$eval('#s-in .vbig-p', e => !e.hidden && !!e.querySelector('[data-yt]'));
+    await k.click('#s-in [data-vx] >> nth=0'); const vxShut = await k.$eval('#s-in .vbig-p', e => e.hidden);
+    check('P3-ci-vx', vxOpen && vxShut, 'other video button opens the video inline and closes again');
     check('P3-ci-cards', /^1 \/ \d+/.test(c1.trim()) && /^2 \//.test(c2.trim()) && vb.length >= 1 && att.length >= 2 && !(await k.$eval('#s-in [data-gn]', e => e.classList.contains('btn-primary'))), `photo steps move right with Next (${c1.trim()} → ${c2.trim()}); light photo buttons; other video is a big button; step 1 shows ATTENTION + poster open`);
     await k.click('#s-in [data-gp]'); await k.waitForTimeout(700); }
   await k.click('#s-in .gstep .gs-more summary >> nth=0');

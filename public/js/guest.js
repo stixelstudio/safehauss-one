@@ -1118,7 +1118,7 @@ function checkinHtml() {
   w += `<div data-ws="2" data-wt="${esc(R.ci3t)}">${q(R.ci3, R.ci3s)}
     ${kj ? `<div class="seg big" role="group" aria-label="${esc(t.how)}"><button type="button" data-ci="car" aria-pressed="${mode === 'car'}">🚗 ${esc(t.car)}</button><button type="button" data-ci="ehailing" aria-pressed="${mode === 'ehailing'}">🚕 ${esc(t.grab)}</button></div>` : ''}
     ${fv ? `<h3 class="tut-h">🎬 ${esc(R.tut_h)}</h3>${videoCard(fv.id, L(fv), fv.poster)}` : ''}
-    ${extra.map(v => `<button type="button" class="vbig" data-vid="${esc(v.id)}" data-vt="${esc(L(v))}"><span class="vbig-i" aria-hidden="true">▶</span><span><b>${esc(L(v))}</b>${kj ? `<small>${esc(R.ci_xv)}</small>` : ''}</span></button>`).join('')}
+    ${extra.map((v, k) => `<div class="vbig-w"><button type="button" class="vbig" data-vx aria-expanded="false" aria-controls="vx${k}"><span class="vbig-i" aria-hidden="true">☰</span><span class="grow"><b>${esc(L(v))}</b>${kj ? `<small>${esc(R.ci_xv)}</small>` : ''}</span><span class="vbig-c" aria-hidden="true">⌄</span></button><div class="vbig-p" id="vx${k}" hidden>${videoCard(v.id, L(v), v.poster)}</div></div>`).join('')}
     ${steps.length ? `<h3 class="tut-h">📸 ${esc(R.tut_steps)}</h3>` : ''}${stepList(steps, fv && fv.id)}
 
     <button type="button" class="btn btn-primary btn-block ci-done" data-ci-done>${esc(R.ci_done)}</button></div>`;
@@ -1517,6 +1517,7 @@ function wire() {
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
     pg.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
       if (Math.abs(dx) > 70 && Math.abs(dy) < 45) { const i = STAGES.indexOf(stage) + (dx < 0 ? 1 : -1); if (i >= 0 && i < 4) setStage(STAGES[i], { dir: dx < 0 ? 1 : -1 }); } }, { passive: true }); }
+  app.querySelectorAll('[data-vx]').forEach(b => b.onclick = () => { const p = b.nextElementSibling, open = p.hidden; p.hidden = !open; b.setAttribute('aria-expanded', String(open)); });
   app.querySelectorAll('[data-vid]').forEach(b => b.onclick = () => videoSheet(b.dataset.vid, b.dataset.vt || ''));
   app.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => zoomFrom(b));
   app.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => lightbox(Number(b.dataset.ph)));

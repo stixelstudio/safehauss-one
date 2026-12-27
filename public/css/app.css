@@ -1070,3 +1070,11 @@ body.focus-on .gbar { display: none; }
 .gcar-b[data-gp] { font-size: 1.3rem; line-height: 1; }
 .gcar-b:disabled { opacity: .45; cursor: default; }
 .gcar-n:disabled { opacity: 1; color: #2D6650; border-color: #B9D6C8; background: #EEF6F1; }
+/* other video: menu-style button that opens the video inline */
+.vbig-w { margin: .6rem 0; } .vbig-w .vbig { margin: 0; }
+.vbig .grow { flex: 1; min-width: 0; }
+.vbig-i { font-size: 1.15rem; }
+.vbig-c { flex: none; font-size: 1.3rem; color: var(--mocha-900); transition: transform .2s; }
+.vbig[aria-expanded="true"] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: #FBF7F2; }
+.vbig[aria-expanded="true"] .vbig-c { transform: rotate(180deg); }
+.vbig-p { border: 1.5px solid var(--mocha-900); border-top: 0; border-radius: 0 0 16px 16px; padding: .6rem; background: #fff; }
