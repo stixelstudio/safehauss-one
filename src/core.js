@@ -104,6 +104,10 @@ const MIGRATIONS = [
          ('rcc_kj_iwk', 'kajang2', 'building_fees', 'Kajang 2 Indah Water (sewerage)', 1600, '2026-12', 1, '2026-12-25 00:00:00'),
          ('rcc_kk_jmb', 'suterabay', 'building_fees', 'Sutera Bay maintenance fee (JMB)', 67300, '2026-12', 1, '2026-12-25 00:00:00'),
          ('rcc_kk_elec', 'suterabay', 'utilities', 'Sutera Bay electricity', NULL, '2026-12', 1, '2026-12-25 00:00:00');`],
+  // P1: guest ratings after checkout (stars, quick tags, comment, consent to quote; host decides what is shown)
+  [10, `CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, booking_id TEXT NOT NULL UNIQUE REFERENCES bookings(id), stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+         tags TEXT NOT NULL DEFAULT '[]', comment TEXT, consent INTEGER NOT NULL DEFAULT 0, show_on_site INTEGER NOT NULL DEFAULT 0, handled_at TEXT,
+         created_at TEXT NOT NULL, updated_at TEXT NOT NULL);`],
 ];
 function migrate(db) {
   const cur = Number(db.prepare("SELECT v FROM meta WHERE k='schema_version'").get().v);

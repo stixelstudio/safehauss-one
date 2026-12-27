@@ -231,6 +231,156 @@ Object.assign(TX.ms, {
 });
 Object.assign(TX.ms.ck, { rubbish: 'Sampah basah/makanan dan SEMUA sampah dibuang ke Bilik Sampah — tiada tong penuh', towels: 'Tuala terpakai dilipat atas meja ruang tamu (bukan dalam bilik air, tidak basah)', sheets: 'Cadar ditinggal atas katil; sebarang kotoran atau kerosakan sudah dilapor kepada host' });
 const T = () => TX[lang];
+// P1 — after checkout: done screen → rating → thanks; result sheets
+const RVX = {
+  en: { done_h: 'Checkout complete!', done_p: 'Thank you for staying at {p}, {n}. Safe travels! 🚗', d_stay: 'Stay', d_guests: 'Guests', d_dep: 'Deposit refund',
+    d_dep_wait: 'waiting for the unit check', d_dep_tip: 'Usually within 24 hours. You will be notified.', d_dep_none: 'No deposit for this stay',
+    rate_btn: '⭐ Rate your stay (15 sec)', later: 'Later', q: 'How was your stay?', scale: '1 = disappointed, 5 = excellent!',
+    lab: ['', 'Very disappointed 😞', 'Not good 😔', 'Okay 🙂', 'Good 😊', 'Excellent! 😍'], best: 'What did you like most?', fixq: 'What can we improve?',
+    tg: { clean: '✨ Clean', comfy: '🛋️ Comfy', wifi: '📶 Fast Wi-Fi', checkin: '🔑 Easy check-in', host: '💬 Quick replies', location: '📍 Location', value: '💰 Good value',
+      cleanliness: '🧹 Cleanliness', bathroom: '🚿 Bathroom', noise: '🔊 Noise', wifi_fix: '📶 Wi-Fi', parking: '🅿️ Parking', aircond: '❄️ Aircond', instructions: '📖 Unclear instructions' },
+    cm: 'Anything else? (optional)', consent: 'You may show my review on the SafeHauss site (short name only, e.g. “{s}”)',
+    low_note: 'Your host will read this and contact you. Thank you for telling us.', send: 'Send rating', skip: 'Skip', star_need: 'Tap a star first',
+    thx_h: 'Thank you, {n}!', thx_p: 'Your rating helps us do better.', past: 'Past stay', receipt: '🧾 Receipts', again: '🔁 Book again', close: 'Close',
+    dep_proc: 'Deposit refund: being processed — we will tell you when it is transferred.', dep_done: 'Deposit refund: transferred ✓',
+    share: 'Enjoyed your stay? Share it on {x} 🌐', past_rate: '⭐ Rate your stay', your_rating: 'Your rating', edit: 'Change',
+    ok: 'OK', retry: 'Try again', wa: 'WhatsApp host', fail_h: 'Could not send',
+    proof_h: 'Payment proof sent', proof_p: 'Your host will check the bank credit. You will see it here once confirmed.',
+    rf_h: 'Refund details sent', rf_p: 'Your host will check them before transferring your deposit.',
+    arr_h: 'Arrival details saved', arr_p: 'Thank you! Your host now knows when and how you are arriving.',
+    swipe: 'SWIPE TO CHECK OUT', swipe_hint: 'Slide the button to the right to send (or press Enter).' },
+  ms: { done_h: 'Checkout selesai!', done_p: 'Terima kasih menginap di {p}, {n}. Selamat jalan! 🚗', d_stay: 'Penginapan', d_guests: 'Tetamu', d_dep: 'Refund deposit',
+    d_dep_wait: 'menunggu pemeriksaan unit', d_dep_tip: 'Biasanya dalam 24 jam. Anda akan dapat notis.', d_dep_none: 'Tiada deposit untuk penginapan ini',
+    rate_btn: '⭐ Beri rating (15 saat)', later: 'Nanti dulu', q: 'Macam mana penginapan anda?', scale: '1 = kecewa, 5 = terbaik!',
+    lab: ['', 'Sangat kecewa 😞', 'Maaf, kurang memuaskan 😔', 'Okay 🙂', 'Bagus 😊', 'Terbaik! 😍'], best: 'Apa yang paling best?', fixq: 'Apa yang boleh kami perbaiki?',
+    tg: { clean: '✨ Bersih', comfy: '🛋️ Selesa', wifi: '📶 Wi-Fi laju', checkin: '🔑 Check-in mudah', host: '💬 Host cepat balas', location: '📍 Lokasi', value: '💰 Berbaloi',
+      cleanliness: '🧹 Kebersihan', bathroom: '🚿 Bilik air', noise: '🔊 Bising', wifi_fix: '📶 Wi-Fi', parking: '🅿️ Parking', aircond: '❄️ Aircond', instructions: '📖 Arahan kurang jelas' },
+    cm: 'Ada lagi? (pilihan)', consent: 'Boleh guna ulasan saya di laman SafeHauss (nama pendek sahaja, cth. “{s}”)',
+    low_note: 'Host akan baca dan hubungi anda. Terima kasih kerana beritahu kami.', send: 'Hantar rating', skip: 'Langkau', star_need: 'Tekan bintang dahulu',
+    thx_h: 'Terima kasih, {n}!', thx_p: 'Rating anda membantu kami jadi lebih baik.', past: 'Penginapan lepas', receipt: '🧾 Resit', again: '🔁 Tempah lagi', close: 'Tutup',
+    dep_proc: 'Refund deposit: sedang diproses — kami maklumkan bila dipindahkan.', dep_done: 'Refund deposit: sudah dipindahkan ✓',
+    share: 'Suka penginapan ini? Kongsi di {x} 🌐', past_rate: '⭐ Beri rating', your_rating: 'Rating anda', edit: 'Ubah',
+    ok: 'OK', retry: 'Cuba lagi', wa: 'WhatsApp host', fail_h: 'Tidak dapat dihantar',
+    proof_h: 'Bukti bayaran dihantar', proof_p: 'Host akan semak penerimaan bank. Anda akan nampak di sini bila disahkan.',
+    rf_h: 'Butiran refund dihantar', rf_p: 'Host akan semak sebelum memindahkan deposit anda.',
+    arr_h: 'Butiran ketibaan disimpan', arr_p: 'Terima kasih! Host kini tahu bila dan bagaimana anda datang.',
+    swipe: 'LERET UNTUK CHECKOUT', swipe_hint: 'Leret butang ke kanan untuk hantar (atau tekan Enter).' },
+};
+const RT = () => RVX[lang];
+const GOODT = ['clean', 'comfy', 'wifi', 'checkin', 'host', 'location', 'value'], FIXT = ['cleanliness', 'bathroom', 'noise', 'wifi_fix', 'parking', 'aircond', 'instructions'];
+const shortName = (n) => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length ? p[0] + (p[1] ? ' ' + p[1][0].toUpperCase() + '.' : '') : 'Guest'; };
+const waLink = (msg) => V.host_whatsapp ? `https://wa.me/${V.host_whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}` : null;
+const thumb = () => { const p = (V.gallery && V.gallery.photos || [])[0]; return p ? p.thumb : (V.content && V.content.hero) || ''; };
+const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+
+// Full-screen layer for the after-checkout flow (its own focus, Escape closes).
+function flowLayer() {
+  let el = document.getElementById('flow');
+  if (el) return el;
+  el = document.createElement('div'); el.id = 'flow'; el.className = 'flow'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  const key = (e) => { if (e.key === 'Escape') closeFlow(); };
+  el._key = key; document.addEventListener('keydown', key); document.body.appendChild(el); document.body.classList.add('flow-open');
+  return el;
+}
+function closeFlow() { const el = document.getElementById('flow'); if (!el) return; document.removeEventListener('keydown', el._key); el.remove(); document.body.classList.remove('flow-open'); render(); }
+function depLine() {
+  const r = V.refund, t = RT();
+  if (!r || !r.received_sen) return t.d_dep_none;
+  return r.status === 'transferred' ? t.dep_done : `${rm(r.received_sen)} · ${t.d_dep_wait}`;
+}
+function flowDone() {
+  const t = RT(), b = V.booking, n = SH.nights(b.checkin_date, b.checkout_date), el = flowLayer();
+  el.innerHTML = `<div class="fl-in"><div class="confetti" aria-hidden="true">${'<i></i>'.repeat(10)}</div>
+    <div class="fl-body center"><div class="tick-big" aria-hidden="true"><b>✓</b></div><h2 id="fl-h">${esc(t.done_h)}</h2>
+    <p class="muted">${esc(t.done_p.replace('{p}', b.property).replace('{n}', SH.first ? SH.first(b.guest_name) : b.guest_name.split(' ')[0]))}</p>
+    <div class="fl-sum"><div><small>${esc(t.d_stay)}</small><b>${n} ${esc(n > 1 ? T().nights : T().night)}</b></div><div><small>${esc(t.d_guests)}</small><b>${b.pax}</b></div>
+      <div class="w"><small>${esc(t.d_dep)}</small><b>${esc(depLine())}</b>${V.refund && V.refund.received_sen && V.refund.status !== 'transferred' ? `<span class="small muted">${esc(t.d_dep_tip)}</span>` : ''}</div></div></div>
+    <div class="fl-foot">${V.review && V.review.open ? `<button class="btn btn-primary btn-block" data-fl="rate">${esc(t.rate_btn)}</button><button class="btn btn-link btn-block" data-fl="close">${esc(t.later)}</button>`
+      : `<button class="btn btn-primary btn-block" data-fl="close">${esc(t.close)}</button>`}</div></div>`;
+  el.setAttribute('aria-labelledby', 'fl-h'); wireFlow(el); el.querySelector('.fl-foot .btn').focus();
+}
+function flowRate() {
+  const t = RT(), b = V.booking, el = flowLayer(), mine = V.review && V.review.mine;
+  let sel = mine ? mine.stars : 0; const tags = new Set(mine ? mine.tags : []);
+  const draw = () => {
+    const good = sel >= 4, list = good ? GOODT : FIXT;
+    el.innerHTML = `<form class="fl-in" id="rvform" novalidate><div class="fl-body"><div class="card rv-card">
+      <div class="rv-hd">${thumb() ? `<img src="${esc(thumb())}" alt="" width="54" height="54">` : ''}<div><b>${esc(b.property)} · ${esc(b.unit)}</b><span>${esc(dfmt(b.checkin_date))} – ${esc(dfmt(b.checkout_date))} · ${esc(b.ref)}</span></div></div>
+      <h2 class="rv-q" id="fl-h">${esc(t.q)}</h2><p class="small muted center">${esc(t.scale)}</p>
+      <div class="rv-stars" role="radiogroup" aria-label="${esc(t.q)}">${[1, 2, 3, 4, 5].map(i => `<button type="button" role="radio" aria-checked="${sel === i}" aria-label="${i} / 5" data-star="${i}" class="${i <= sel ? 'on' : ''}">★</button>`).join('')}</div>
+      ${sel ? `<p class="rv-lab ${good ? '' : 'low'}">${esc(t.lab[sel])}</p><p class="rv-sub">${esc(good ? t.best : t.fixq)}</p>
+        <div class="rv-chips">${list.map(k => `<button type="button" class="rv-chip ${tags.has(k) ? (good ? 'on' : 'onl') : ''}" aria-pressed="${tags.has(k)}" data-tag="${k}">${esc(t.tg[k])}</button>`).join('')}</div>
+        <label class="f">${esc(t.cm)}<textarea name="comment" rows="2" maxlength="600">${esc(el._cm != null ? el._cm : (mine ? mine.comment : ''))}</textarea></label>
+        ${good ? `<label class="check"><input type="checkbox" name="consent" ${(el._cs != null ? el._cs : (mine && mine.consent)) ? 'checked' : ''}> <span>${esc(t.consent.replace('{s}', shortName(b.guest_name)))}</span></label>`
+          : `<div class="note warn small">${esc(t.low_note)}</div>`}` : ''}
+      <div class="err hidden" id="rverr" role="alert"></div></div></div>
+      <div class="fl-foot"><button class="btn btn-primary btn-block" type="submit">${esc(t.send)}</button><button type="button" class="btn btn-link btn-block" data-fl="close">${esc(t.skip)}</button></div></form>`;
+    el.setAttribute('aria-labelledby', 'fl-h'); wireFlow(el);
+    const f = el.querySelector('#rvform');
+    const keep = () => { el._cm = f.elements.comment ? f.elements.comment.value : el._cm; el._cs = f.elements.consent ? f.elements.consent.checked : el._cs; };
+    f.querySelectorAll('[data-star]').forEach(s => s.onclick = () => { keep(); const v = Number(s.dataset.star); if ((v >= 4) !== (sel >= 4)) tags.clear(); sel = v; draw(); el.querySelector(`[data-star="${v}"]`).focus(); });
+    f.querySelectorAll('[data-tag]').forEach(c => c.onclick = () => { keep(); tags.has(c.dataset.tag) ? tags.delete(c.dataset.tag) : tags.add(c.dataset.tag); draw(); el.querySelector(`[data-tag="${c.dataset.tag}"]`).focus(); });
+    f.onsubmit = (ev) => { ev.preventDefault(); const e = f.querySelector('#rverr'); e.classList.add('hidden');
+      if (!sel) { e.textContent = t.star_need; e.classList.remove('hidden'); return; }
+      busy(f.querySelector('[type=submit]'), async () => {
+        try { V = await api('POST', gurl('review'), { stars: sel, tags: [...tags].filter(k => (sel >= 4 ? GOODT : FIXT).includes(k)), comment: f.elements.comment ? f.elements.comment.value : '', consent: !!(f.elements.consent && f.elements.consent.checked) }); flowThanks(); }
+        catch (er) { e.textContent = er.message; e.classList.remove('hidden'); }
+      }); };
+  };
+  el._cm = null; el._cs = null; draw(); (el.querySelector('[data-star].on') || el.querySelector('[data-star]')).focus();
+}
+function pastCardHtml(inFlow) {
+  const t = RT(), b = V.booking, mine = V.review && V.review.mine;
+  const again = waLink(window.SHWA.guestRebook({ name: b.guest_name, ref: b.ref, property_id: b.property_id, property: b.property }, lang));
+  return `<div class="card past-card">${thumb() ? `<img src="${esc(thumb())}" alt="${esc(b.property)}" width="640" height="360" loading="lazy">` : ''}
+    <div class="row between"><b class="pc-name">${esc(b.property)}</b>${mine ? `<span class="pc-stars" aria-label="${mine.stars} / 5">${stars(mine.stars)}</span>` : ''}</div>
+    <p class="small muted">${esc(dfmt(b.checkin_date))} – ${esc(dfmt(b.checkout_date))} · ${b.pax} ${esc(T().guests.toLowerCase())} · ${esc(t.past)}</p>
+    ${!inFlow && V.review && V.review.open ? `<button type="button" class="btn btn-primary btn-block" data-fl-open="rate">${esc(mine ? `${t.your_rating}: ${stars(mine.stars)} · ${t.edit}` : t.past_rate)}</button>` : ''}
+    <div class="pc-btns"><button type="button" class="btn btn-line" data-fl-receipt>${esc(t.receipt)}</button>${again ? `<a class="btn btn-wa" href="${esc(again)}" target="_blank" rel="noopener noreferrer">${esc(t.again)}</a>` : ''}</div></div>`;
+}
+function flowThanks() {
+  const t = RT(), b = V.booking, el = flowLayer(), r = V.refund;
+  const share = V.content && V.content.review_link ? `<p class="small muted center">${esc(t.share.replace('{x}', V.content.review_link.label || 'Google'))} <a href="${esc(V.content.review_link.url)}" target="_blank" rel="noopener noreferrer">↗</a></p>` : '';
+  el.innerHTML = `<div class="fl-in"><div class="fl-body"><div class="center thx-ic" aria-hidden="true">🙏</div><h2 class="center" id="fl-h">${esc(t.thx_h.replace('{n}', b.guest_name.split(' ')[0]))}</h2>
+    <p class="small muted center">${esc(t.thx_p)}</p>${pastCardHtml(true)}
+    ${r && r.received_sen ? `<div class="note ${r.status === 'transferred' ? 'ok' : 'info'} small">💸 ${esc(r.status === 'transferred' ? t.dep_done : t.dep_proc)}</div>` : ''}${share}</div>
+    <div class="fl-foot"><button class="btn btn-soft btn-block" data-fl="close">${esc(t.close)}</button></div></div>`;
+  el.setAttribute('aria-labelledby', 'fl-h'); wireFlow(el); el.querySelector('#fl-h').setAttribute('tabindex', '-1'); el.querySelector('#fl-h').focus();
+}
+function wireFlow(el) {
+  el.querySelectorAll('[data-fl]').forEach(x => x.onclick = () => x.dataset.fl === 'rate' ? flowRate() : closeFlow());
+  el.querySelectorAll('[data-fl-receipt]').forEach(x => x.onclick = () => { closeFlow(); showSec('pay'); });
+}
+// Result sheet: ✓ success (one button) or ✕ failure (Try again + WhatsApp host).
+function resultSheet(o) {
+  const t = RT(), b = V.booking, bg = document.createElement('div'); bg.className = 'sheet-bg';
+  const wa = waLink(window.SHWA.guestHello({ name: b.guest_name, ref: b.ref, property_id: b.property_id, property: b.property }, lang));
+  bg.innerHTML = o.ok ? `<div class="res-pop" role="alertdialog" aria-modal="true" aria-labelledby="res-h" aria-describedby="res-p"><div class="tick-big sm" aria-hidden="true"><b>✓</b></div>
+      <h2 id="res-h">${esc(o.title)}</h2><p id="res-p" class="small muted">${esc(o.text)}</p><button class="btn btn-primary btn-block" data-res="ok">${esc(t.ok)}</button></div>`
+    : `<div class="sheet res-sheet" role="alertdialog" aria-modal="true" aria-labelledby="res-h" aria-describedby="res-p"><div class="row res-row"><div class="tick-big sm bad" aria-hidden="true"><b>✕</b></div>
+      <div class="grow"><h2 id="res-h">${esc(o.title || t.fail_h)}</h2><p id="res-p" class="small muted">${esc(o.text)}</p></div></div>
+      <div class="pc-btns">${wa ? `<a class="btn btn-line" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(t.wa)}</a>` : ''}<button class="btn btn-primary" data-res="retry">${esc(t.retry)}</button></div></div>`;
+  const last = document.activeElement;
+  const close = () => { bg.remove(); document.removeEventListener('keydown', key); last && last.focus && last.focus(); };
+  const key = (e) => { if (e.key === 'Escape') close(); };
+  bg.querySelectorAll('[data-res]').forEach(x => x.onclick = () => { close(); if (x.dataset.res === 'retry' && o.retry) o.retry(); });
+  bg.addEventListener('click', e => { if (e.target === bg) close(); });
+  document.addEventListener('keydown', key); document.body.appendChild(bg); bg.querySelector('[data-res]').focus();
+}
+// Network/server trouble → failure sheet with retry; a message about the form itself stays next to the form.
+const netFail = (er) => !er.status || er.status >= 500;
+// Swipe-to-confirm: drag the knob to the end. A keyboard/assistive "click" (no pointer) also confirms.
+function wireSwipe(btn, form) {
+  if (!btn) return;
+  const k = btn.querySelector('.sw-k'); let x0 = null, dx = 0, max = 0, done = false;
+  const set = (v) => { k.style.transform = `translateX(${v}px)`; btn.style.setProperty('--sw', String(max ? v / max : 0)); };
+  btn.addEventListener('pointerdown', (e) => { if (btn.getAttribute('aria-busy') === 'true') return; x0 = e.clientX; max = btn.clientWidth - k.offsetWidth - 12; done = false; btn.setPointerCapture(e.pointerId); k.classList.add('drag'); });
+  btn.addEventListener('pointermove', (e) => { if (x0 == null) return; dx = Math.max(0, Math.min(max, e.clientX - x0)); set(dx); });
+  const end = () => { if (x0 == null) return; x0 = null; k.classList.remove('drag'); if (dx >= max * 0.9) { done = true; set(max); form.requestSubmit(); } else set(0); dx = 0; };
+  btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end);
+  btn.addEventListener('click', (e) => { if (e.detail !== 0 && !done) { e.preventDefault(); k.classList.add('nudge'); setTimeout(() => k.classList.remove('nudge'), 500); } done = false; });
+  btn._reset = () => set(0);
+}
 const gurl = (p) => `/api/g/${encodeURIComponent(token)}/${p}`;
 const relTime = (iso) => iso ? new Date(iso).toLocaleString(lang === 'ms' ? 'ms-MY' : 'en-GB', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
 const L = (x) => x == null ? '' : typeof x === 'string' ? x : (x[lang] || x.en || '');
@@ -363,7 +513,7 @@ function render() {
     ${cdHtml() ? `<div class="hero-cd">${cdHtml()}</div>` : ''}
     <section class="next ${okNa ? 'ok' : ''}" aria-live="polite"><h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>
       ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}${todoHtml()}</section>
-    ${after && b.status.guest === 'checked_out' ? `<div class="secs"><div class="note info small">${esc(t.after_note)}</div></div>` : ''}
+    ${after && b.status.guest === 'checked_out' ? `<div class="secs">${pastCardHtml(false)}<div class="note info small">${esc(t.after_note)}</div></div>` : ''}
     ${stagesHtml(pages)}
     <section class="sec help-card" id="s-help" aria-labelledby="h-help"><div class="sec-h"><span class="ic">${icon('help')}</span><h3 class="grow" id="h-help">${esc(t.sec_help)}</h3></div><div class="body"><p>${esc(t.help)}</p><button type="button" class="btn btn-wa btn-block" data-help>${icon('wa')} ${esc(t.hp_open)}</button></div></section>
     <footer class="g-foot">SafeHauss · ${esc(b.ref)}<br>Please keep this link private.</footer>
@@ -915,7 +1065,9 @@ function checkoutForm() {
     <div class="wiz-top"><div class="wiz-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="1"><i></i></div><span class="wiz-c small"></span></div>
     ${steps.map(([h, body], i) => `<div class="costep stack" data-cs="${i}" ${i ? 'hidden' : ''}><h4>${i + 1}. ${esc(h)}</h4>${body}</div>`).join('')}
     <div class="err hidden" id="coerr" role="alert"></div>
-    <div class="wiz-nav"><button type="button" class="btn btn-line" data-cprev>‹ ${esc(t.wz_back)}</button><button type="button" class="btn btn-primary" data-cnext>${esc(t.co_next)} ›</button><button class="btn btn-primary" type="submit" hidden>${esc(t.ck_submit)}</button></div></form>`;
+    <button class="swipe" type="submit" hidden aria-describedby="swhint"><span class="sw-k" aria-hidden="true">»</span><span class="sw-t">${esc(RT().swipe)}</span></button>
+    <p class="small muted center sw-hint" id="swhint" hidden>${esc(RT().swipe_hint)}</p>
+    <div class="wiz-nav"><button type="button" class="btn btn-line" data-cprev>‹ ${esc(t.wz_back)}</button><button type="button" class="btn btn-primary" data-cnext>${esc(t.co_next)} ›</button></div></form>`;
 }
 function refundCard() {
   const t = T(), r = V.refund;
@@ -1009,6 +1161,8 @@ function wireVideos(root) {
 
 // ---------- events ----------
 function wire() {
+  app.querySelectorAll('[data-fl-open]').forEach(x => x.onclick = () => flowRate());
+  app.querySelectorAll('[data-fl-receipt]').forEach(x => x.onclick = () => showSec('pay'));
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; try { localStorage.setItem('sh1_lang', lang); } catch {} document.documentElement.lang = lang === 'ms' ? 'ms' : 'en'; render(); });
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = (e) => {
     e.preventDefault(); const id = b.dataset.go; const el = showSec(id); if (!el) return;
@@ -1050,8 +1204,8 @@ function wire() {
         if (!pf.elements.file.files[0]) throw new Error(T().file_need);
         const file = await SH.readFile(pf.elements.file.files[0]);
         V = await api('POST', gurl('proofs'), { file, amount: pf.elements.amount.value, date: pf.elements.date.value || undefined, ref: pf.elements.ref.value || undefined, method: payMethod === 'qr' ? 'duitnow' : 'bank' });
-        open.add('pay'); render(); toast(T().sent);
-      } catch (er) { e.textContent = er.message; e.classList.remove('hidden'); }
+        open.add('pay'); render(); resultSheet({ ok: true, title: RT().proof_h, text: RT().proof_p });
+      } catch (er) { if (netFail(er)) resultSheet({ ok: false, text: er.message, retry: () => pf.requestSubmit() }); else { e.textContent = er.message; e.classList.remove('hidden'); } }
     });
   };
   app.querySelectorAll('[name=rkind]').forEach(rb => rb.onchange = () => { const fs = rb.closest('fieldset'); fs.querySelectorAll('[data-rk]').forEach(x => x.classList.toggle('hidden', x.dataset.rk !== rb.value)); });
@@ -1077,7 +1231,7 @@ function wire() {
       cof.querySelector('.wiz-bar i').style.width = ((ci + 1) / n * 100) + '%'; cof.querySelector('.wiz-bar').setAttribute('aria-valuenow', String(ci + 1));
       cof.querySelector('.wiz-c').textContent = t.stepof.replace('{n}', ci + 1).replace('{m}', n);
       cof.querySelector('[data-cprev]').disabled = ci === 0;
-      cof.querySelector('[data-cnext]').hidden = ci === n - 1; cof.querySelector('[type=submit]').hidden = ci !== n - 1;
+      cof.querySelector('[data-cnext]').hidden = ci === n - 1; cof.querySelector('[type=submit]').hidden = ci !== n - 1; cof.querySelector('.sw-hint').hidden = ci !== n - 1;
       if (ci === n - 1) summary();
     };
     const move = (d) => { err.classList.add('hidden');
@@ -1086,6 +1240,7 @@ function wire() {
       if (cof.getBoundingClientRect().top < 60) window.scrollTo({ top: cof.getBoundingClientRect().top + window.scrollY - 76 });
     };
     cof.querySelector('[data-cnext]').onclick = () => move(1); cof.querySelector('[data-cprev]').onclick = () => move(-1);
+    wireSwipe(cof.querySelector('.swipe'), cof);
     draw();
     cof.onsubmit = (ev) => { ev.preventDefault(); const e = document.getElementById('coerr'); e.classList.add('hidden');
       busy(cof.querySelector('[type=submit]'), async () => {
@@ -1094,13 +1249,14 @@ function wire() {
           const body = { checklist, exception_note: cof.elements.nophoto.checked ? cof.elements.exception_note.value : undefined };
           if (cof.elements.key_photo.files[0]) body.key_photo = await SH.readFile(cof.elements.key_photo.files[0], 1400);
           if (cof.elements.rkind) { const d = await readDest(cof); if ((d.kind === 'bank' && d.account) || (d.kind === 'duitnow_qr' && d.qr)) body.refund = d; }
-          V = await api('POST', gurl('checkout'), body); open.add('out'); render(); window.scrollTo({ top: 0 }); toast(T().ck_done);
-        } catch (er) { e.textContent = er.message; e.classList.remove('hidden'); }
+          V = await api('POST', gurl('checkout'), body); open.add('out'); render(); window.scrollTo({ top: 0 }); flowDone();
+        } catch (er) { const sw = cof.querySelector('.swipe'); if (sw && sw._reset) sw._reset();
+          if (netFail(er)) resultSheet({ ok: false, text: er.message, retry: () => cof.requestSubmit() }); else { e.textContent = er.message; e.classList.remove('hidden'); } }
       }); };
   }
   const rdf = document.getElementById('rdf');
   if (rdf) rdf.onsubmit = (ev) => { ev.preventDefault(); const e = document.getElementById('rderr'); e.classList.add('hidden');
-    busy(rdf.querySelector('[type=submit]'), async () => { try { V = await api('POST', gurl('refund-destination'), await readDest(rdf)); open.add('out'); rerender('out'); toast(T().rf_saved); } catch (er) { e.textContent = er.message; e.classList.remove('hidden'); } }); };
+    busy(rdf.querySelector('[type=submit]'), async () => { try { V = await api('POST', gurl('refund-destination'), await readDest(rdf)); open.add('out'); rerender('out'); resultSheet({ ok: true, title: RT().rf_h, text: RT().rf_p }); } catch (er) { if (netFail(er)) return resultSheet({ ok: false, text: er.message, retry: () => rdf.requestSubmit() }); e.textContent = er.message; e.classList.remove('hidden'); } }); };
   const rvf = document.getElementById('rvf');
   const tmf = document.getElementById('tmf');
   if (tmf) {
@@ -1146,7 +1302,7 @@ function wire() {
       const body = { transport: mode === 'kk' ? undefined : mode === 'one' || mode === 'multi' ? 'car' : mode, vehicles: cars.length ? cars : undefined,
         eta: af.elements.eta.value, agree_rules: true };
       busy(af.querySelector('[type=submit]'), async () => {
-        try { V = await api('POST', `/api/g/${encodeURIComponent(token)}/arrival`, body); arrMode = null; carDraft = null; open.delete('arrival'); render(); toast(t.saved); window.scrollTo({ top: 0 }); }
+        try { V = await api('POST', `/api/g/${encodeURIComponent(token)}/arrival`, body); arrMode = null; carDraft = null; open.delete('arrival'); render(); window.scrollTo({ top: 0 }); resultSheet({ ok: true, title: RT().arr_h, text: RT().arr_p }); }
         catch (er) { fail(er.message); }
       });
     };

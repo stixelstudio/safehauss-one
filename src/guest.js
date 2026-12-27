@@ -113,6 +113,7 @@ function view(db, cfg, tok) {
     refund: R.guestRefund(db, bid),
     visitor_qr: b.property_id === 'kajang2' && arrival && arrival.transport === 'car' ? (() => { const v = A.visitorQr(db, bid); const f = v && db.prepare('SELECT mime FROM files WHERE id=?').get(v.file_id); return { available: !!v, pdf: !!(f && /pdf/.test(f.mime)) }; })() : null,
     times: require('./times').guestTimes(db, b),
+    review: require('./reviews').forGuest(db, b),
     arrival, next_action: nextAction(b, m, arrival, proofPending, todayMyt()),
     documents: docs.listForBooking(db, bid, 'guest').map(d => ({ serial: d.serial, type: d.doc_type, status: d.status, date: d.created_at.slice(0, 10) })),
     content: contentFor(b.property_id), gallery: galleryFor(b.property_id, b.unit_id),

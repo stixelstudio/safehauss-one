@@ -8,7 +8,7 @@ const { tx, now, HttpError, bad, audit } = require('./core');
 
 // Test data cleared on go-live (children first). Kept: host users, properties, units, settings, access codes,
 // receiving details, payees, agreements, monthly bills, stock items, maintenance schedule, audit log.
-const CLEAR = ['arrivals', 'visitor_qr', 'time_requests', 'access_tokens', 'deposit_deductions', 'refund_attempts', 'refund_destinations', 'checkouts',
+const CLEAR = ['reviews', 'arrivals', 'visitor_qr', 'time_requests', 'access_tokens', 'deposit_deductions', 'refund_attempts', 'refund_destinations', 'checkouts',
   'inspection_findings', 'housekeeping_tasks', 'allocations', 'payment_proofs', 'charges', 'ota_payout_lines', 'ota_payouts', 'filing_remote', 'filing_log',
   'documents', 'doc_sequences', 'settlements', 'expense_splits', 'assets_register', 'expenses', 'transactions', 'idempotency'];
 const KEEP_FILES = ['agreement', 'receiving_qr', 'maintenance'];

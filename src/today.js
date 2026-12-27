@@ -60,6 +60,7 @@ function today(db, cfg, { date } = {}) {
       amount_sen: step === 'ready' || step === 'failed' ? p.refund_due_sen : step === 'decide' ? p.received_sen - p.refunded_sen : null,
       booking: { ...slim(v), checkin_date: v.checkout_date } });
   }
+  for (const rv of require('./reviews').lowOpen(db)) actions.push({ priority: 1, tier: 'host', kind: 'review', review: rv, booking: { id: rv.booking.id, ref: rv.booking.ref, guest: rv.guest, phone: rv.phone, unit: rv.booking.unit, checkin_date: rv.booking.checkout_date } });
   for (const r of require('./times').pending(db)) actions.unshift({ priority: 0, tier: 'host', kind: 'time_req', req: r, booking: { ...r.booking, checkin_date: r.booking.checkin_date } });
   const proofs = P.pendingProofs(db);
   for (const pr of proofs) actions.unshift({ priority: 0, tier: 'host', kind: 'proof', proof: pr, booking: { id: pr.booking_id, ref: pr.ref, guest: pr.guest, unit: pr.unit, unit_id: pr.unit_id, checkin_date: pr.checkin_date } });

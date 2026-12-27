@@ -222,6 +222,9 @@ function createRouter(cfg, dbIn) {
       tx(db, () => { R.saveDestination(db, cfg, bid, body, 'guest:' + b.ref); R.refreshStatus(db, bid); });
       return G.view(db, cfg, m[1]);
     }],
+    ['POST', /^\/api\/g\/([A-Za-z0-9_-]+)\/review$/, (req, m) => { const bid = G.resolve(db, cfg, m[1]); const b = B.row(db, bid); require('./reviews').submit(db, bid, req.json(16384), 'guest:' + b.ref); return G.view(db, cfg, m[1]); }],
+    ['GET', /^\/api\/host\/reviews$/, (req) => { const s = hostSession(req, { mutate: false }); auth.requirePerm(s, 'booking.read'); return require('./reviews').list(db); }],
+    ['POST', /^\/api\/host\/reviews\/([\w-]+)$/, (req, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write'); return require('./reviews').update(db, s.actor, m[1], req.json()); }],
     ['POST', /^\/api\/g\/([A-Za-z0-9_-]+)\/refund\/review$/, (req, m) => { const bid = G.resolve(db, cfg, m[1]); R.dispute(db, bid, req.json().message); return G.view(db, cfg, m[1]); }],
     ['GET', /^\/api\/g\/([A-Za-z0-9_-]+)\/evidence\/([\w-]+)$/, (req, m) => {
       const bid = G.resolve(db, cfg, m[1]);

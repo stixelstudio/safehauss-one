@@ -265,11 +265,23 @@
     'Your parking bay (Level 5)': 'Petak parking anda (Aras 5)', 'Wi-Fi name': 'Nama Wi-Fi', 'Wi-Fi password': 'Kata laluan Wi-Fi', 'Go live': 'Go live',
     'A backup copy of the database is saved first (Drive › 99 Backups & Previous Versions).': 'Salinan backup pangkalan data disimpan dahulu (Drive › 99 Backups & Previous Versions).',
     'preparing': 'bersiap', '👁 See what the guest sees': '👁 Lihat paparan tetamu',
+    '⭐ Guest ratings': '⭐ Rating tetamu', 'Open ratings': 'Buka rating', 'Mark handled': 'Tanda selesai', 'Marked handled': 'Ditanda selesai',
+    "Stars, what guests liked or want improved, and which reviews may be shown on the SafeHauss site (only with the guest's permission).": 'Bintang, apa yang tetamu suka atau mahu diperbaiki, dan ulasan mana boleh dipapar di laman SafeHauss (hanya dengan izin tetamu).',
+    'Contact the guest and fix it, then mark it handled.': 'Hubungi tetamu dan baiki, kemudian tanda selesai.',
+    'No ratings yet. Guests can rate their stay after they check out.': 'Belum ada rating. Tetamu boleh beri rating selepas checkout.',
+    'Show on the SafeHauss site': 'Papar di laman SafeHauss', 'The guest did not allow this review to be shown publicly.': 'Tetamu tidak benarkan ulasan ini dipapar secara umum.',
+    'Shown on the site': 'Dipapar di laman', 'Hidden from the site': 'Disembunyikan dari laman',
+    'Clean': 'Bersih', 'Comfy': 'Selesa', 'Fast Wi-Fi': 'Wi-Fi laju', 'Easy check-in': 'Check-in mudah', 'Host replied fast': 'Host cepat balas', 'Location': 'Lokasi', 'Good value': 'Berbaloi',
+    'Cleanliness': 'Kebersihan', 'Bathroom': 'Bilik air', 'Noise': 'Bising', 'Parking': 'Parking', 'Aircond': 'Aircond', 'Unclear instructions': 'Arahan kurang jelas',
     'Agoda / Airbnb guests pay the refundable deposit and any extra charges (late checkout, extra car…) in their guest link. The room price is still paid on the platform.': 'Tetamu Agoda / Airbnb bayar deposit boleh dipulangkan dan caj tambahan (checkout lewat, kereta tambahan…) dalam link tetamu. Harga bilik masih dibayar di platform.', 'Language / Bahasa': 'Bahasa / Language',
   }));
 
   // text that carries a value: [pattern, replacement]
   const P = [
+    [/^Low rating (★+☆*)$/, 'Rating rendah $1'],
+    [/^(\d+) ratings?$/, '$1 rating'],
+    [/^· shown as “(.+)” · (.+)$/, '· dipapar sebagai “$1” · $2'],
+    [/^· (.+) · out (.+)$/, '· $1 · keluar $2'],
     [/^Payment due (RM[\d,.]+)$/, 'Bayaran tertunggak $1'],
     [/^(RM[\d,.]+) due$/, '$1 tertunggak'],
     [/^· in (.+)$/, (m, a) => '· tiba ' + a],

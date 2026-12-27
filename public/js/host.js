@@ -147,7 +147,7 @@ async function todayView() {
   let T; const g = S.gen;
   try { T = await cget('/api/host/today'); if (g !== S.gen) return; } catch (e) { if (!handle401(e)) document.getElementById('view').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   S.treq = {}; T.actions.forEach(a => { if (a.kind === 'time_req') S.treq[a.req.id] = a.req; });
-  const card = (a) => a.kind === 'proof' ? proofCard(a.proof) : a.kind === 'time_req' ? timeCard(a.req) : a.kind === 'turnover' ? turnCard(a) : `<div class="card action ${a.tier === 'host' ? 'p0' : a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · in ${esc(d(a.booking.checkin_date))}</span>
+  const card = (a) => a.kind === 'proof' ? proofCard(a.proof) : a.kind === 'time_req' ? timeCard(a.req) : a.kind === 'review' ? reviewCard(a.review) : a.kind === 'turnover' ? turnCard(a) : `<div class="card action ${a.tier === 'host' ? 'p0' : a.priority === 1 ? 'p1' : ''}"><div class="action-body"><div class="grow"><b>${esc(a.booking.guest)}</b> <span class="muted small">· ${esc(unitShort[a.booking.unit_id] || a.booking.unit)} · in ${esc(d(a.booking.checkin_date))}</span>
       <div class="needs">${a.needs.map(n => `<span class="pill ${n.kind === 'payment_due' ? 'warn' : 'info'}">${esc(n.kind === 'payment_due' ? 'Payment due ' + rm(n.amount_sen) : n.label)}</span>`).join('')}</div>
       <div class="small muted">${esc(a.hint)}</div></div>
       <div class="action-btns">${a.primary === 'open' ? `<button class="btn btn-primary btn-sm" data-bk="${esc(a.booking.id)}">Upload form</button>` : `<button class="btn btn-primary btn-sm" data-share="${esc(a.booking.id)}">${icon('wa')} Remind guest</button><button class="btn btn-line btn-sm" data-bk="${esc(a.booking.id)}">Open</button>`}</div></div></div>`;
@@ -187,6 +187,38 @@ function timeCard(r) {
     <div class="needs"><span class="pill warn">${esc(TR_KIND[r.kind])} ${esc(t(r.time))}${r.fee_sen ? ' · ' + rm(r.fee_sen) : r.kind === 'late_checkout' ? ' · free' : ''}</span><span class="pill ${r.clash ? 'bad' : 'ok'}">${esc(clash)}</span></div>
     <div class="small muted">Approve or decline here, then reply to the guest on WhatsApp.</div></div>
     <div class="action-btns"><button class="btn btn-primary btn-sm" data-treq="${esc(r.id)}">Answer</button><button class="btn btn-line btn-sm" data-bk="${esc(b.id)}">Open</button></div></div></div>`;
+}
+// ---------- Guest ratings (P1) ----------
+const RV_TAG = { clean: 'Clean', comfy: 'Comfy', wifi: 'Fast Wi-Fi', checkin: 'Easy check-in', host: 'Host replied fast', location: 'Location', value: 'Good value',
+  cleanliness: 'Cleanliness', bathroom: 'Bathroom', noise: 'Noise', wifi_fix: 'Wi-Fi', parking: 'Parking', aircond: 'Aircond', instructions: 'Unclear instructions' };
+const starTxt = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+const rvWa = (r) => r.phone ? `https://wa.me/${String(r.phone).replace(/\D/g, '')}?text=${encodeURIComponent(`Hi ${String(r.guest).split(' ')[0]}, thank you for your feedback on your stay (${r.booking.ref}). We are sorry it was not perfect — could you tell us a bit more so we can fix it?`)}` : null;
+function reviewCard(r) {
+  const wa = rvWa(r);
+  return `<div class="card action p0"><div class="action-body"><div class="grow"><b>${esc(r.guest)}</b> <span class="muted small">· ${esc(r.booking.unit)} · out ${esc(d(r.booking.checkout_date))}</span>
+    <div class="needs"><span class="pill bad">Low rating ${starTxt(r.stars)}</span>${r.tags.map(k => `<span class="pill">${esc(RV_TAG[k] || k)}</span>`).join('')}</div>
+    ${r.comment ? `<div class="small rv-cm">“${esc(r.comment)}”</div>` : ''}<div class="small muted">Contact the guest and fix it, then mark it handled.</div></div>
+    <div class="action-btns">${wa ? `<a class="btn btn-wa btn-sm" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a>` : ''}<button class="btn btn-line btn-sm" data-rvh="${esc(r.id)}">Mark handled</button></div></div></div>`;
+}
+async function reviewsSheet() {
+  let L; try { L = await api('GET', '/api/host/reviews'); } catch (e) { return toast(e.message, true); }
+  const body = () => `<div class="stack" id="rvl">
+    ${L.summary.length ? `<div class="grid2">${L.summary.map(p => `<div class="card rv-sum"><small>${esc(p.property)}</small><b>★ ${p.average.toFixed(1)}</b><span class="small muted">${p.count} rating${p.count > 1 ? 's' : ''}</span>
+      <div class="small">${p.top_tags.map(x => `<span>${esc(RV_TAG[x.tag] || x.tag)}</span> ×${x.n}`).join(' · ')}</div></div>`).join('')}</div>` : '<p class="muted">No ratings yet. Guests can rate their stay after they check out.</p>'}
+    ${L.reviews.map(r => `<div class="card stack rv-item"><div class="row between"><b class="rv-st ${r.stars <= 3 ? 'low' : ''}">${starTxt(r.stars)}</b><span class="small muted">${esc(d(r.created_at.slice(0, 10)))}</span></div>
+      <div><b>${esc(r.guest)}</b> <span class="small muted">· shown as “${esc(r.short_name)}” · ${esc(r.booking.unit)} · ${esc(r.booking.ref)}</span></div>
+      ${r.tags.length ? `<div class="needs">${r.tags.map(k => `<span class="pill ${['clean', 'comfy', 'wifi', 'checkin', 'host', 'location', 'value'].includes(k) ? 'ok' : 'bad'}">${esc(RV_TAG[k] || k)}</span>`).join('')}</div>` : ''}
+      ${r.comment ? `<p class="rv-cm">“${esc(r.comment)}”</p>` : ''}
+      ${r.consent ? `<label class="money-line swl"><span>Show on the SafeHauss site</span><span class="sw"><input type="checkbox" role="switch" data-rvs="${esc(r.id)}" ${r.show_on_site ? 'checked' : ''}><i aria-hidden="true"></i><b>${r.show_on_site ? 'ON' : 'OFF'}</b></span></label>`
+        : '<p class="small muted">The guest did not allow this review to be shown publicly.</p>'}
+      ${r.stars <= 3 && !r.handled ? `<button class="btn btn-line btn-sm" data-rvh="${esc(r.id)}">Mark handled</button>` : ''}</div>`).join('')}</div>`;
+  const sh = sheet('⭐ Guest ratings', body());
+  const wire = () => {
+    sh.el.querySelectorAll('[data-rvs]').forEach(cb => cb.onchange = async () => { try { L = await api('POST', '/api/host/reviews/' + cb.dataset.rvs, { show_on_site: cb.checked }); toast(cb.checked ? 'Shown on the site' : 'Hidden from the site'); redraw(); } catch (e) { cb.checked = !cb.checked; toast(e.message, true); } });
+    sh.el.querySelectorAll('[data-rvh]').forEach(b => b.onclick = () => busy(b, async () => { try { L = await api('POST', '/api/host/reviews/' + b.dataset.rvh, { handled: true }); toast('Marked handled'); redraw(); refresh(); } catch (e) { toast(e.message, true); } }));
+  };
+  const redraw = () => { sh.el.querySelector('#rvl').outerHTML = body(); wire(); };
+  wire();
 }
 async function timeSheet(rid) {
   if (!(S.treq || {})[rid]) { try { const p = await api('GET', '/api/host/time-requests'); S.treq = Object.fromEntries(p.requests.map(x => [x.id, x])); } catch (e) { return toast(e.message, true); } }
@@ -228,6 +260,7 @@ function wireRows(root = document) {
   root.querySelectorAll('[data-decide]').forEach(b => b.onclick = () => decideSheet(b.dataset.decide));
   root.querySelectorAll('[data-proof]').forEach(b => b.onclick = () => reviewProof(b.dataset.proof));
   root.querySelectorAll('[data-treq]').forEach(b => b.onclick = () => timeSheet(b.dataset.treq));
+  root.querySelectorAll('[data-rvh]').forEach(b => b.onclick = () => busy(b, async () => { try { await api('POST', '/api/host/reviews/' + b.dataset.rvh, { handled: true }); toast('Marked handled'); refresh(); } catch (e) { toast(e.message, true); } }));
   root.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => bookingDetail(b.dataset.bk));
   root.querySelectorAll('[data-share]').forEach(b => b.onclick = () => shareSheet(b.dataset.share));
 }
@@ -849,6 +882,8 @@ function moreView() {
         <span>${S.otaDep.map(b => esc(`${b.guest} · ${b.ref} · in ${d(b.checkin_date)}`)).join('<br>')}</span>
         <button class="btn btn-primary btn-sm" type="button" id="otadep-go">Add ${rm(S.otaDep[0].amount_sen)} deposit to ${S.otaDep.length > 1 ? 'all ' + S.otaDep.length : 'it'}</button>
         <span class="small">Due before check-in. Each guest sees it in their link and gets an updated invoice.</span></div>` : ''}</div>
+    <div class="card stack"><h2>⭐ Guest ratings</h2><p class="small muted">Stars, what guests liked or want improved, and which reviews may be shown on the SafeHauss site (only with the guest's permission).</p>
+      <button class="btn btn-line" id="rvopen">Open ratings</button></div>
     <div class="card stack"><h2>Properties</h2>${S.units.map(u => `<div class="money-line"><span>${esc(u.property)} · ${esc(u.name)}</span><span class="muted small">max ${u.max_guests}</span></div>`).join('')}</div>
     <div class="card stack"><h2>💬 WhatsApp quick replies</h2><p class="small muted">Ready messages for enquiries before a booking exists (rules, deposit, reply OKAY), plus welcome, rules and parking. English or BM. Copy, or open WhatsApp and pick the chat.</p>
       <button class="btn btn-line" data-qr="kajang2">Kajang 2</button><button class="btn btn-line" data-qr="suterabay">Sutera Bay KK</button></div>
@@ -870,6 +905,7 @@ function moreView() {
   ipre.onclick = () => busy(ipre, async () => { try { impShow(await api('POST', '/api/host/bookings/import', { csv: await impFile(), dry_run: true })); } catch (e) { toast(e.message, true); } });
   igo.onclick = () => busy(igo, async () => { try { const r = await api('POST', '/api/host/bookings/import', { csv: await impFile() }); impShow(r); toast(`Imported ${r.ok} booking(s)`); } catch (e) { toast(e.message, true); } });
   const gl = document.getElementById('golive'); if (gl) gl.onclick = goLiveForm;
+  document.getElementById('rvopen').onclick = reviewsSheet;
   document.querySelectorAll('[data-recv]').forEach(b => b.onclick = () => receivingForm(b.dataset.recv));
   document.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => quickSheet(b.dataset.qr));
   document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => secretsForm(b.dataset.sec));

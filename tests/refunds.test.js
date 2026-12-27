@@ -290,3 +290,36 @@ test('H02/H03 own QR only (host QR refused); no deposit → no refund section; m
   fs.writeFileSync(path.join(__dirname, '..', 'docs', 'samples', 'sample-DS-staging.pdf'), pdf.buf);
   for (const t of ['RF', 'PV']) { const x = app.db.prepare('SELECT serial FROM documents WHERE doc_type=? LIMIT 1').get(t); fs.writeFileSync(path.join(__dirname, '..', 'docs', 'samples', `sample-${t}-staging.pdf`), (await host('GET', `/api/host/docs/${x.serial}.pdf`)).buf); }
 });
+
+test('RV01 rating after checkout: guest rates, low rating → Today card, host shows only consented reviews', async () => {
+  const s = await stay();
+  assert.equal((await call('POST', `/api/g/${s.t}/review`, { stars: 5 })).status, 400, 'only after checkout');
+  let g = await call('GET', '/api/g/' + s.t);
+  assert.equal(g.json.review.open, false);
+  await call('POST', `/api/g/${s.t}/checkout`, { checklist: ALL, key_photo: up(), refund: BANK });
+  g = await call('GET', '/api/g/' + s.t);
+  assert.equal(g.json.review.open, true); assert.equal(g.json.review.mine, null);
+  assert.equal((await call('POST', `/api/g/${s.t}/review`, { stars: 6 })).status, 400);
+  g = await call('POST', `/api/g/${s.t}/review`, { stars: 2, tags: ['bathroom', 'wifi_fix', 'nonsense'], comment: 'Hot water not working', consent: false });
+  assert.equal(g.status, 200, g.text);
+  assert.deepEqual(g.json.review.mine.tags, ['bathroom', 'wifi_fix']);
+  let today = (await host('GET', '/api/host/today')).json;
+  const card = today.actions.find(a => a.kind === 'review' && a.booking.id === s.id);
+  assert.ok(card && card.tier === 'host' && card.review.stars === 2);
+  let L = (await host('GET', '/api/host/reviews')).json;
+  const rv = L.reviews.find(r => r.booking.id === s.id);
+  assert.match(rv.short_name, /^Demo R\.$/);
+  assert.equal((await host('POST', '/api/host/reviews/' + rv.id, { show_on_site: true })).status, 400, 'no consent → never shown');
+  // guest changes their mind: 5 stars with consent → card leaves Today once handled; host may show it
+  g = await call('POST', `/api/g/${s.t}/review`, { stars: 5, tags: ['clean', 'comfy'], comment: 'Lovely stay', consent: true });
+  assert.equal(g.json.review.mine.stars, 5);
+  assert.equal((await host('POST', '/api/host/reviews/' + rv.id, { handled: true })).status, 200);
+  today = (await host('GET', '/api/host/today')).json;
+  assert.ok(!today.actions.some(a => a.kind === 'review' && a.booking.id === s.id));
+  L = (await host('POST', '/api/host/reviews/' + rv.id, { show_on_site: true })).json;
+  assert.equal(L.reviews.find(r => r.id === rv.id).show_on_site, true);
+  assert.ok(L.summary.find(p => p.property_id === 'kajang2').count >= 1);
+  g = await call('GET', '/api/g/' + s.t);
+  assert.equal(g.json.review.open, false, 'shown on the site → guest can no longer change it');
+  assert.equal((await call('POST', `/api/g/${s.t}/review`, { stars: 1 })).status, 409);
+});

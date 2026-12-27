@@ -164,6 +164,11 @@
       if (L(lang) === 'ms') return join(['Hai SafeHauss! 👋', '', `Saya ${o.name}, yang menginap di ${PROP[o.property_id] || o.property}.`, `🔖 ID Tempahan: ${o.ref}`, '', `🙋 Saya perlukan bantuan: *${o.topic}*`, '', '', 'Terima kasih! 🏡']);
       return join(['Hi SafeHauss! 👋', '', `I’m ${o.name}, staying at ${PROP[o.property_id] || o.property}.`, `🔖 Booking ID: ${o.ref}`, '', `🙋 I need help with: *${o.topic}*`, '', '', 'Thank you! 🏡']);
     },
+    // 17 — Guest → host: book again after a stay. o: { name, ref, property_id, property }
+    guestRebook(o, lang) {
+      if (L(lang) === 'ms') return join(['Hai SafeHauss! 👋😊', '', `Saya ${o.name}. Saya pernah menginap di ${PROP[o.property_id] || o.property} (🔖 ${o.ref}).`, '', 'Saya ingin tempah lagi. 🏡', '', '📅 Tarikh masuk:', '📅 Tarikh keluar:', '👥 Bilangan tetamu:', '', 'Terima kasih!']);
+      return join(['Hi SafeHauss! 👋😊', '', `I’m ${o.name}. I stayed at ${PROP[o.property_id] || o.property} before (🔖 ${o.ref}).`, '', 'I’d like to book again. 🏡', '', '📅 Check-in date:', '📅 Check-out date:', '👥 Number of guests:', '', 'Thank you!']);
+    },
     // 14 / 15 — Guest → host time request. o: { kind, day, time, fee_sen }
     guestTime(o, lang) {
       const late = o.kind === 'late_checkout', ms = L(lang) === 'ms';
