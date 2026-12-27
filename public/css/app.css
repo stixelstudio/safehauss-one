@@ -942,3 +942,14 @@ body.flow-open { overflow: hidden; }
 .next:not(.ok) .trk-t { color: rgba(255,255,255,.72); } .next:not(.ok) .trk-t .c { color: #fff; }
 .next:not(.ok) .trk-l i { background: rgba(255,255,255,.22); } .next:not(.ok) .trk-l u { background: rgba(255,255,255,.18); color: #fff; }
 .next:not(.ok) .trk-l u.d { background: #2D6650; } .next:not(.ok) .trk-l u.c { background: #fff; color: #2D6650; border-color: #2D6650; }
+/* P3: full-screen task (arrival, payment, checkout) */
+body.focus-on { overflow: hidden; }
+body.focus-on .gbar { display: none; }
+.sec.focus { position: fixed; inset: 0; z-index: 35; margin: 0; border-radius: 0; background: var(--ivory); overflow-y: auto; overscroll-behavior: contain; box-shadow: none; border: 0; max-width: none; animation: fx-in .22s ease-out; }
+.sec.focus > .sec-h { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--line); padding: .7rem 1rem; padding-top: calc(.7rem + env(safe-area-inset-top)); }
+.sec.focus > .body { max-width: 640px; margin: 0 auto; padding: 1rem 1rem calc(6rem + env(safe-area-inset-bottom)); }
+.fx { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--sand-100); color: var(--mocha-900); font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; flex: none; margin-right: .25rem; }
+.sec.focus #af > button[type=submit], .sec.focus #pf button[type=submit], .sec.focus .wiz-nav { position: sticky; bottom: calc(.6rem + env(safe-area-inset-bottom)); z-index: 1; box-shadow: 0 8px 22px rgba(47,38,32,.18); }
+.sec.focus .wiz-nav { background: var(--ivory); padding: .5rem; border-radius: 999px; box-shadow: 0 6px 18px rgba(47,38,32,.12); }
+@keyframes fx-in { from { transform: translateY(24px); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sec.focus { animation: none; } }

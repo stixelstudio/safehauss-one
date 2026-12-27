@@ -331,7 +331,7 @@ function depLine() {
   return r.status === 'transferred' ? t.dep_done : `${rm(r.received_sen)} · ${t.d_dep_wait}`;
 }
 function flowDone() {
-  const t = RT(), b = V.booking, n = SH.nights(b.checkin_date, b.checkout_date), el = flowLayer();
+  closeFocus(); const t = RT(), b = V.booking, n = SH.nights(b.checkin_date, b.checkout_date), el = flowLayer();
   el.innerHTML = `<div class="fl-in"><div class="confetti" aria-hidden="true">${'<i></i>'.repeat(10)}</div>
     <div class="fl-body center"><div class="tick-big" aria-hidden="true"><b>✓</b></div><h2 id="fl-h">${esc(t.done_h)}</h2>
     <p class="muted">${esc(t.done_p.replace('{p}', b.property).replace('{n}', SH.first ? SH.first(b.guest_name) : b.guest_name.split(' ')[0]))}</p>
@@ -405,7 +405,7 @@ function resultSheet(o) {
   const last = document.activeElement;
   const close = () => { bg.remove(); document.removeEventListener('keydown', key); last && last.focus && last.focus(); };
   const key = (e) => { if (e.key === 'Escape') close(); };
-  bg.querySelectorAll('[data-res]').forEach(x => x.onclick = () => { close(); if (x.dataset.res === 'retry' && o.retry) o.retry(); });
+  bg.querySelectorAll('[data-res]').forEach(x => x.onclick = () => { close(); if (x.dataset.res === 'retry' && o.retry) o.retry(); if (x.dataset.res === 'ok') closeFocus(); });
   bg.addEventListener('click', e => { if (e.target === bg) close(); });
   document.addEventListener('keydown', key); document.body.appendChild(bg); bg.querySelector('[data-res]').focus();
 }
@@ -560,7 +560,38 @@ function showSec(id) {
   el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   return el;
 }
-window.SHG = { show: showSec, stage: (k) => setStage(k) };
+// P3: the big tasks (arrival, payment, checkout) open full screen, one task at a time, with ✕ back to home.
+const FOCUS = new Set(['arrival', 'pay', 'out']);
+let focusId = null, focusLast = null;
+function applyFocus() {
+  document.querySelectorAll('.sec.focus').forEach(x => { x.classList.remove('focus'); x.removeAttribute('role'); x.removeAttribute('aria-modal'); const b = x.querySelector('.fx'); b && b.remove(); });
+  const el = focusId && document.getElementById('s-' + focusId);
+  document.body.classList.toggle('focus-on', !!el);
+  if (!el) { focusId = null; return null; }
+  const p = el.closest('.stg-p'); if (p) { p.hidden = false; }
+  el.classList.add('focus'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  const h = el.querySelector('.sec-h'); const x = document.createElement('button');
+  x.type = 'button'; x.className = 'fx'; x.setAttribute('aria-label', T().close); x.textContent = '✕'; x.onclick = () => closeFocus();
+  h.prepend(x); return el;
+}
+function openFocus(id) {
+  if (!document.getElementById('s-' + id)) return null;
+  focusLast = document.activeElement; focusId = id;
+  const el = applyFocus(); el.scrollTop = 0;
+  try { history.pushState({ shFocus: id }, '', location.href); } catch (_) { /* no history in some webviews */ }
+  setTimeout(() => { const f = el.querySelector('.fx'); f && f.focus({ preventScroll: true }); }, 50);
+  return el;
+}
+function closeFocus(fromPop) {
+  if (!focusId) return;
+  focusId = null; applyFocus();
+  if (stage) setStage(stage, { scroll: false });
+  if (!fromPop && history.state && history.state.shFocus) { try { history.back(); } catch (_) { /* ignore */ } }
+  focusLast && focusLast.focus && focusLast.focus({ preventScroll: true });
+}
+window.addEventListener('popstate', () => { if (focusId) closeFocus(true); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && focusId && !document.querySelector('.sheet-bg, .res-bg, #flow')) closeFocus(); });
+window.SHG = { show: showSec, stage: (k) => setStage(k), focus: openFocus, unfocus: () => closeFocus() };
 
 // ---------- "what to do now": a short checklist for the guest's current stage ----------
 function todoItems(k) {
@@ -638,7 +669,7 @@ function render() {
     <footer class="g-foot">SafeHauss · ${esc(b.ref)}<br>Please keep this link private.</footer>
     <nav class="gbar" aria-label="${esc(t.bar_nav)}"><button type="button" data-bar="home">${icon('home')}<span>${esc(t.bar_home)}</span></button><button type="button" data-bar="in">${icon('key')}<span>${esc(t.bar_in)}</span></button><button type="button" data-bar="guide">${icon('info')}<span>${esc(t.bar_guide)}</span></button><button type="button" data-bar="help" class="gbar-help">${icon('wa')}<span>${esc(t.bar_help)}</span></button></nav>
   </div>`;
-  wire(); tick();
+  wire(); tick(); if (focusId) applyFocus();
 }
 
 function bookingHtml() {
@@ -1310,7 +1341,7 @@ function wire() {
   app.querySelectorAll('[data-fl-receipt]').forEach(x => x.onclick = () => showSec('pay'));
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; try { localStorage.setItem('sh1_lang', lang); } catch {} document.documentElement.lang = lang === 'ms' ? 'ms' : 'en'; render(); });
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = (e) => {
-    e.preventDefault(); const id = b.dataset.go; const el = showSec(id); if (!el) return;
+    e.preventDefault(); const id = b.dataset.go; const el = FOCUS.has(id) && !b.closest('.sec.focus') ? openFocus(id) : showSec(id); if (!el) return;
     const f = el.querySelector('input, button.btn'); f && setTimeout(() => f.focus({ preventScroll: true }), 300);
   });
   app.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { ciMode = b.dataset.ci; rerender('in'); });
