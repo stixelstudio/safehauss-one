@@ -164,17 +164,24 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
       // arrival (KK: no car questions)
       await g.click('.next .btn');
       check('B04-kk', !(await g.$('#af input[name=mode]')) && await g.isVisible('#af a[href*="maps"]') && /DBKK/.test(await g.textContent('#af')), 'KK: no transport question — Google Maps, parking rates and the DBKK public-parking note');
+      { // P3: the main button opens arrival full screen, one step at a time
+        const top1 = await g.textContent('#s-arrival.focus .wz-top').catch(() => '');
+        await g.click('#s-arrival.focus [data-wzn]'); const top2 = await g.textContent('#s-arrival.focus .wz-top');
+        check('P3-steps', /1 (of|daripada) 3/.test(top1) && /2 (of|daripada) 3/.test(top2) && await g.isVisible('#af select[name=eta]'), `arrival opens full screen in steps: ${top1.trim()} → ${top2.trim()}`);
+      }
       const etas = await g.$$eval('#af select[name=eta] option', o => o.map(x => x.value).filter(v => /^\d/.test(v)));
       check('B04-eta', etas[0] === '10:00' && etas.length >= 20, 'arrival time is picked from a list starting 10:00 AM: ' + etas[0] + '…' + etas[etas.length - 1]);
       await g.selectOption('#af select[name=eta]', '11:00');
       check('B04-eta-early', /early check-in/i.test(await g.textContent('[data-eta-tip]')), 'arriving before 3 PM points to the early check-in request');
       await g.selectOption('#af select[name=eta]', 'unsure');
+      await g.click('#s-arrival.focus [data-wzn]');
       await g.check('input[name=agree_rules]');
       const ta = Date.now();
       await g.click('#af button[type=submit]');
       await g.waitForSelector('.res-pop'); const arrPop = await g.textContent('.res-pop'); await g.click('.res-pop [data-res=ok]');
       check('P1-result', /Arrival details saved|Butiran ketibaan disimpan/.test(arrPop), 'saving arrival shows the ✓ success popup: ' + arrPop.trim().slice(0, 40));
       check('B04-save', !(await g.textContent('.next h2')).includes('Confirm'), `arrival saved, next action moved (${((Date.now() - ta) / 1000).toFixed(1)}s)`);
+      check('P3-home', !(await g.$('.sec.focus')) && await g.evaluate(() => !document.body.classList.contains('focus-on')), 'after saving, OK returns to the home view');
       // gallery
       await g.evaluate((id) => SHG.show(id), 'gallery'); await g.waitForTimeout(150);
       await g.screenshot({ path: `${SHOTS}/guest-gallery-390.png` });

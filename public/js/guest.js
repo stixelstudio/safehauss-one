@@ -248,6 +248,12 @@ const RVX = {
     proof_h: 'Payment proof sent', proof_p: 'Your host will check the bank credit. You will see it here once confirmed.',
     rf_h: 'Refund details sent', rf_p: 'Your host will check them before transferring your deposit.',
     arr_h: 'Arrival details saved', arr_p: 'Thank you! Your host now knows when and how you are arriving.',
+    wz_step: 'Step {n} of {m}', wz_next: 'Next', wz_back: 'Back', wz_need: 'Please complete this step first',
+    aq1t: 'Your car', aq1: 'How are you coming?', aq1s: 'We register every car for the guard house and overnight parking. You can change it later.',
+    aq2t: 'Map & directions', aq2: 'How to get here', aq2s: 'Save it now, open it when you drive.',
+    aq3t: 'QR & house rules', aq3: 'Before you arrive', aq3s: 'Your overnight parking form appears here, then agree to the house rules.',
+    kq1t: 'Directions', kq2t: 'Arrival time', kq2: 'When will you arrive?', kq2s: 'So your host knows when to expect you.', kq3t: 'House rules', kq3: 'House rules', kq3s: 'Please read and agree before you arrive.',
+    pq1t: 'Amount', pq2t: 'How to pay', pq3t: 'Upload receipt',
     tr: ['Booked', 'Paid', 'Arrival', 'Check-in', 'Checkout'], my_h: '📌 My info (tap to read again)',
     my_car: 'Car', my_nocar: 'No car', my_map: 'Map & directions', my_qr: 'Visitor QR / parking', my_qr_ok: 'ready', my_qr_wait: 'waiting', my_pay: 'Payment & receipts', my_paid: 'fully paid', my_due: '{rm} to pay', my_codes: 'Access codes', my_rules: 'House rules', my_todo: 'not yet',
     kb_h: 'Carry your access card everywhere', kb_p: 'Without it the lifts and facilities cannot be used',
@@ -285,6 +291,12 @@ const RVX = {
     proof_h: 'Bukti bayaran dihantar', proof_p: 'Host akan semak penerimaan bank. Anda akan nampak di sini bila disahkan.',
     rf_h: 'Butiran refund dihantar', rf_p: 'Host akan semak sebelum memindahkan deposit anda.',
     arr_h: 'Butiran ketibaan disimpan', arr_p: 'Terima kasih! Host kini tahu bila dan bagaimana anda datang.',
+    wz_step: 'Langkah {n} daripada {m}', wz_next: 'Seterusnya', wz_back: 'Balik', wz_need: 'Sila lengkapkan langkah ini dahulu',
+    aq1t: 'Kereta anda', aq1: 'Bagaimana anda datang?', aq1s: 'Setiap kereta didaftar untuk pondok pengawal dan parking bermalam. Boleh ubah kemudian.',
+    aq2t: 'Peta & arah', aq2: 'Cara ke rumah', aq2s: 'Simpan sekarang, buka bila memandu.',
+    aq3t: 'QR & peraturan', aq3: 'Sebelum anda tiba', aq3s: 'Borang parking bermalam anda muncul di sini, kemudian setuju peraturan rumah.',
+    kq1t: 'Arah', kq2t: 'Masa tiba', kq2: 'Bila anda sampai?', kq2s: 'Supaya host tahu bila menjangka anda.', kq3t: 'Peraturan', kq3: 'Peraturan rumah', kq3s: 'Sila baca dan setuju sebelum tiba.',
+    pq1t: 'Jumlah', pq2t: 'Cara bayar', pq3t: 'Muat naik resit',
     tr: ['Tempah', 'Bayar', 'Ketibaan', 'Check-in', 'Checkout'], my_h: '📌 Info saya (tekan untuk baca semula)',
     my_car: 'Kereta', my_nocar: 'Tiada kereta', my_map: 'Peta & arah', my_qr: 'QR pelawat / parking', my_qr_ok: 'sedia', my_qr_wait: 'menunggu', my_pay: 'Bayaran & resit', my_paid: 'dibayar penuh', my_due: '{rm} perlu dibayar', my_codes: 'Kod akses', my_rules: 'Peraturan rumah', my_todo: 'belum',
     kb_h: 'Bawa kad akses ke mana-mana', kb_p: 'Tanpa kad, lif dan fasiliti tidak boleh diguna',
@@ -572,11 +584,13 @@ function applyFocus() {
   el.classList.add('focus'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
   const h = el.querySelector('.sec-h'); const x = document.createElement('button');
   x.type = 'button'; x.className = 'fx'; x.setAttribute('aria-label', T().close); x.textContent = '✕'; x.onclick = () => closeFocus();
-  h.prepend(x); return el;
+  h.prepend(x);
+  el.querySelectorAll('.wz').forEach(wzDraw);
+  return el;
 }
 function openFocus(id) {
   if (!document.getElementById('s-' + id)) return null;
-  focusLast = document.activeElement; focusId = id;
+  focusLast = document.activeElement; focusId = id; Object.keys(FWZ).forEach(k => delete FWZ[k]);
   const el = applyFocus(); el.scrollTop = 0;
   try { history.pushState({ shFocus: id }, '', location.href); } catch (_) { /* no history in some webviews */ }
   setTimeout(() => { const f = el.querySelector('.fx'); f && f.focus({ preventScroll: true }); }, 50);
@@ -588,6 +602,42 @@ function closeFocus(fromPop) {
   if (stage) setStage(stage, { scroll: false });
   if (!fromPop && history.state && history.state.shFocus) { try { history.back(); } catch (_) { /* ignore */ } }
   focusLast && focusLast.focus && focusLast.focus({ preventScroll: true });
+}
+// step-by-step inside a full-screen task: one [data-ws] group at a time, with a bar and Back / Next
+const FWZ = {};
+function wzSteps(c) { return [...new Set([...c.querySelectorAll('[data-ws]')].filter(x => x.closest('.wz') === c).map(x => Number(x.dataset.ws)))].sort((a, b) => a - b); }
+function wzDraw(c) {
+  const steps = wzSteps(c); if (!steps.length) return;
+  const key = c.id || 'wz'; const i = Math.min(FWZ[key] || 0, steps.length - 1); FWZ[key] = i;
+  c.querySelectorAll('[data-ws]').forEach(x => x.classList.toggle('wz-on', Number(x.dataset.ws) === steps[i]));
+  c.classList.toggle('wz-last', i === steps.length - 1);
+  const tEl = c.querySelector(`[data-ws="${steps[i]}"][data-wt]`);
+  let top = c.querySelector(':scope > .wz-top');
+  if (!top) { top = document.createElement('div'); top.className = 'wz-top'; c.prepend(top); }
+  top.innerHTML = `<small>${esc(RT().wz_step.replace('{n}', i + 1).replace('{m}', steps.length))}${tEl ? ' · <b>' + esc(tEl.dataset.wt) + '</b>' : ''}</small><div class="wz-bar">${steps.map((_, k) => `<i class="${k <= i ? 'd' : ''}"></i>`).join('')}</div>`;
+  let nav = c.querySelector(':scope > .wz-nav');
+  if (!nav) {
+    nav = document.createElement('div'); nav.className = 'wz-nav';
+    nav.innerHTML = `<button type="button" class="btn btn-line" data-wzb>‹ ${esc(RT().wz_back)}</button><button type="button" class="btn btn-primary" data-wzn>${esc(RT().wz_next)} ›</button>`;
+    c.append(nav);
+    nav.querySelector('[data-wzb]').onclick = () => wzMove(c, -1);
+    nav.querySelector('[data-wzn]').onclick = () => wzMove(c, 1);
+  }
+  nav.querySelector('[data-wzb]').hidden = i === 0;
+  nav.querySelector('[data-wzn]').hidden = i === steps.length - 1;
+}
+function wzMove(c, d) {
+  const steps = wzSteps(c), key = c.id || 'wz', i = FWZ[key] || 0;
+  if (d > 0) {
+    const cur = [...c.querySelectorAll(`[data-ws="${steps[i]}"]`)];
+    const fields = cur.flatMap(x => [...x.querySelectorAll('input, select, textarea')]).filter(f => f.offsetParent !== null || f.type === 'radio');
+    const radios = [...new Set(fields.filter(f => f.type === 'radio').map(f => f.name))];
+    const missR = radios.find(n => !fields.some(f => f.name === n && f.checked));
+    const miss = missR ? fields.find(f => f.name === missR) : fields.find(f => f.required && f.type !== 'radio' && f.type !== 'file' && f.offsetParent !== null && !String(f.value).trim());
+    if (miss) { toast(RT().wz_need, true); miss.focus && miss.focus(); return; }
+  }
+  FWZ[key] = Math.max(0, Math.min(steps.length - 1, i + d)); wzDraw(c);
+  const sec = c.closest('.sec.focus'); if (sec) sec.scrollTop = 0;
 }
 window.addEventListener('popstate', () => { if (focusId) closeFocus(true); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && focusId && !document.querySelector('.sheet-bg, .res-bg, #flow')) closeFocus(); });
@@ -779,15 +829,25 @@ function arrivalHtml() {
       <label class="check agree"><input type="checkbox" name="agree_rules" ${V.booking.rules_agreed ? 'checked' : ''}> <span>${esc(t.agree)} · <a href="#s-rules" data-go="rules">${esc(t.readRules)}</a></span></label></section>
     <div class="err hidden" id="aerr" role="alert"></div>
     <button class="btn btn-primary btn-block ${mode ? '' : 'hidden'}" type="submit" data-after>${esc(t.save)}</button>`;
-  if (!kj) return `<form id="af" class="ar" novalidate>${kkWayHtml()}${etaHtml(a)}${agree}</form>`;
+  const R = RT(), q = (h, sub) => `<div class="wz-qh"><h2 class="wz-q">${esc(h)}</h2><p class="wz-qs">${esc(sub)}</p></div>`;
+  if (!kj) return `<form id="af" class="ar wz" novalidate><div data-ws="0" data-wt="${esc(R.kq1t)}">${kkWayHtml()}</div>
+    <div data-ws="1" data-wt="${esc(R.kq2t)}">${q(R.kq2, R.kq2s)}${etaHtml(a)}</div><div data-ws="2" data-wt="${esc(R.kq3t)}">${q(R.kq3, R.kq3s)}${agree}</div></form>`;
   const opts = [['one', '🚗', t.ar_one, t.ar_one_d], ['multi', '🚗🚙', t.ar_multi, t.ar_multi_d], ['ehailing', '🚕', t.grab, t.ar_grab_d], ['other', '🚶', t.ar_other, t.ar_other_d]];
-  return `<form id="af" class="ar" novalidate>
+  const c = V.content, pk = c.parking || {}, vq = V.visitor_qr;
+  return `<form id="af" class="ar wz" novalidate>
+    <div data-ws="0" data-wt="${esc(R.aq1t)}">${q(R.aq1, R.aq1s)}
     <section class="ar-step"><h3 class="ar-h">${esc(t.how)}</h3>
       <div class="opt-grid" role="radiogroup" aria-label="${esc(t.how)}">${opts.map(([v, e, l, d]) => `<label class="opt"><input type="radio" name="mode" value="${v}" ${mode === v ? 'checked' : ''}>
         <span><i aria-hidden="true">${e}</i><b>${esc(l)}</b><small>${esc(d)}</small></span></label>`).join('')}</div></section>
-    <div id="cars">${carsHtml(mode)}</div>
-    ${etaHtml(a).replace('class="ar-step"', `class="ar-step ${mode ? '' : 'hidden'}"`)}
-    ${agree}</form>`;
+    <div id="cars">${carsHtml(mode)}</div></div>
+    <div data-ws="1" data-wt="${esc(R.aq2t)}">${q(R.aq2, R.aq2s)}
+      <div class="wz-only grid2">${c.maps ? `<a class="btn btn-line" href="${esc(c.maps)}" target="_blank" rel="noopener noreferrer">🗺️ ${esc(t.maps)}</a>` : ''}${c.waze ? `<a class="btn btn-line" href="${esc(c.waze)}" target="_blank" rel="noopener noreferrer">🚘 ${esc(t.waze)}</a>` : ''}</div>
+      ${pk.summary ? `<div class="wz-only park"><div class="park-h"><span aria-hidden="true">🅿️</span><b>${esc(t.parking)}</b></div><p class="park-s">${esc(L(pk.summary))}</p></div>` : ''}
+      ${etaHtml(a).replace('class="ar-step"', `class="ar-step ${mode ? '' : 'hidden'}"`)}</div>
+    <div data-ws="2" data-wt="${esc(R.aq3t)}">${q(R.aq3, R.aq3s)}
+      <div class="wz-only my-r"><span class="my-i" aria-hidden="true">🅿️</span><span class="my-t"><b>${esc(t.td_form)}</b><br><span class="small muted">${esc(vq && vq.available ? t.td_form_ok : t.td_form_wait)}</span></span></div>
+      <div class="wz-only">${keyBandHtml()}</div>
+    ${agree}</div></form>`;
 }
 function carsHtml(mode) {
   const t = T(), kj = V.booking.property_id === 'kajang2';
@@ -816,11 +876,14 @@ function payHtml() {
   if (!p.lines.length) h += `<div class="note ok">${esc(b.is_platform ? t.pay_platform : t.pay_none)}</div>`;
   else {
     const n = SH.nights(b.checkin_date, b.checkout_date);
+    const wz = !!(p.due_sen && p.receiving && !p.under_review);
+    if (wz) h += `<div data-ws="0" data-wt="${esc(RT().pq1t)}">`;
     h += payStatus(p) + `<div class="bill pay-card"><div class="rv-hd">${thumb() ? `<img src="${esc(thumb())}" alt="" width="54" height="54">` : ''}<div><b>${esc(b.unit)}</b><span>${esc(dfmt(b.checkin_date))} – ${esc(dfmt(b.checkout_date))} · ${n} ${esc(n > 1 ? t.nights : t.night)} · ${b.pax} ${esc(t.guests.toLowerCase())}</span></div></div>${p.lines.map(l => `<div class="money-line"><span>${esc(l.description)}</span><span class="mono">${rm(l.amount_sen)}</span></div>`).join('')}
       <div class="money-line total"><span>${esc(t.total)}</span><span class="mono">${rm(p.total_sen)}</span></div>
       ${p.received_sen ? `<div class="money-line"><span>${esc(t.received)}</span><span class="mono">− ${rm(p.received_sen)}</span></div>` : ''}
       <div class="pc-due ${p.due_sen ? '' : 'ok'}"><span>${esc(p.due_sen ? RT().pc_due : RT().pc_done)}</span><b class="mono">${rm(p.due_sen)}</b></div></div>`;
     if (p.lines.some(l => l.kind === 'deposit')) h += `<p class="small muted">${esc(t.deposit_note)}</p>`;
+    if (wz) h += '</div>';
     if (b.is_platform && p.due_sen) h += `<div class="note info small">${esc(t.pay_ota)}</div>`;
     if (p.under_review) { /* the status card at the top says it all */ }
     else if (p.due_sen && p.receiving) h += payFlow(p);
@@ -829,7 +892,7 @@ function payHtml() {
   if (p.proofs && p.proofs.length) h += `<h3 class="mt">${esc(t.proofs)}</h3>` + p.proofs.map(x => `<div class="money-line"><span>${esc(x.created_at)} · ${rm(x.amount_sen)}${x.note ? `<br><span class="small">${esc(x.note)}</span>` : ''}</span>
     <span class="pill ${x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'bad' : 'warn'}">${esc(t.pst[x.status])}</span></div>`).join('');
   h += `<h3 class="mt">${esc(t.docs)}</h3><p class="small muted">${esc(t.docs_flow)}</p>` + (V.documents.length ? V.documents.map(d => `<a class="money-line doc" href="#" data-api-href="${gurl('docs/' + d.serial + '.pdf')}" target="_blank" rel="noopener"><span>${esc(t.dtypes[d.type] || d.type)} <span class="small muted">${esc(d.serial)}</span></span><span class="small">PDF ↗</span></a>`).join('') : `<p class="small muted">${esc(t.nodocs)}</p>`);
-  return `<div class="stack">${h}</div>`;
+  return `<div class="stack ${p.due_sen && p.receiving && !p.under_review ? 'wz' : ''}" id="paywz">${h}</div>`;
 }
 function payAmount() { const p = V.payment, pl = p.plan; return payPick === 'lock' && pl && pl.lock_sen ? pl.lock_sen : p.due_sen; }
 function payFlow(p) {
@@ -841,19 +904,19 @@ function payFlow(p) {
   let h = '';
   if (pl && pl.lock_sen) {
     const card = (v, title, money, d) => `<label class="opt wide"><input type="radio" name="plan" value="${v}" ${payPick === v ? 'checked' : ''}><span><b>${esc(title)} <span class="mono">${rm(money)}</span></b><small>${esc(d)}</small></span></label>`;
-    h += `<section class="pay-step">${step(t.pp_choose)}<div class="opt-grid one">
+    h += `<section class="pay-step" data-ws="0">${step(t.pp_choose)}<div class="opt-grid one">
       ${card('lock', t.pp_lock, pl.lock_sen, t.pp_lock_d.replace('{bal}', rm(pl.full_sen - pl.lock_sen)).replace('{date}', by))}
       ${card('full', t.pp_full, pl.full_sen, t.pp_full_d)}</div></section>`;
   } else if (pl && V.payment.received_sen > 0) h += `<div class="note warn small">${esc(t.pp_balance.replace('{bal}', rm(pl.full_sen)).replace('{date}', by))}</div>`;
   const methods = [['qr', t.pm_qr], r.account && ['bank', t.pm_bank]].filter(Boolean);
-  h += `<section class="pay-step">${step(t.pm_choose)}
+  h += `<section class="pay-step" data-ws="1" data-wt="${esc(RT().pq2t)}">${step(t.pm_choose)}
     ${methods.length > 1 ? `<div class="seg" role="radiogroup">${methods.map(([v, l]) => `<label><input type="radio" name="pm" value="${v}" ${payMethod === v ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>` : ''}
     ${r.has_qr ? `<div class="paybox ${payMethod === 'qr' ? '' : 'hidden'}" data-pm="qr"><img class="payqr" data-api-src="${gurl('file/payqr')}" alt="${esc(t.qr_alt)}" width="260" height="260">
       <p class="center"><b>${esc(t.qr_scan)}</b> <b class="mono" data-amt>${rm(amt)}</b></p><p class="small muted center">${esc(t.qr_tip)}</p></div>`
       : `<div class="paybox ${payMethod === 'qr' ? '' : 'hidden'}" data-pm="qr"><div class="qr-none"><span aria-hidden="true">🔳</span><p><b>${esc(t.qr_none)}</b><br><span class="small">${esc(r.account ? t.qr_none_bank : t.qr_none_wa)}</span></p></div></div>`}
     ${r.account ? `<div class="paybox ${payMethod === 'bank' ? '' : 'hidden'}" data-pm="bank">${payRow(t.bank, r.bank_name || '')}${payRow(t.holder, r.holder || '')}${payRow(t.acct, r.account || '', true)}
       <div class="pr"><span>${esc(t.amount_now)}</span><b class="mono" data-amt>${rm(amt)}</b><button type="button" class="btn btn-soft btn-sm" data-copy-amt>${esc(t.copy)}</button></div></div>` : ''}</section>
-    <form id="pf" class="pay-step stack" novalidate>${step(t.upload)}
+    <form id="pf" class="pay-step stack" novalidate data-ws="2" data-wt="${esc(RT().pq3t)}">${step(t.upload)}
       <label class="drop"><input type="file" name="file" accept="image/*,application/pdf" required><span class="drop-i" aria-hidden="true">📎</span><span class="drop-t"><b>${esc(t.file)}</b><small data-fname>${esc(t.file_tip)}</small></span></label>
       <div class="grid2"><label class="f">${esc(t.amount)}<input name="amount" inputmode="decimal" value="${(amt / 100).toFixed(2)}" required></label>
       <label class="f">${esc(t.tdate)}<input type="date" name="date" value="${SH.todayMyt()}"></label></div>
