@@ -253,7 +253,7 @@ const RVX = {
     ci2t: 'QR & parking', ci2: 'Enter & park', ci2s: 'Show the form at the guard house, park at VISITOR.',
     ci2kt: 'Overview', ci2k: 'Before you go up', ci2ks: 'A quick look at the way in.',
     ci3t: 'To the unit', ci3: 'Follow these steps', ci3s: 'From the car park to your door. Tap a photo to zoom.',
-    ci_ready: 'ready', ci_k1: 'Carry the card: Parking L5, L8, Facilities L6, Rooftop L27', ci_k2: 'Always lock the door', ci_k3: 'Checkout: car down first (L5 → L1), then card to the Block B mailbox', ci_k4: 'Watch children at the pool & playground', ci_full: 'Read the full poster', ci_rd: 'Read more', ci_zoom: 'Tap: step-by-step photos', tut_h: 'Watch first', tut_steps: 'Photo steps', tut_more: 'More videos', wz_photo: 'Entrance to look for', ci_later: 'opens on check-in day', ci_steps: '{n} photo steps', ci_vid: 'Watch the full video', ci_more: 'Access card = your key (read)',
+    ci_ready: 'ready', ci_k1: 'Carry the card: Parking L5, L8, Facilities L6, Rooftop L27', ci_k2: 'Always lock the door', ci_k3: 'Checkout: car down first (L5 → L1), then card to the Block B mailbox', ci_k4: 'Watch children at the pool & playground', ci_full: 'Read the full poster', ci_rd: 'Read more', ci_att: 'ATTENTION · read before you go up', ci_xv: 'Watch: after taking the key from the Block B mailbox, move your car from Visitor parking to Resident parking Level 5', ci_zoom: 'Tap: step-by-step photos', tut_h: 'Watch first', tut_steps: 'Photo steps', tut_more: 'More videos', wz_photo: 'Entrance to look for', ci_later: 'opens on check-in day', ci_steps: '{n} photo steps', ci_vid: 'Watch the full video', ci_more: 'Access card = your key (read)',
     wz_step: 'Step {n} of {m}', wz_next: 'Next', wz_back: 'Back', wz_need: 'Please complete this step first',
     aq1t: 'Your car', aq1: 'Which car are you bringing?', aq1s: 'For the guard house. You can change it later.',
     aq2t: 'Map & directions', aq2: 'How to get here', aq2s: 'Save it now, open it when you drive.',
@@ -303,7 +303,7 @@ const RVX = {
     ci2t: 'QR & parking', ci2: 'Masuk & parking', ci2s: 'Tunjuk borang di pondok pengawal, parking di VISITOR.',
     ci2kt: 'Ringkasan', ci2k: 'Sebelum naik', ci2ks: 'Gambaran ringkas jalan masuk.',
     ci3t: 'Ke unit', ci3: 'Ikut langkah ini', ci3s: 'Dari parking ke pintu rumah. Tekan gambar untuk besarkan.',
-    ci_ready: 'sedia', ci_k1: 'Bawa kad: Parking Tingkat 5, 8, Fasiliti L6, Rooftop L27', ci_k2: 'Sentiasa kunci pintu', ci_k3: 'Checkout: kereta turun dulu (Tingkat 5 → 1), baru kad ke peti surat Blok B', ci_k4: 'Awasi anak di kolam & taman permainan', ci_full: 'Baca poster penuh', ci_rd: 'Baca lagi', ci_zoom: 'Tekan: gambar langkah demi langkah', tut_h: 'Tonton dulu', tut_steps: 'Langkah bergambar', tut_more: 'Video lain', wz_photo: 'Pintu masuk yang dicari', ci_later: 'dibuka pada hari check-in', ci_steps: '{n} langkah bergambar', ci_vid: 'Tonton video penuh', ci_more: 'Kad akses = kunci anda (baca)',
+    ci_ready: 'sedia', ci_k1: 'Bawa kad: Parking Tingkat 5, 8, Fasiliti L6, Rooftop L27', ci_k2: 'Sentiasa kunci pintu', ci_k3: 'Checkout: kereta turun dulu (Tingkat 5 → 1), baru kad ke peti surat Blok B', ci_k4: 'Awasi anak di kolam & taman permainan', ci_full: 'Baca poster penuh', ci_rd: 'Baca lagi', ci_att: 'PERHATIAN · baca sebelum naik', ci_xv: 'Tonton: selepas ambil kunci di peti surat Blok B, alih kereta dari parking Visitor ke parking Resident Tingkat 5', ci_zoom: 'Tekan: gambar langkah demi langkah', tut_h: 'Tonton dulu', tut_steps: 'Langkah bergambar', tut_more: 'Video lain', wz_photo: 'Pintu masuk yang dicari', ci_later: 'dibuka pada hari check-in', ci_steps: '{n} langkah bergambar', ci_vid: 'Tonton video penuh', ci_more: 'Kad akses = kunci anda (baca)',
     wz_step: 'Langkah {n} daripada {m}', wz_next: 'Seterusnya', wz_back: 'Balik', wz_need: 'Sila lengkapkan langkah ini dahulu',
     aq1t: 'Kereta anda', aq1: 'Kereta yang anda bawa?', aq1s: 'Untuk pondok pengawal. Boleh ubah kemudian.',
     aq2t: 'Peta & arah', aq2: 'Cara ke rumah', aq2s: 'Simpan sekarang, buka bila memandu.',
@@ -1005,7 +1005,7 @@ function stepCards(steps, fullVid, key = 'g') {
 // The same steps as one scrolling list of photo cards (check-in full screen): no pager inside a step.
 function stepList(steps, fullVid) {
   const t = T(); if (!steps.length) return '';
-  return `<ol class="gsteps glist">${steps.map((s, i) => {
+  return `<div class="gcar" data-gcar><div class="gcar-top"><span class="gcar-c" aria-live="polite">1 / ${steps.length}</span><div class="gcar-bar" aria-hidden="true"><i></i></div></div><ol class="gsteps glist">${steps.map((s, i) => {
     const title = L(s.t) || `${t.step_n} ${i + 1}`, main = s.img || s.ig || ((s.route || [])[0] || {}).img, vid = s.video || fullVid;
     return `<li class="gstep" data-i="${i}"><div class="gs-h"><span class="num">${i + 1}</span><div><h3>${esc(title)}</h3></div></div>
       ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="${i < 2 ? 'eager' : 'lazy'}" width="1280" height="960"><span class="gs-zoom">🔍 ${esc(RT().ci_zoom)}</span></button>` : ''}
@@ -1016,7 +1016,7 @@ function stepList(steps, fullVid) {
           ${(s.route || []).length ? strip(s.route) : ''}
           ${vid ? `<button type="button" class="btn btn-soft btn-sm vbtn" data-vid="${esc(vid)}" data-vt="${esc(title)}">${icon('play')} ${esc(s.video ? t.vid_step : t.vid_full)}</button>` : ''}</details>` : ''}`;
       })()}</li>`;
-  }).join('')}</ol>`;
+  }).join('')}</ol><div class="gcar-nav"><button type="button" class="btn btn-line" data-gp>‹ ${esc(t.wz_back)}</button><button type="button" class="btn btn-primary" data-gn>${esc(t.wz_next)} ›</button></div></div>`;
 }
 // Long step text reads as short lines: one instruction per line, directions (LEFT, RIGHT, B1…) in bold.
 function stepText(txt) {
@@ -1109,8 +1109,7 @@ function checkinHtml() {
     ${row(2, '🚶', R.ci3t, R.ci_steps.replace('{n}', steps.length), false)}</div>
     <button type="button" class="btn btn-primary btn-block" data-go="in" data-step="0">${esc(R.ci_go)} ›</button></div>`;
   let w = `<div data-ws="0" data-wt="${esc(R.ci1t)}">${q(R.ci1, R.ci1s)}${accessHtml()}
-    ${kj ? `<ul class="ci-k">${[['💳', R.ci_k1], ['🔒', R.ci_k2], ['🚗', R.ci_k3], ['👀', R.ci_k4]].map(([e, x]) => `<li><span aria-hidden="true">${e}</span><span>${esc(x)}</span></li>`).join('')}</ul>
-      <details class="ap-d"><summary>💳 ${esc(R.ci_full)}</summary>${accessPosterHtml()}</details>` : ''}</div>`;
+    ${kj ? `<p class="ci-att" role="note">⚠️ ${esc(R.ci_att)}</p>${accessPosterHtml()}` : ''}</div>`;
   if (kj) w += `<div data-ws="1" data-wt="${esc(R.ci2t)}">${q(R.ci2, R.ci2s)}${visitorHtml() || `<div class="note info small">${esc(t.td_form_wait)}</div>`}
     ${mode === 'ehailing' && c.ehailing ? `<div class="note info small">${esc(L(c.ehailing))}</div>` : ''}</div>`;
   else w += `<div data-ws="1" data-wt="${esc(R.ci2kt)}">${q(R.ci2k, R.ci2ks)}${(c.checkinSummary || []).length ? `<ul class="ticks boxed">${c.checkinSummary.map(x => `<li>${esc(L(x))}</li>`).join('')}</ul>` : ''}
@@ -1119,7 +1118,7 @@ function checkinHtml() {
   w += `<div data-ws="2" data-wt="${esc(R.ci3t)}">${q(R.ci3, R.ci3s)}
     ${kj ? `<div class="seg big" role="group" aria-label="${esc(t.how)}"><button type="button" data-ci="car" aria-pressed="${mode === 'car'}">🚗 ${esc(t.car)}</button><button type="button" data-ci="ehailing" aria-pressed="${mode === 'ehailing'}">🚕 ${esc(t.grab)}</button></div>` : ''}
     ${fv ? `<h3 class="tut-h">🎬 ${esc(R.tut_h)}</h3>${videoCard(fv.id, L(fv), fv.poster)}` : ''}
-    ${extra.length ? `<details class="ap-d"><summary>🎬 ${esc(R.tut_more)} (${extra.length})</summary><div class="stack">${extra.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div></details>` : ''}
+    ${extra.map(v => `<button type="button" class="vbig" data-vid="${esc(v.id)}" data-vt="${esc(L(v))}"><span class="vbig-i" aria-hidden="true">▶</span><span><b>${esc(L(v))}</b>${kj ? `<small>${esc(R.ci_xv)}</small>` : ''}</span></button>`).join('')}
     ${steps.length ? `<h3 class="tut-h">📸 ${esc(R.tut_steps)}</h3>` : ''}${stepList(steps, fv && fv.id)}
 
     <button type="button" class="btn btn-primary btn-block ci-done" data-ci-done>${esc(R.ci_done)}</button></div>`;
@@ -1489,6 +1488,17 @@ function wire() {
   });
   app.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { ciMode = b.dataset.ci; rerender('in'); });
   app.querySelectorAll('[data-ci-done]').forEach(b => b.onclick = () => closeFocus());
+  app.querySelectorAll('[data-gcar]').forEach(box => {
+    const list = box.querySelector('.glist'), cards = [...list.children], m = cards.length, t = T();
+    const at = () => Math.round(list.scrollLeft / Math.max(1, list.clientWidth));
+    const draw = () => { const i = Math.min(m - 1, at());
+      box.querySelector('.gcar-c').textContent = `${i + 1} / ${m}`; list.style.height = cards[i].offsetHeight ? cards[i].offsetHeight + 'px' : ''; box.querySelector('.gcar-bar i').style.width = ((i + 1) / m * 100) + '%';
+      box.querySelector('[data-gp]').disabled = i === 0;
+      box.querySelector('[data-gn]').textContent = i === m - 1 ? '✓ ' + t.wz_finish : t.wz_next + ' ›'; };
+    const go = (d) => { const i = at(); if (d > 0 && i === m - 1) return; list.scrollTo({ left: (i + d) * list.clientWidth, behavior: 'smooth' }); };
+    box.querySelector('[data-gp]').onclick = () => go(-1); box.querySelector('[data-gn]').onclick = () => go(1);
+    let tm; list.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(draw, 60); }, { passive: true }); draw();
+  });
   app.querySelectorAll('[data-tseg]').forEach(b => b.onclick = () => { const box = b.closest('.tut');
     box.querySelectorAll('[data-tseg]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     box.querySelectorAll('.tut-p').forEach(x => { x.hidden = x.dataset.tm !== b.dataset.tseg; }); });

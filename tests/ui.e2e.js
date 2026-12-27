@@ -244,6 +244,10 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   const steps = await k.$$eval('#s-in .gstep', els => els.length), strips = await k.$$eval('#s-in .strip .sp', els => els.length), vbtn = await k.$$eval('#s-in .gstep [data-vid]', els => els.length);
   check('G06-kj-steps', steps >= 8 && strips >= 20 && vbtn === steps, `detailed check-in: ${steps} steps, ${strips} route photos, a video on every step`);
   check('P3-ci-list', (await k.$$('#s-in .wiz-nav')).length === 0 && (await k.$$eval('#s-in .glist .gstep', e => e.filter(x => x.offsetParent).length)) === steps, `check-in step 3 is one photo list (${steps} cards), no pager inside the step`);
+  { const c1 = await k.textContent('#s-in .gcar-c'); await k.click('#s-in [data-gn]'); await k.waitForTimeout(700);
+    const c2 = await k.textContent('#s-in .gcar-c'), vb = await k.$$('#s-in .vbig'), att = await k.$$('#s-in [data-ws="0"] .ci-att, #s-in [data-ws="0"] .poster');
+    check('P3-ci-cards', /^1 \/ \d+/.test(c1.trim()) && /^2 \//.test(c2.trim()) && vb.length >= 1 && att.length >= 2, `photo steps move right with Next (${c1.trim()} → ${c2.trim()}); other video is a big button; step 1 shows ATTENTION + poster open`);
+    await k.click('#s-in [data-gp]'); await k.waitForTimeout(700); }
   await k.click('#s-in .gstep .gs-more summary >> nth=0');
   await k.click('#s-in .gstep [data-vid] >> nth=0'); await k.waitForSelector('.sheet .vframe iframe');
   check('G06-kj-vid', /youtube-nocookie\.com\/embed\//.test(await k.getAttribute('.sheet .vframe iframe', 'src')), 'step video opens in a player');
