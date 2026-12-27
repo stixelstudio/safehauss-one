@@ -255,7 +255,7 @@ const RVX = {
     ci3t: 'To the unit', ci3: 'Follow these steps', ci3s: 'Photo steps from the car park to your door. Tap a photo to zoom.',
     ci_ready: 'ready', ci_later: 'opens on check-in day', ci_steps: '{n} photo steps', ci_vid: 'Watch the full video', ci_more: 'Access card = your key (read)',
     wz_step: 'Step {n} of {m}', wz_next: 'Next', wz_back: 'Back', wz_need: 'Please complete this step first',
-    aq1t: 'Your car', aq1: 'How are you coming?', aq1s: 'We register every car for the guard house and overnight parking. You can change it later.',
+    aq1t: 'Your car', aq1: 'Which car are you bringing?', aq1s: 'For the guard house register. You can change it later.',
     aq2t: 'Map & directions', aq2: 'How to get here', aq2s: 'Save it now, open it when you drive.',
     aq3t: 'QR & house rules', aq3: 'Before you arrive', aq3s: 'Your overnight parking form appears here, then agree to the house rules.',
     kq1t: 'Directions', kq2t: 'Arrival time', kq2: 'When will you arrive?', kq2s: 'So your host knows when to expect you.', kq3t: 'House rules', kq3: 'House rules', kq3s: 'Please read and agree before you arrive.',
@@ -305,7 +305,7 @@ const RVX = {
     ci3t: 'Ke unit', ci3: 'Ikut langkah ini', ci3s: 'Langkah bergambar dari parking ke pintu rumah. Tekan gambar untuk besarkan.',
     ci_ready: 'sedia', ci_later: 'dibuka pada hari check-in', ci_steps: '{n} langkah bergambar', ci_vid: 'Tonton video penuh', ci_more: 'Kad akses = kunci anda (baca)',
     wz_step: 'Langkah {n} daripada {m}', wz_next: 'Seterusnya', wz_back: 'Balik', wz_need: 'Sila lengkapkan langkah ini dahulu',
-    aq1t: 'Kereta anda', aq1: 'Bagaimana anda datang?', aq1s: 'Setiap kereta didaftar untuk pondok pengawal dan parking bermalam. Boleh ubah kemudian.',
+    aq1t: 'Kereta anda', aq1: 'Kereta yang anda bawa?', aq1s: 'Untuk daftar di pondok pengawal. Boleh ubah kemudian.',
     aq2t: 'Peta & arah', aq2: 'Cara ke rumah', aq2s: 'Simpan sekarang, buka bila memandu.',
     aq3t: 'QR & peraturan', aq3: 'Sebelum anda tiba', aq3s: 'Borang parking bermalam anda muncul di sini, kemudian setuju peraturan rumah.',
     kq1t: 'Arah', kq2t: 'Masa tiba', kq2: 'Bila anda sampai?', kq2s: 'Supaya host tahu bila menjangka anda.', kq3t: 'Peraturan', kq3: 'Peraturan rumah', kq3s: 'Sila baca dan setuju sebelum tiba.',
@@ -600,6 +600,7 @@ function applyFocus() {
   x.type = 'button'; x.className = 'fx'; x.setAttribute('aria-label', T().close); x.textContent = '✕'; x.onclick = () => closeFocus();
   h.prepend(x);
   el.querySelectorAll('.wz').forEach(wzDraw);
+  el.querySelectorAll('#cof').forEach(f => f._draw && f._draw());
   return el;
 }
 function openFocus(id, step) {
@@ -607,6 +608,8 @@ function openFocus(id, step) {
   focusLast = document.activeElement; focusId = id; Object.keys(FWZ).forEach(k => delete FWZ[k]);
   if (step) { const w = document.querySelector('#s-' + id + ' .wz'); if (w) FWZ[w.id || 'wz'] = Number(step) || 0; }
   const el = applyFocus(); el.scrollTop = 0;
+  // arrival: start on "one car" so the plate form shows first (like the mockup); other choices sit below
+  if (id === 'arrival') { const r = el.querySelector('#af [name=mode][value=one]'); if (r && !el.querySelector('#af [name=mode]:checked')) { r.checked = true; r.onchange && r.onchange(); el.querySelectorAll('.wz').forEach(wzDraw); } }
   try { history.pushState({ shFocus: id }, '', location.href); } catch (_) { /* no history in some webviews */ }
   setTimeout(() => { const f = el.querySelector('.fx'); f && f.focus({ preventScroll: true }); }, 50);
   return el;
@@ -627,20 +630,7 @@ function wzDraw(c) {
   c.querySelectorAll('[data-ws]').forEach(x => x.classList.toggle('wz-on', Number(x.dataset.ws) === steps[i]));
   c.classList.toggle('wz-last', i === steps.length - 1);
   const tEl = c.querySelector(`[data-ws="${steps[i]}"][data-wt]`);
-  // the step name and bar sit in the full-screen header: ✕ · Step n of m / name · Back
-  const sec = c.closest('.sec'), head = sec && sec.querySelector('.sec-h');
-  let top = head && head.querySelector('.wz-top');
-  if (head && !top) {
-    top = document.createElement('div'); top.className = 'wz-top'; head.append(top); head.classList.add('wz-head');
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'wz-back'; b.dataset.wzb = '';
-    b.textContent = '‹ ' + RT().wz_back; b.onclick = () => wzMove(c, -1); head.append(b);
-    const bar = document.createElement('div'); bar.className = 'wz-bar'; head.append(bar);
-  }
-  if (top) {
-    top.innerHTML = `<small>${esc(RT().wz_step.replace('{n}', i + 1).replace('{m}', steps.length))}</small><b>${esc(tEl ? tEl.dataset.wt : '')}</b>`;
-    head.querySelector('.wz-bar').innerHTML = steps.map((_, k) => `<i class="${k <= i ? 'd' : ''}"></i>`).join('');
-    head.querySelector('.wz-back').hidden = i === 0;
-  }
+  focusHead(c.closest('.sec'), i, steps.length, tEl ? tEl.dataset.wt : '', () => wzMove(c, -1));
   let nav = c.querySelector(':scope > .wz-nav');
   if (!nav) {
     nav = document.createElement('div'); nav.className = 'wz-nav';
@@ -649,6 +639,20 @@ function wzDraw(c) {
     nav.querySelector('[data-wzn]').onclick = () => wzMove(c, 1);
   }
   nav.hidden = i === steps.length - 1;
+}
+// Full-screen header for any step flow: ✕ · Step n of m / name · Back, bar under it.
+function focusHead(sec, i, n, name, back) {
+  const head = sec && sec.classList.contains('focus') && sec.querySelector('.sec-h'); if (!head) return;
+  let top = head.querySelector('.wz-top');
+  if (!top) {
+    top = document.createElement('div'); top.className = 'wz-top'; head.append(top); head.classList.add('wz-head');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'wz-back'; b.textContent = '‹ ' + RT().wz_back; head.append(b);
+    const bar = document.createElement('div'); bar.className = 'wz-bar'; head.append(bar);
+  }
+  head.querySelector('.wz-back').onclick = back;
+  top.innerHTML = `<small>${esc(RT().wz_step.replace('{n}', i + 1).replace('{m}', n))}</small><b>${esc(name)}</b>`;
+  head.querySelector('.wz-bar').innerHTML = Array.from({ length: n }, (_, k) => `<i class="${k <= i ? 'd' : ''}"></i>`).join('');
+  head.querySelector('.wz-back').hidden = i === 0;
 }
 function wzMove(c, d) {
   const steps = wzSteps(c), key = c.id || 'wz', i = FWZ[key] || 0;
@@ -734,7 +738,7 @@ function render() {
       <div class="st-out"><small><span aria-hidden="true">🧳</span> ${esc(t.checkout)}</small><b>${esc(dfmt(b.checkout_date))}</b><div class="st-t">${esc(t.by)} <strong>${esc(SH.t(b.checkout_time))}</strong></div></div>
       <div class="st-pax"><small><span aria-hidden="true">👥</span> ${esc(t.guests)}</small><b>${b.pax}</b><div class="st-t">🌙 ${n} ${esc(n > 1 ? t.nights : t.night)}</div></div></div>
     ${cdHtml() ? `<div class="hero-cd">${cdHtml()}</div>` : ''}
-    ${['wait', 'arrival', 'checkin'].includes(V.next_action) && V.payment.total_sen > 0 && !V.payment.due_sen && b.status.guest !== 'checked_out' && V.booking.checkin_date > SH.todayMyt() ? confirmedHtml(na, target) : `<section class="next ${okNa ? 'ok' : ''}" aria-live="polite"><h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>${trackerHtml()}
+    ${['wait', 'arrival', 'checkin'].includes(V.next_action) && V.payment.total_sen > 0 && !V.payment.due_sen && b.status.guest !== 'checked_out' && V.booking.checkin_date > SH.todayMyt() ? confirmedHtml(na, target) : `<section class="next ${okNa ? 'ok' : ''}" aria-live="polite">${after ? '' : `<small class="nx-e">${esc(t.checkin)} · ${esc(dfmt(b.checkin_date))} · ${esc(SH.t(b.checkin_time))}</small>`}<h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>${trackerHtml()}
       ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}${todoHtml()}</section>`}
     ${myInfoHtml()}
     ${updatesHtml()}
@@ -1073,8 +1077,8 @@ function checkinHtml() {
     ${kj ? row(1, '🅿️', R.ci2t, vq && vq.available ? R.ci_ready : t.td_form_wait, vq && vq.available) : row(1, '🧭', R.ci2kt, '', false)}
     ${row(2, '🚶', R.ci3t, R.ci_steps.replace('{n}', steps.length), false)}</div>
     <button type="button" class="btn btn-primary btn-block" data-go="in" data-step="0">${esc(R.ci_go)} ›</button></div>`;
-  let w = `<div data-ws="0" data-wt="${esc(R.ci1t)}">${q(R.ci1, R.ci1s)}${accessHtml()}${kj ? keyBandHtml() : ''}
-    ${kj ? `<details class="ap-d"><summary>💳 ${esc(R.ci_more)}</summary>${accessPosterHtml()}</details>` : ''}</div>`;
+  let w = `<div data-ws="0" data-wt="${esc(R.ci1t)}">${q(R.ci1, R.ci1s)}${accessHtml()}
+    ${kj ? accessPosterHtml() : ''}</div>`;
   if (kj) w += `<div data-ws="1" data-wt="${esc(R.ci2t)}">${q(R.ci2, R.ci2s)}${visitorHtml() || `<div class="note info small">${esc(t.td_form_wait)}</div>`}
     ${mode === 'ehailing' && c.ehailing ? `<div class="note info small">${esc(L(c.ehailing))}</div>` : ''}</div>`;
   else w += `<div data-ws="1" data-wt="${esc(R.ci2kt)}">${q(R.ci2k, R.ci2ks)}${(c.checkinSummary || []).length ? `<ul class="ticks boxed">${c.checkinSummary.map(x => `<li>${esc(L(x))}</li>`).join('')}</ul>` : ''}
@@ -1336,7 +1340,7 @@ function checkoutForm() {
   steps.push([t.co_s4, '<ul class="ticks" id="cosum"></ul>']);
   return `<form id="cof" class="card stack cowiz" novalidate data-n="${steps.length}"><h3>${esc(t.ck_title)}</h3>
     <div class="wiz-top"><div class="wiz-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="1"><i></i></div><span class="wiz-c small"></span></div>
-    ${steps.map(([h, body, kind], i) => `<div class="costep stack" data-cs="${i}" data-ck="${kind || (i === 0 ? 'list' : body.includes('key_photo') ? 'photo' : '')}" ${i ? 'hidden' : ''}><h4>${i + 1}. ${esc(h)}</h4>${body}</div>`).join('')}
+    ${steps.map(([h, body, kind], i) => `<div class="costep stack" data-cs="${i}" data-ck="${kind || (i === 0 ? 'list' : body.includes('key_photo') ? 'photo' : '')}" ${i ? 'hidden' : ''}><h4><span class="cs-n">${i + 1}. </span>${esc(h)}</h4>${body}</div>`).join('')}
     <div class="err hidden" id="coerr" role="alert"></div>
     <button class="swipe" type="submit" hidden aria-describedby="swhint"><span class="sw-k" aria-hidden="true">»</span><span class="sw-t">${esc(RT().swipe)}</span></button>
     <p class="small muted center sw-hint" id="swhint" hidden>${esc(RT().swipe_hint)}</p>
@@ -1508,7 +1512,10 @@ function wire() {
       cof.querySelector('[data-cprev]').disabled = ci === 0;
       cof.querySelector('[data-cnext]').hidden = ci === n - 1; cof.querySelector('[type=submit]').hidden = ci !== n - 1; cof.querySelector('.sw-hint').hidden = ci !== n - 1;
       if (ci === n - 1) summary();
+      const h4 = cof.querySelector(`[data-cs="${ci}"] > h4`);
+      focusHead(cof.closest('.sec'), ci, n, h4 ? h4.textContent.replace(/^\d+\.\s*/, '') : '', () => move(-1));
     };
+    cof._draw = () => draw();
     const move = (d) => { err.classList.add('hidden');
       if (d > 0) { const m = check(ci); if (m) { err.textContent = m; err.classList.remove('hidden'); return; } }
       ci = Math.max(0, Math.min(n - 1, ci + d)); draw();
