@@ -370,8 +370,17 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await g3.click('#cof [data-cnext]');
   await g3.waitForSelector('#coerr:not(.hidden)');
   const g1 = await g3.textContent('#coerr');
-  for (const cb of await g3.$$('#cof input[name^=ck_]')) await cb.check();
-  await g3.click('#cof [data-cnext]'); await g3.click('#cof [data-cnext]'); const g2 = await g3.textContent('#coerr');
+  for (const cb of await g3.$$('#cof [data-cs="0"] input[name^=ck_]')) await cb.check();
+  await g3.click('#cof [data-cnext]');
+  let gKj = '';
+  if (await g3.$('#cof [data-ck="kj"]:not([hidden])')) { // P3 Kajang: card & car order step (car Level 5 → 1, card to Block B mailbox)
+    const kjTxt = await g3.textContent('#cof [data-ck="kj"]');
+    await g3.click('#cof [data-cnext]'); gKj = await g3.textContent('#coerr');
+    check('P3-kj-out', /Tingkat 5|Level 5/.test(kjTxt) && /Blok B|Block B/.test(kjTxt) && /sahkan setiap|confirm every/i.test(gKj), 'Kajang checkout: car Level 5 → 1 then card to Block B mailbox, both ticks required');
+    for (const cb of await g3.$$('#cof [data-ck="kj"] input[name^=ck_]')) await cb.check();
+    await g3.click('#cof [data-cnext]');
+  }
+  await g3.click('#cof [data-cnext]'); const g2 = await g3.textContent('#coerr');
   check('A03-ui-guard', cosN >= 3 && cosVis === 1 && /confirm every item|sahkan setiap/i.test(g1) && /photo/i.test(g2), `checkout one step at a time (${cosN} steps); refuses unticked list, then no key photo: ${g1} / ${g2}`);
   const keyPhoto = await mk('DEMO KEY IN MAILBOX', 360, 480);
   await g3.setInputFiles('#cof input[name=key_photo]', keyPhoto);

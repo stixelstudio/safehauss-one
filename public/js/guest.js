@@ -122,7 +122,7 @@ Object.assign(TX.ms, {
 });
 Object.assign(TX.en, {
   na_refund_details: ['Where should we send your refund?', 'Add your bank account or your own DuitNow QR.', 'Add refund details'],
-  ck: { aircond_off: 'Aircond switched off', lights_off: 'Lights, fans & appliances off', rubbish: 'Rubbish & leftover food thrown away', dishes: 'Dishes washed', belongings: 'All my belongings collected', windows_doors: 'Windows closed, main door locked', key_returned: 'Key/card returned to the mailbox' },
+  ck: { aircond_off: 'Aircond switched off', lights_off: 'Lights, fans & appliances off', rubbish: 'Rubbish & leftover food thrown away', dishes: 'Dishes washed', belongings: 'All my belongings collected', windows_doors: 'Windows closed, main door locked', key_returned: 'Key/card returned to the mailbox', car_down: 'My car is out of the car park' },
   ck_title: 'Checkout — confirm before you go', ck_photo: 'Photo of the key/card inside the mailbox', ck_photo_tip: 'Show only the key/card — not the PIN pad.', ck_nophoto: 'I can\'t upload a photo', ck_note: 'What happened? (e.g. mailbox jammed, key left with guard)',
   co_next: 'Next', co_s1: 'Before you go', co_s2: 'Key photo', co_s3: 'Refund details', co_s4: 'Check & submit',
   co_need_all: 'Please confirm every item on the checklist', co_need_photo: 'Add a photo of the key/card in the mailbox, or tell us why you cannot',
@@ -137,7 +137,7 @@ Object.assign(TX.en, {
 });
 Object.assign(TX.ms, {
   na_refund_details: ['Ke mana refund anda?', 'Masukkan akaun bank atau QR DuitNow anda sendiri.', 'Isi butiran refund'],
-  ck: { aircond_off: 'Aircond sudah ditutup', lights_off: 'Lampu, kipas & perkakas ditutup', rubbish: 'Sampah & sisa makanan dibuang', dishes: 'Pinggan mangkuk dibasuh', belongings: 'Semua barang saya sudah diambil', windows_doors: 'Tingkap ditutup, pintu utama dikunci', key_returned: 'Kunci/kad dipulangkan ke peti surat' },
+  ck: { aircond_off: 'Aircond sudah ditutup', lights_off: 'Lampu, kipas & perkakas ditutup', rubbish: 'Sampah & sisa makanan dibuang', dishes: 'Pinggan mangkuk dibasuh', belongings: 'Semua barang saya sudah diambil', windows_doors: 'Tingkap ditutup, pintu utama dikunci', key_returned: 'Kunci/kad dipulangkan ke peti surat', car_down: 'Kereta saya sudah keluar dari parking' },
   ck_title: 'Checkout — sahkan sebelum keluar', ck_photo: 'Gambar kunci/kad di dalam peti surat', ck_photo_tip: 'Tunjuk kunci/kad sahaja — bukan papan PIN.', ck_nophoto: 'Saya tidak dapat muat naik gambar', ck_note: 'Apa yang berlaku? (cth. peti surat tersekat, kunci diberi kepada pengawal)',
   co_next: 'Seterusnya', co_s1: 'Sebelum keluar', co_s2: 'Gambar kunci', co_s3: 'Butiran refund', co_s4: 'Semak & hantar',
   co_need_all: 'Sila sahkan setiap perkara dalam senarai', co_need_photo: 'Tambah gambar kunci/kad dalam peti surat (photo), atau beritahu kenapa tidak boleh',
@@ -248,6 +248,22 @@ const RVX = {
     proof_h: 'Payment proof sent', proof_p: 'Your host will check the bank credit. You will see it here once confirmed.',
     rf_h: 'Refund details sent', rf_p: 'Your host will check them before transferring your deposit.',
     arr_h: 'Arrival details saved', arr_p: 'Thank you! Your host now knows when and how you are arriving.',
+    tr: ['Booked', 'Paid', 'Arrival', 'Check-in', 'Checkout'], my_h: '📌 My info (tap to read again)',
+    my_car: 'Car', my_nocar: 'No car', my_map: 'Map & directions', my_qr: 'Visitor QR / parking', my_qr_ok: 'ready', my_qr_wait: 'waiting', my_pay: 'Payment & receipts', my_paid: 'fully paid', my_due: '{rm} to pay', my_codes: 'Access codes', my_rules: 'House rules', my_todo: 'not yet',
+    kb_h: 'Carry your access card everywhere', kb_p: 'Without it the lifts and facilities cannot be used',
+    ap_tag: 'SAFEHAUSS KAJANG 2 · MUST READ', ap_h: 'Access card = your key 💳', ap_sub: 'For a smooth stay',
+    ap1: 'Carry your access card everywhere', ap1_p: 'Without the card you cannot go up or down to:', ap_floors: ['Car park Level 5', 'Level 8', 'Facilities L6', 'Rooftop L27'],
+    ap2: 'Always lock the door', ap2_p: 'Every time you go out and before you sleep.',
+    ap3: 'Checkout: car goes down FIRST', ap3_p1: 'Tap the card and drive down from Level 5 → Level 1', ap3_p2: 'Only then put the card in the Block B mailbox',
+    ap4: 'Watch your children at the pool & playground', ap4_p: 'Never leave children unattended. Any incident is your own responsibility.',
+    ap_foot: 'Lost the card? WhatsApp the host right away · Thank you for caring for our home 🤍',
+    rp_h: 'House rules 🏡', rp_sub: 'Short and easy to follow. Thank you!', rg_no: '🚫 NOT ALLOWED', rg_time: '🕒 TIME & GUESTS', rg_care: '🧹 LOOK AFTER THE HOME', rg_safe: '🛡️ SAFETY',
+    kco_h: 'Card & car — follow this order 👇', kco_p: 'Kajang 2: the access card is needed to drive the car down. Keep it until step 3.',
+    kco1: 'Pack, take your things & lock the door', kco1_p: 'Lights, aircond and TV off. Make sure the main door is locked.',
+    kco2: 'Drive your car down from the car park', kco2_p: 'Tap your access card to go down.', kco2_tag: '💳 Access card REQUIRED', lv5: 'Level 5', lv1: 'Level 1',
+    kco3: 'Put the card in the Block B mailbox', kco3_p: 'Only after your car is down at Level 1.',
+    kco_warn: 'Do not put the card in the mailbox before your car is at Level 1', kco_warn_p: 'Without the card the car cannot come down from Level 5.',
+    kck_car: 'My car is down at Level 1', kck_key: 'Access card is in the Block B mailbox', kco_s: 'Card & car',
     conf_h: 'Booking confirmed!', conf_p1: 'Payment received — thank you!', conf_p: 'Payment received — you are all set. Explore the home and read the check-in guide any time before you arrive.', help_btn: 'Need help?',
     upd_h: 'Updates', upd_next: 'Next', upd_all: 'See all updates',
     ev: { INV: '🧾 Invoice issued', OR: '✅ Payment confirmed — receipt ready', DR: '🛡️ Deposit received', PC: '✅ Payment confirmed', RF: '💸 Deposit refund transferred', DS: '📄 Deposit settlement ready', CN: '🧾 Credit note issued',
@@ -269,6 +285,22 @@ const RVX = {
     proof_h: 'Bukti bayaran dihantar', proof_p: 'Host akan semak penerimaan bank. Anda akan nampak di sini bila disahkan.',
     rf_h: 'Butiran refund dihantar', rf_p: 'Host akan semak sebelum memindahkan deposit anda.',
     arr_h: 'Butiran ketibaan disimpan', arr_p: 'Terima kasih! Host kini tahu bila dan bagaimana anda datang.',
+    tr: ['Tempah', 'Bayar', 'Ketibaan', 'Check-in', 'Checkout'], my_h: '📌 Info saya (tekan untuk baca semula)',
+    my_car: 'Kereta', my_nocar: 'Tiada kereta', my_map: 'Peta & arah', my_qr: 'QR pelawat / parking', my_qr_ok: 'sedia', my_qr_wait: 'menunggu', my_pay: 'Bayaran & resit', my_paid: 'dibayar penuh', my_due: '{rm} perlu dibayar', my_codes: 'Kod akses', my_rules: 'Peraturan rumah', my_todo: 'belum',
+    kb_h: 'Bawa kad akses ke mana-mana', kb_p: 'Tanpa kad, lif dan fasiliti tidak boleh diguna',
+    ap_tag: 'SAFEHAUSS KAJANG 2 · WAJIB BACA', ap_h: 'Kad akses = kunci anda 💳', ap_sub: 'Untuk penginapan yang lancar',
+    ap1: 'Bawa kad akses ke mana-mana', ap1_p: 'Tanpa kad, anda tidak dapat naik atau turun:', ap_floors: ['Parking Tingkat 5', 'Tingkat 8', 'Fasiliti L6', 'Rooftop L27'],
+    ap2: 'Sentiasa kunci pintu', ap2_p: 'Setiap kali keluar rumah dan sebelum tidur.',
+    ap3: 'Checkout: kereta turun DULU', ap3_p1: 'Imbas kad, turunkan kereta dari Tingkat 5 → Tingkat 1', ap3_p2: 'Baru letak kad dalam peti surat Blok B',
+    ap4: 'Awasi anak di kolam & taman permainan', ap4_p: 'Jangan tinggalkan kanak-kanak tanpa pengawasan. Sebarang kejadian adalah tanggungjawab sendiri.',
+    ap_foot: 'Kad hilang? WhatsApp host segera · Terima kasih kerana menjaga rumah kami 🤍',
+    rp_h: 'Peraturan rumah 🏡', rp_sub: 'Ringkas, mudah diikut. Terima kasih!', rg_no: '🚫 DILARANG', rg_time: '🕒 MASA & TETAMU', rg_care: '🧹 JAGA RUMAH', rg_safe: '🛡️ KESELAMATAN',
+    kco_h: 'Kad & kereta — ikut urutan ini 👇', kco_p: 'Kajang 2: kad akses diperlukan untuk turunkan kereta. Simpan kad sehingga langkah 3.',
+    kco1: 'Kemas, bawa barang & kunci pintu', kco1_p: 'Tutup lampu, aircond & TV. Pastikan pintu utama berkunci.',
+    kco2: 'Turunkan kereta dari parking', kco2_p: 'Imbas kad akses untuk turun.', kco2_tag: '💳 WAJIB guna kad akses', lv5: 'Tingkat 5', lv1: 'Tingkat 1',
+    kco3: 'Letak kad dalam peti surat Blok B', kco3_p: 'Hanya selepas kereta sudah di Tingkat 1.',
+    kco_warn: 'Jangan letak kad dalam peti surat sebelum kereta di Tingkat 1', kco_warn_p: 'Tanpa kad, kereta tidak dapat turun dari Tingkat 5.',
+    kck_car: 'Kereta sudah di Tingkat 1', kck_key: 'Kad akses dalam peti surat Blok B', kco_s: 'Kad & kereta',
     conf_h: 'Tempahan disahkan!', conf_p1: 'Bayaran diterima — terima kasih!', conf_p: 'Bayaran diterima — semua sudah siap. Terokai rumah dan baca panduan check-in bila-bila masa sebelum tiba.', help_btn: 'Perlu bantuan?',
     upd_h: 'Kemas kini', upd_next: 'Seterusnya', upd_all: 'Lihat semua kemas kini',
     ev: { INV: '🧾 Invois dikeluarkan', OR: '✅ Bayaran disahkan — resit sedia', DR: '🛡️ Deposit diterima', PC: '✅ Bayaran disahkan', RF: '💸 Refund deposit dipindahkan', DS: '📄 Penyata deposit sedia', CN: '🧾 Nota kredit dikeluarkan',
@@ -377,10 +409,60 @@ function resultSheet(o) {
   bg.addEventListener('click', e => { if (e.target === bg) close(); });
   document.addEventListener('keydown', key); document.body.appendChild(bg); bg.querySelector('[data-res]').focus();
 }
+// ---------- P3: trip tracker, "my info", access card band and posters ----------
+const isKj = () => V.booking.property_id === 'kajang2';
+function trackSteps() {
+  const b = V.booking, p = V.payment, g = b.status.guest;
+  return [true, !p.due_sen, !!V.arrival && !!b.rules_agreed, g === 'checked_in' || g === 'checked_out', g === 'checked_out'];
+}
+function trackerHtml() {
+  if (['cancelled', 'closed'].includes(V.next_action)) return '';
+  const t = RT(), st = trackSteps(), cur = st.indexOf(false);
+  const dot = (i) => `<u class="${st[i] ? 'd' : i === cur ? 'c' : ''}" aria-hidden="true">${st[i] ? '✓' : i + 1}</u>`;
+  return `<div class="trk" role="img" aria-label="${esc(t.tr.map((x, i) => `${x}${st[i] ? ' ✓' : ''}`).join(', '))}"><div class="trk-l">${t.tr.map((_, i) => dot(i) + (i < 4 ? `<i class="${st[i + 1] || (st[i] && i + 1 === cur) ? 'd' : ''}"></i>` : '')).join('')}</div>
+    <div class="trk-t">${t.tr.map((x, i) => `<span class="${i === cur ? 'c' : ''}">${esc(x)}</span>`).join('')}</div></div>`;
+}
+function myInfoHtml() {
+  const b = V.booking, t = RT(), p = V.payment, a = V.arrival, ac = V.access || {};
+  if (b.status.booking !== 'confirmed' || b.status.guest === 'checked_out') return '';
+  const row = (ic, label, val, go, ok) => `<button type="button" class="my-r" data-go="${go}"><span class="my-i" aria-hidden="true">${ic}</span><span class="my-t"><b>${esc(label)}</b>${val ? ` · ${esc(val)}` : ''}</span><span class="my-s ${ok ? 'ok' : ''}" aria-hidden="true">${ok ? '✓ ' : ''}›</span></button>`;
+  const car = a ? ((a.vehicles || [])[0] || {}).plate || (a.transport === 'car' ? '' : t.my_nocar) : t.my_todo;
+  let h = '';
+  if (isKj()) h += row('🚗', t.my_car, car, 'arrival', !!a);
+  h += row('🗺️', t.my_map, 'Waze / Google Maps', isKj() ? 'loc' : 'arrival', false);
+  if (V.visitor_qr) h += row('🅿️', t.my_qr, V.visitor_qr.available ? t.my_qr_ok : t.my_qr_wait, 'in', V.visitor_qr.available);
+  if (p.total_sen > 0) h += row('💳', t.my_pay, p.due_sen ? t.my_due.replace('{rm}', rm(p.due_sen)) : t.my_paid, 'pay', !p.due_sen);
+  h += row('🔑', t.my_codes, '', 'in', ac.status === 'released');
+  h += row('📋', t.my_rules, '', 'rules', !!b.rules_agreed);
+  return `<div class="secs"><div class="my"><h3>${esc(t.my_h)}</h3>${h}</div>${isKj() ? keyBandHtml() : ''}</div>`;
+}
+function keyBandHtml() { const t = RT(); return `<div class="keyb"><span class="kb-i" aria-hidden="true">💳</span><div><b>${esc(t.kb_h)}</b><span>${esc(t.kb_p)}</span></div></div>`; }
+function accessPosterHtml() {
+  if (!isKj()) return '';
+  const t = RT();
+  const rule = (ic, h, body, hot) => `<div class="pr-r ${hot ? 'hot' : ''}"><span class="pr-n" aria-hidden="true">${ic}</span><div><b>${esc(h)}</b>${body}</div></div>`;
+  return `<div class="poster"><div class="pt pt-key"><span class="card3" aria-hidden="true"></span><small>${esc(t.ap_tag)}</small><h3>${esc(t.ap_h)}</h3><p>${esc(t.ap_sub)}</p></div><div class="pb">
+    ${rule('💳', t.ap1, `<span>${esc(t.ap1_p)}</span><div class="floors">${t.ap_floors.map(f => `<i>${esc(f)}</i>`).join('')}</div>`, true)}
+    ${rule('🔒', t.ap2, `<span>${esc(t.ap2_p)}</span>`)}
+    ${rule('🚗', t.ap3, `<span>① ${esc(t.ap3_p1)}<br>② ${esc(t.ap3_p2)}</span>`, true)}
+    ${rule('👀', t.ap4, `<span>${esc(t.ap4_p)}</span>`)}
+  </div><div class="pf">${esc(t.ap_foot)}</div></div>`;
+}
+function kjCheckoutStep() {
+  const t = RT();
+  const vs = (n, h, p, extra, hot) => `<div class="vs ${hot ? 'hot' : ''}"><span class="vs-n" aria-hidden="true">${n}</span><div class="vs-b"><b>${h}</b><span>${esc(p)}</span>${extra || ''}</div></div>`;
+  return `<p class="small muted">${esc(t.kco_p)}</p><div class="vt">
+    ${vs(1, '🧳 ' + esc(t.kco1), t.kco1_p)}
+    ${vs(2, '🚗 ' + esc(t.kco2), t.kco2_p, `<div class="fl"><i>${esc(t.lv5)}</i><em aria-hidden="true">→</em><i>${esc(t.lv1)}</i></div><span class="tag2">${esc(t.kco2_tag)}</span>`, true)}
+    ${vs(3, '📬 ' + esc(t.kco3), t.kco3_p)}</div>
+    <div class="note warn small"><b>⚠️ ${esc(t.kco_warn)}</b><br>${esc(t.kco_warn_p)}</div>
+    <label class="check"><input type="checkbox" name="ck_car_down"> <span>${esc(t.kck_car)}</span></label>
+    <label class="check"><input type="checkbox" name="ck_key_returned"> <span>${esc(t.kck_key)}</span></label>`;
+}
 // "Booking confirmed" card: replaces the plain next-action card once everything is paid and the stay has not begun.
 function confirmedHtml(na, target) {
   const t = RT(), b = V.booking, n = SH.nights(b.checkin_date, b.checkout_date), wait = V.next_action === 'wait';
-  return `<section class="next ok confirmed" aria-live="polite"><div class="cf-top"><div class="tick-big sm" aria-hidden="true"><b>✓</b></div><div><h2>${esc(t.conf_h)}</h2><p>${esc(wait ? t.conf_p : t.conf_p1)}</p></div></div>
+  return `<section class="next ok confirmed" aria-live="polite"><div class="cf-top"><div class="tick-big sm" aria-hidden="true"><b>✓</b></div><div><h2>${esc(t.conf_h)}</h2><p>${esc(wait ? t.conf_p : t.conf_p1)}</p></div></div>${trackerHtml()}
     <div class="cf-stay">${thumb() ? `<img src="${esc(thumb())}" alt="" width="64" height="64">` : ''}<div><b>${esc(b.unit)}</b><span>${esc(dfmt(b.checkin_date))} – ${esc(dfmt(b.checkout_date))} · ${n} ${esc(n > 1 ? T().nights : T().night)} · ${b.pax} ${esc(T().guests.toLowerCase())}</span></div></div>
     ${wait ? '' : `<p class="cf-next"><b>${esc(na[0])}</b> ${esc(na[1])}</p>`}<div class="pc-btns"><button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button><button type="button" class="btn btn-line" data-help>${esc(t.help_btn)}</button></div>${todoHtml()}</section>`;
 }
@@ -546,8 +628,9 @@ function render() {
       <div class="st-out"><small><span aria-hidden="true">🧳</span> ${esc(t.checkout)}</small><b>${esc(dfmt(b.checkout_date))}</b><div class="st-t">${esc(t.by)} <strong>${esc(SH.t(b.checkout_time))}</strong></div></div>
       <div class="st-pax"><small><span aria-hidden="true">👥</span> ${esc(t.guests)}</small><b>${b.pax}</b><div class="st-t">🌙 ${n} ${esc(n > 1 ? t.nights : t.night)}</div></div></div>
     ${cdHtml() ? `<div class="hero-cd">${cdHtml()}</div>` : ''}
-    ${['wait', 'arrival', 'checkin'].includes(V.next_action) && V.payment.total_sen > 0 && !V.payment.due_sen && b.status.guest !== 'checked_out' && V.booking.checkin_date > SH.todayMyt() ? confirmedHtml(na, target) : `<section class="next ${okNa ? 'ok' : ''}" aria-live="polite"><h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>
+    ${['wait', 'arrival', 'checkin'].includes(V.next_action) && V.payment.total_sen > 0 && !V.payment.due_sen && b.status.guest !== 'checked_out' && V.booking.checkin_date > SH.todayMyt() ? confirmedHtml(na, target) : `<section class="next ${okNa ? 'ok' : ''}" aria-live="polite"><h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>${trackerHtml()}
       ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}${todoHtml()}</section>`}
+    ${myInfoHtml()}
     ${updatesHtml()}
     ${after && b.status.guest === 'checked_out' ? `<div class="secs">${pastCardHtml(false)}<div class="note info small">${esc(t.after_note)}</div></div>` : ''}
     ${stagesHtml(pages)}
@@ -857,7 +940,7 @@ function fullVideo(mode, group = 'arrive') {
 }
 function checkinHtml() {
   const c = V.content, t = T(), kj = V.booking.property_id === 'kajang2';
-  let h = accessHtml() + visitorHtml();
+  let h = accessHtml() + visitorHtml() + (kj ? `<details class="ap-d"><summary>💳 ${esc(RT().ap_h)}</summary>${accessPosterHtml()}</details>` : "");
   if (kj) {
     const mode = ciMode || (V.arrival && V.arrival.transport === 'ehailing' ? 'ehailing' : 'car');
     h += `<div class="seg big" role="group" aria-label="${esc(t.how)}"><button type="button" data-ci="car" aria-pressed="${mode === 'car'}">🚗 ${esc(t.car)}</button><button type="button" data-ci="ehailing" aria-pressed="${mode === 'ehailing'}">🚕 ${esc(t.grab)}</button></div>`;
@@ -1038,7 +1121,30 @@ function howtoHtml() {
     ${(h.rules || []).length ? `<h3 class="rh">🚫 ${esc(t.how_rules)}</h3><ul class="rules2">${h.rules.map(r => `<li class="key"><span class="re" aria-hidden="true">⚠️</span><span>${esc(L(r))}</span></li>`).join('')}</ul>` : ''}
   </div></details>`).join('');
 }
+const RG = { no: ['nosmoke', 'paw', 'party', 'ban'], time: ['moon', 'users', 'clock'], safe: ['kid', 'alert', 'key', 'door'] };
+function rulesPosterHtml() {
+  const t = RT(), rules = V.content.rules || []; if (!rules.length) return '';
+  const inG = (g) => rules.filter(r => RG[g].includes(r.ic)), care = rules.filter(r => !Object.values(RG).flat().includes(r.ic));
+  const tile = (r, cls) => `<div class="${cls}"><b aria-hidden="true">${RULE_E[r.ic] || '•'}</b><span>${esc(L(r))}</span></div>`;
+  const list = (arr) => `<div class="rp-l">${arr.map(r => `<div class="${RULE_KEY.has(r.ic) ? 'hot' : ''}"><b aria-hidden="true">${RULE_E[r.ic] || '•'}</b><span>${esc(L(r))}</span></div>`).join('')}</div>`;
+  const grp = (h, body) => `<div class="rp-g"><h4>${esc(h)}</h4>${body}</div>`;
+  const safe = inG('safe');
+  return `<div class="poster rp"><div class="pt pt-rules"><small>${esc(V.content.name || '').toUpperCase()}</small><h3>${esc(t.rp_h)}</h3><p>${esc(t.rp_sub)}</p></div>
+    ${inG('no').length ? grp(t.rg_no, `<div class="rp-no">${inG('no').map(r => tile(r, '')).join('')}</div>`) : ''}
+    ${inG('time').length ? grp(t.rg_time, `<div class="rp-tm">${inG('time').map(r => tile(r, '')).join('')}</div>`) : ''}
+    ${care.length ? grp(t.rg_care, list(care)) : ''}
+    ${grp(t.rg_safe, (isKj() ? `<div class="rp-l"><div class="hot"><b aria-hidden="true">💳</b><span>${esc(t.ap1)} · ${esc(t.ap2)}</span></div></div>` : '') + (safe.length ? list(safe) : ''))}
+  </div>`;
+}
 function rulesHtml() {
+  if ((V.content.rules || []).length) return `<div class="stack">${accessPosterHtml()}${rulesPosterHtml()}${careHtml()}${chargesHtml()}</div>`;
+  return rulesListHtml();
+}
+function chargesHtml() {
+  const t = T();
+  return (V.content.charges || []).length ? `<h3 class="rh">⚠️ ${esc(t.charges_h)}</h3><div class="chg">${V.content.charges.map(c => `<div><span aria-hidden="true">${c.e}</span><span>${esc(L(c))}</span><b>${esc(L(c.v))}</b></div>`).join('')}</div>${V.content.chargesNote ? `<p class="small muted">${esc(L(V.content.chargesNote))}</p>` : ''}` : '';
+}
+function rulesListHtml() {
   const t = T(), rules = V.content.rules || [];
   const li = (r) => `<li class="${RULE_KEY.has(r.ic) ? 'key' : ''}"><span class="re" aria-hidden="true">${RULE_E[r.ic] || '•'}</span><span>${esc(L(r))}</span></li>`;
   const key = rules.filter(r => RULE_KEY.has(r.ic)), rest = rules.filter(r => !RULE_KEY.has(r.ic));
@@ -1092,15 +1198,17 @@ function checkoutForm() {
   const t = T(), r = V.refund;
   const askRefund = r && r.needs_details && !r.destination;
   // one thing per screen: checklist → key photo → (refund details) → check & submit
-  const steps = [[t.co_s1, `<div class="stack">${V.checkout.items.map(k => `<label class="check"><input type="checkbox" name="ck_${k}"> <span>${esc(t.ck[k])}</span></label>`).join('')}</div>`],
+  const kj = isKj(), first = V.checkout.items.filter(k => !(kj && ['car_down', 'key_returned'].includes(k)));
+  const steps = [[t.co_s1, `<div class="stack">${first.map(k => `<label class="check"><input type="checkbox" name="ck_${k}"> <span>${esc(t.ck[k])}</span></label>`).join('')}</div>`],
     [t.co_s2, `<label class="f">${esc(t.ck_photo)}<input type="file" name="key_photo" accept="image/*" capture="environment"></label><p class="small muted">${esc(t.ck_photo_tip)}</p>
     <label class="check"><input type="checkbox" name="nophoto"> <span>${esc(t.ck_nophoto)}</span></label>
     <label class="f hidden" id="conote">${esc(t.ck_note)}<textarea name="exception_note" rows="2"></textarea></label>`]];
+  if (kj && V.checkout.items.includes('key_returned')) steps.splice(1, 0, [RT().kco_s, kjCheckoutStep(), 'kj']);
   if (askRefund) steps.push([t.co_s3, destForm('co') + `<p class="small muted">${esc(t.rf_later)}</p>`]);
   steps.push([t.co_s4, '<ul class="ticks" id="cosum"></ul>']);
   return `<form id="cof" class="card stack cowiz" novalidate data-n="${steps.length}"><h3>${esc(t.ck_title)}</h3>
     <div class="wiz-top"><div class="wiz-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="1"><i></i></div><span class="wiz-c small"></span></div>
-    ${steps.map(([h, body], i) => `<div class="costep stack" data-cs="${i}" ${i ? 'hidden' : ''}><h4>${i + 1}. ${esc(h)}</h4>${body}</div>`).join('')}
+    ${steps.map(([h, body, kind], i) => `<div class="costep stack" data-cs="${i}" data-ck="${kind || (i === 0 ? 'list' : body.includes('key_photo') ? 'photo' : '')}" ${i ? 'hidden' : ''}><h4>${i + 1}. ${esc(h)}</h4>${body}</div>`).join('')}
     <div class="err hidden" id="coerr" role="alert"></div>
     <button class="swipe" type="submit" hidden aria-describedby="swhint"><span class="sw-k" aria-hidden="true">»</span><span class="sw-t">${esc(RT().swipe)}</span></button>
     <p class="small muted center sw-hint" id="swhint" hidden>${esc(RT().swipe_hint)}</p>
@@ -1252,8 +1360,9 @@ function wire() {
     const n = Number(cof.dataset.n), err = document.getElementById('coerr'), t = T();
     let ci = 0;
     const check = (i) => {
-      if (i === 0 && V.checkout.items.some(k => !cof.elements['ck_' + k].checked)) return t.co_need_all;
-      if (i === 1 && !cof.elements.key_photo.files[0] && !(cof.elements.nophoto.checked && cof.elements.exception_note.value.trim())) return t.co_need_photo;
+      const kind = cof.querySelector(`[data-cs="${i}"]`).dataset.ck;
+      if ((kind === 'list' || kind === 'kj') && [...cof.querySelectorAll(`[data-cs="${i}"] input[name^=ck_]`)].some(x => !x.checked)) return t.co_need_all;
+      if (kind === 'photo' && !cof.elements.key_photo.files[0] && !(cof.elements.nophoto.checked && cof.elements.exception_note.value.trim())) return t.co_need_photo;
       return '';
     };
     const summary = () => {
@@ -1282,7 +1391,7 @@ function wire() {
     cof.onsubmit = (ev) => { ev.preventDefault(); const e = document.getElementById('coerr'); e.classList.add('hidden');
       busy(cof.querySelector('[type=submit]'), async () => {
         try {
-          const checklist = Object.fromEntries(V.checkout.items.map(k => [k, cof.elements['ck_' + k].checked]));
+          const checklist = Object.fromEntries(V.checkout.items.map(k => [k, cof.elements['ck_' + k].checked])); if (cof.elements.ck_car_down) checklist.car_down = cof.elements.ck_car_down.checked;
           const body = { checklist, exception_note: cof.elements.nophoto.checked ? cof.elements.exception_note.value : undefined };
           if (cof.elements.key_photo.files[0]) body.key_photo = await SH.readFile(cof.elements.key_photo.files[0], 1400);
           if (cof.elements.rkind) { const d = await readDest(cof); if ((d.kind === 'bank' && d.account) || (d.kind === 'duitnow_qr' && d.qr)) body.refund = d; }
