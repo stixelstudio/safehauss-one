@@ -240,6 +240,19 @@ Object.assign(TX.ms, {
   refuse_title: 'Tempat buang sampah (Bilik Sampah)', refuse_vid: 'Tonton: jalan ke Bilik Sampah', full_list: 'Senarai checkout penuh',
 });
 Object.assign(TX.ms.ck, { rubbish: 'Sampah basah/makanan dan SEMUA sampah dibuang ke Bilik Sampah — tiada tong penuh', towels: 'Tuala terpakai dilipat atas meja ruang tamu (bukan dalam bilik air, tidak basah)', sheets: 'Cadar ditinggal atas katil; sebarang kotoran atau kerosakan sudah dilapor kepada host' });
+// Arrival-day ("Today") card strings
+Object.assign(TX.en, { tdy_e: 'Today · {date}', tdy_h: 'Arrival day — welcome!', tdy_p: 'Everything you need today, in order.',
+  tdy_from: 'Check-in from {time}', tdy_in: 'in', tdy_open: 'You can check in now', tdy_eta: 'You said you arrive around {time}',
+  tdy_s1: 'Get there', tdy_s2: 'Park', tdy_s2_p: 'Where to park and the way in.', tdy_s2_b: 'Parking guide',
+  tdy_s3: 'Get in', tdy_s3_ok: 'Your codes are ready — follow the self check-in steps.', tdy_s3_b: 'Open self check-in', tdy_s3_wait: 'Your codes appear here {time}.',
+  tdy_s3_need: 'Your codes appear here once the steps above are done.', tdy_s3_lock: 'Check-in guide', tdy_form: 'Overnight parking form ready — show it to the guard.',
+  tdy_s4: 'Need help?', tdy_s4_p: 'Lost, early or late? Message your host.', tdy_wa: 'WhatsApp host' });
+Object.assign(TX.ms, { tdy_e: 'Hari ini · {date}', tdy_h: 'Hari ketibaan — selamat datang!', tdy_p: 'Semua yang anda perlukan hari ini, ikut urutan.',
+  tdy_from: 'Check-in dari {time}', tdy_in: 'dalam', tdy_open: 'Anda sudah boleh check-in', tdy_eta: 'Anggaran anda tiba sekitar {time}',
+  tdy_s1: 'Pergi ke lokasi', tdy_s2: 'Parking', tdy_s2_p: 'Tempat parking dan jalan masuk.', tdy_s2_b: 'Panduan parking',
+  tdy_s3: 'Masuk unit', tdy_s3_ok: 'Kod anda sudah sedia — ikut langkah self check-in.', tdy_s3_b: 'Buka self check-in', tdy_s3_wait: 'Kod anda dipaparkan di sini {time}.',
+  tdy_s3_need: 'Kod dipaparkan di sini selepas langkah di atas selesai.', tdy_s3_lock: 'Panduan check-in', tdy_form: 'Borang parking overnight sedia — tunjuk kepada pengawal.',
+  tdy_s4: 'Perlu bantuan?', tdy_s4_p: 'Sesat, awal atau lewat? Mesej host anda.', tdy_wa: 'WhatsApp host' });
 const T = () => TX[lang];
 // P1 — after checkout: done screen → rating → thanks; result sheets
 const RVX = {
@@ -736,6 +749,35 @@ function todoHtml() {
     <ul class="todo-l">${items.map(i => `<li class="td-${i.st}"><button type="button" data-go="${i.go}"><span class="td-m" aria-hidden="true">${mark[i.st]}</span><span class="td-t"><b>${esc(i.label)}</b>${i.sub ? `<small>${esc(i.sub)}</small>` : ''}</span><span class="sr-only">${esc(t['td_st_' + i.st])}</span>${i.st === 'todo' ? icon('right') : ''}</button></li>`).join('')}</ul></div>`;
 }
 
+// Arrival day: one focused card instead of the usual next-step card — time, what is still open,
+// then Get there → Park → Get in → Help, each with its one button.
+// 'full': nothing left to do → the Today card replaces the next-step card; 'below': a task is still open →
+// the next-step card stays on top (it drives that task) and the Today card follows it.
+function todayMode() {
+  const b = V.booking, g = b.status.guest;
+  if (!(b.status.booking === 'confirmed' && SH.todayMyt() === b.checkin_date && g !== 'checked_in' && g !== 'checked_out' && !['cancelled', 'closed'].includes(V.next_action))) return '';
+  return accessConds().some(x => !x.ok) ? 'below' : 'full';
+}
+function todayHtml(wa) {
+  const t = T(), b = V.booking, c = V.content, a = V.access || {}, p = V.payment, ar = V.arrival;
+  const at = atMyt(b.checkin_date, b.checkin_time), open = Date.now() >= at;
+  const conds = accessConds().filter(x => !x.ok);
+  const time = `<div class="tdy-time"><div class="tdy-tc${open ? ' ok' : ''}"><span aria-hidden="true">${open ? '✓' : '🕒'}</span><div><b>${esc(open ? t.tdy_open : t.tdy_from.replace('{time}', SH.t(b.checkin_time)))}</b>
+      ${open ? '' : `<small data-cd="${at}">${esc(t.tdy_in)} <b data-u="h">0</b>${esc(t.cd_h)} <b data-u="m">00</b>${esc(t.cd_m)}</small>`}</div></div>
+    ${ar && ar.eta && ar.eta !== 'unsure' ? `<p class="small tdy-eta">🚗 ${esc(t.tdy_eta.replace('{time}', SH.t(ar.eta)))}</p>` : ''}</div>`;
+  const released = a.status === 'released';
+  const s3 = released ? t.tdy_s3_ok : conds.length ? t.tdy_s3_need : a.release_at ? t.tdy_s3_wait.replace('{time}', relTime(a.release_at)) : t.tdy_s3_need;
+  const pkSum = c.parking ? L(c.parking.summary) : '';
+  const step = (n, ic, h, body, st = '') => `<li class="tdy-s ${st}"><u aria-hidden="true">${n}</u><div><b><span aria-hidden="true">${ic}</span> ${esc(h)}</b>${body}</div></li>`;
+  return `<section class="tdy" id="today" aria-labelledby="tdy-h"><small class="tdy-e">☀️ ${esc(t.tdy_e.replace('{date}', dfmt(b.checkin_date, { weekday: 'long', day: 'numeric', month: 'short' })))}</small>
+    <h2 id="tdy-h">${esc(t.tdy_h)}</h2><p class="tdy-p">${esc(t.tdy_p)}</p>${time}
+    <ol class="tdy-l">
+      ${step(1, '🗺️', t.tdy_s1, `<small>${esc(c.address || L(c.area))}</small><div class="grid2"><a class="btn btn-primary btn-sm" href="${esc(c.maps)}" target="_blank" rel="noopener noreferrer">${esc(t.maps)}</a><a class="btn btn-line btn-sm" href="${esc(c.waze)}" target="_blank" rel="noopener noreferrer">${esc(t.waze)}</a></div>`)}
+      ${step(2, '🅿️', t.tdy_s2, `<small>${esc(pkSum || t.tdy_s2_p)}</small>${V.visitor_qr && V.visitor_qr.available ? `<small class="tdy-ok">✓ ${esc(t.tdy_form)}</small>` : ''}<button type="button" class="btn btn-line btn-sm" data-go="loc">${esc(t.tdy_s2_b)}</button>`)}
+      ${step(3, '🔑', t.tdy_s3, `<small>${esc(s3)}</small><button type="button" class="btn ${released ? 'btn-primary' : 'btn-line'} btn-sm" data-go="in">${esc(released ? t.tdy_s3_b : t.tdy_s3_lock)}</button>`, released ? 'go' : 'lock')}
+      ${wa ? step(4, '💬', t.tdy_s4, `<small>${esc(t.tdy_s4_p)}</small><a class="btn btn-wa btn-sm" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${icon('wa')} ${esc(t.tdy_wa)}</a>`) : ''}
+    </ol></section>`;
+}
 function render() {
   const b = V.booking, t = T(), c = V.content;
   const n = SH.nights(b.checkin_date, b.checkout_date);
@@ -764,9 +806,10 @@ function render() {
     <div class="stay"><div class="st-in"><small><span aria-hidden="true">🔑</span> ${esc(t.checkin)}</small><b>${esc(dfmt(b.checkin_date))}</b><div class="st-t">${esc(t.from)} <strong>${esc(SH.t(b.checkin_time))}</strong></div></div>
       <div class="st-out"><small><span aria-hidden="true">🧳</span> ${esc(t.checkout)}</small><b>${esc(dfmt(b.checkout_date))}</b><div class="st-t">${esc(t.by)} <strong>${esc(SH.t(b.checkout_time))}</strong></div></div>
       <div class="st-pax"><small><span aria-hidden="true">👥</span> ${esc(t.guests)}</small><b>${b.pax}</b><div class="st-t">🌙 ${n} ${esc(n > 1 ? t.nights : t.night)}</div></div></div>
-    ${cdHtml() ? `<div class="hero-cd">${cdHtml()}</div>` : ''}
-    ${['wait', 'arrival', 'checkin'].includes(V.next_action) && V.payment.total_sen > 0 && !V.payment.due_sen && b.status.guest !== 'checked_out' && V.booking.checkin_date > SH.todayMyt() ? confirmedHtml(na, target) : `<section class="next ${okNa ? 'ok' : ''}" aria-live="polite">${after ? '' : `<small class="nx-e">${esc(t.checkin)} · ${esc(dfmt(b.checkin_date))} · ${esc(SH.t(b.checkin_time))}</small>`}<h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>${trackerHtml()}${payChip()}
+    ${cdHtml() && !todayMode() ? `<div class="hero-cd">${cdHtml()}</div>` : ''}
+    ${todayMode() === 'full' ? todayHtml(wa) : ['wait', 'arrival', 'checkin'].includes(V.next_action) && V.payment.total_sen > 0 && !V.payment.due_sen && b.status.guest !== 'checked_out' && V.booking.checkin_date > SH.todayMyt() ? confirmedHtml(na, target) : `<section class="next ${okNa ? 'ok' : ''}" aria-live="polite">${after ? '' : `<small class="nx-e">${esc(t.checkin)} · ${esc(dfmt(b.checkin_date))} · ${esc(SH.t(b.checkin_time))}</small>`}<h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>${trackerHtml()}${payChip()}
       ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}${todoHtml()}</section>`}
+    ${todayMode() === 'below' ? todayHtml(wa) : ''}
     ${myInfoHtml()}
     ${updatesHtml()}
     ${after && b.status.guest === 'checked_out' ? `<div class="secs">${pastCardHtml(false)}<div class="note info small">${esc(t.after_note)}</div></div>` : ''}

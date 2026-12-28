@@ -250,6 +250,10 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   const kjLink = seed.split('\n').find(l => l.includes('kj-entire')).match(/http\S+/)[0];
   const k = await newPage(390, 860);
   await k.goto(kjLink); await k.waitForSelector('.next');
+  { // check-in day (seed stay starts today): tasks still open → next-step card on top, Today card below it
+    const today = await k.$('.tdy'), order = await k.evaluate(() => { const n = document.querySelector('.next'), d = document.querySelector('.tdy'); return !!(n && d && (n.compareDocumentPosition(d) & 4)); });
+    const steps = await k.$$('.tdy .tdy-s'), lock = await k.$('.tdy .tdy-s.lock [data-go=in]'), maps = await k.$('.tdy a[href*="maps"], .tdy a[href*="google"]');
+    check('G-today-below', !!today && order && steps.length >= 3 && !!lock && !!maps, `arrival day with tasks open: Today card under the next step (${steps.length} steps: get there → park → get in → help; codes locked)`); }
   await k.click('.next .btn');
   await k.click('label:has(input[name=mode][value=multi]) span');
   const reqd = await k.$$eval('#af [data-car] input', els => els.map(e => e.name + ':' + e.required));
@@ -371,7 +375,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hp.click('#trf [data-dec=decline]'); await hp.waitForSelector('.sheet a.btn-wa');
   const waHref = await hp.getAttribute('.sheet a.btn-wa', 'href');
   await hp.click('.sheet [data-close]'); await hp.goto(BASE + '/host#more');
-  await g3.reload(); await g3.waitForSelector('.next'); await g3.evaluate(() => { SHG.show('time'); });
+  await g3.reload(); await g3.waitForSelector('.next, .tdy'); await g3.evaluate(() => { SHG.show('time'); });
   check('T-ui-host', Number(feeSug) > 0 && /^https:\/\/wa\.me\/\d+\?text=/.test(waHref) && /not available|tidak dapat/i.test(await g3.textContent('#s-time')), `host sees suggested fee RM${feeSug}, declines, gets a WhatsApp reply link; guest link shows the answer`);
   await g3.evaluate(() => { SHG.show('pay'); });
   await g3.click('label:has(input[name=pm][value=bank]) span'); await g3.click('label:has(input[name=plan][value=full]) span');
@@ -403,7 +407,10 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hp.waitForSelector('text=Parking form saved');
   await hp.waitForSelector('#vqf .pill.ok');
   await hp.screenshot({ path: `${SHOTS}/host-detail-paid-1440.png` });
-  await g3.reload(); await g3.waitForSelector('.next');
+  await g3.reload(); await g3.waitForSelector('.next, .tdy');
+  { const full = await g3.$('.tdy:not(.next)'), next = await g3.$('section.next'), go = await g3.$('.tdy .tdy-s.go [data-go=in]'), cd = await g3.$('.hero-cd');
+    const h = full ? await g3.textContent('.tdy h2') : '';
+    check('G-today-full', !!full && !next && !!go && !cd && /Arrival day|Hari ketibaan/.test(h), 'arrival day, paid + arrival done: the Today card replaces the next-step card; "Open self check-in" is the main button'); }
   await g3.evaluate(() => { SHG.show('in'); SHG.show('pay'); });
   const docs = await g3.$$eval('#s-pay a.doc', as => as.map(a => a.getAttribute('data-api-href')));
   const pdf = await g3.evaluate(async (u) => { try { const x = await SH.fetchBlob(u); return { ok: true, type: x.blob.type }; } catch (e) { return { ok: false, type: e.message }; } }, docs[docs.length - 1]);
@@ -555,7 +562,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   { const box = await hp.locator('details:has(summary:has-text("Refund transferred")) .share-box').textContent();
     const href = await hp.getAttribute('details:has(summary:has-text("Refund transferred")) a.btn-wa', 'href');
     check('R-ui-wa', box.includes('RM90') && box.includes('DEMO-OUT-0001') && /Deduction/.test(box) && /^https:\/\/wa\.me\/\d+\?text=/.test(href || ''), 'refund-transferred WhatsApp message ready with amount, bank ref and deduction'); }
-  await g3.reload(); await g3.waitForSelector('.next');
+  await g3.reload(); await g3.waitForSelector('.next, .tdy');
   await g3.evaluate(() => { SHG.show('pay'); SHG.show('out'); });
   const rc2 = await g3.textContent('#rcard');
   const gdocs = await g3.$$eval('#s-pay a.doc', as => as.map(a => a.textContent));
