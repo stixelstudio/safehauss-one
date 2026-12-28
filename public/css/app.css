@@ -1193,3 +1193,18 @@ body.host { background: #FAF7F2; }
 .rv-c > span:last-child { font-size: 1.4rem; color: var(--mocha-900); }
 .rv-ok { border-color: #B9D6C8; background: #F5FBF7; }
 .rv .nb-nav #dcs { flex: 1; }
+
+/* Guest refund card (after checkout): amount, 4-step tracker, one "Now" line */
+.rfc .rf-hero { background: #F7F1E8; border-radius: 16px; padding: .85rem .95rem; }
+.rfc .rf-hero small { display: block; margin-top: .45rem; color: #6B5F57; font-weight: 700; font-size: .78rem; }
+.rfc .rf-hero b { display: block; font-size: 1.9rem; line-height: 1.15; color: var(--mocha-900); letter-spacing: -.01em; }
+.rfc.paid .rf-hero { background: #2D6650; color: #fff; }
+.rfc.paid .rf-hero small, .rfc.paid .rf-hero b, .rfc.paid .rf-hero .nx-e { color: #fff; }
+.rfc .rf-trk { margin: .2rem 0 0; }
+.rf-now { border-radius: 14px; padding: .7rem .85rem; background: #EEF5F0; border-left: 4px solid #2D6650; }
+.rf-now small { display: block; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #2D6650; }
+.rf-now p { margin: .2rem 0 0; font-weight: 700; color: var(--mocha-900); }
+.rf-now .btn { margin-top: .55rem; }
+.rf-now.warn { background: #FBF1DF; border-left-color: #B7791F; } .rf-now.warn small { color: #8A5A12; }
+.rfc .rf-money { border: 1px solid var(--line); border-radius: 14px; padding: .35rem .8rem; }
+.rfc .rf-money .money-line .mono { white-space: nowrap; }

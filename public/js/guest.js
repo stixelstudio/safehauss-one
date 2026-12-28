@@ -133,6 +133,10 @@ Object.assign(TX.en, {
   rf_title: 'Refund destination', rf_why: 'Your RM deposit is refunded here after the unit is inspected.', rf_bank: 'Bank transfer', rf_qr: 'My DuitNow QR', rf_bankname: 'Bank', rf_holder: 'Account holder name', rf_acct: 'Account number',
   rf_qrfile: 'Your OWN DuitNow QR (that receives money)', rf_later: 'You can add this later — your checkout still counts.', rf_save: 'Save refund details', rf_saved: 'Refund details saved', rf_change: 'Change details',
   rs_title: 'Deposit refund', rs: { awaiting_inspection: 'Waiting for unit inspection', awaiting_details: 'We need your refund details', under_review: 'Host is checking your details', ready: 'Refund being transferred', transferred: 'Refunded', failed: 'Transfer did not go through — host will contact you', zero: 'No refund due', disputed: 'Review requested — host will reply' },
+  rt: ['Inspected', 'Your details', 'Checked', 'Transferred'], rt_now: 'Now', rt_done: 'Done', rt_held: 'Deposit held', rt_due: 'To be refunded', rt_paid: 'Refunded to you',
+  rt_n0: 'Your host is inspecting the unit. The result will show here.', rt_n0d: 'Your host is inspecting the unit. Meanwhile, add your refund details below.',
+  rt_n1: 'Add your refund details below so your host can send your deposit.', rt_n2: 'Your host is checking your refund details.', rt_n3: 'Your refund is being transferred.',
+  rt_ok: 'Refund transferred. The refund receipt and deposit statement are in My documents.', rt_zero: 'No refund is due — see the deductions below.', rt_docs: 'My documents', rt_why: 'How it was worked out',
   rs_received: 'Deposit received', rs_ded: 'Deductions', rs_refund: 'Refund', rs_credit: 'Overpayment returned', rs_photo: 'Photo', rs_review: 'Ask the host to review', rs_reviewmsg: 'What should the host check?', rs_send: 'Send', rs_dest: 'Refund to',
 });
 Object.assign(TX.ms, {
@@ -148,6 +152,10 @@ Object.assign(TX.ms, {
   rf_title: 'Destinasi refund', rf_why: 'Deposit anda dipulangkan ke sini selepas unit diperiksa.', rf_bank: 'Pindahan bank', rf_qr: 'QR DuitNow saya', rf_bankname: 'Bank', rf_holder: 'Nama pemegang akaun', rf_acct: 'Nombor akaun',
   rf_qrfile: 'QR DuitNow ANDA SENDIRI (untuk terima wang)', rf_later: 'Boleh isi kemudian — checkout anda tetap direkod.', rf_save: 'Simpan butiran refund', rf_saved: 'Butiran refund disimpan', rf_change: 'Tukar butiran',
   rs_title: 'Refund deposit', rs: { awaiting_inspection: 'Menunggu pemeriksaan unit', awaiting_details: 'Kami perlukan butiran refund anda', under_review: 'Host sedang semak butiran anda', ready: 'Refund sedang dipindahkan', transferred: 'Sudah direfund', failed: 'Pindahan tidak berjaya — host akan hubungi anda', zero: 'Tiada refund', disputed: 'Semakan diminta — host akan balas' },
+  rt: ['Diperiksa', 'Butiran anda', 'Disemak', 'Dipindahkan'], rt_now: 'Sekarang', rt_done: 'Siap', rt_held: 'Deposit dipegang', rt_due: 'Akan dipulangkan', rt_paid: 'Sudah dipulangkan kepada anda',
+  rt_n0: 'Host sedang periksa unit. Keputusan akan dipaparkan di sini.', rt_n0d: 'Host sedang periksa unit. Sementara itu, isi butiran refund di bawah.',
+  rt_n1: 'Isi butiran refund di bawah supaya host boleh pindahkan deposit anda.', rt_n2: 'Host sedang semak butiran refund anda.', rt_n3: 'Refund anda sedang dipindahkan.',
+  rt_ok: 'Refund sudah dipindahkan. Resit refund dan penyata deposit ada dalam Dokumen saya.', rt_zero: 'Tiada refund — lihat potongan di bawah.', rt_docs: 'Dokumen saya', rt_why: 'Cara ia dikira',
   rs_received: 'Deposit diterima', rs_ded: 'Potongan', rs_refund: 'Refund', rs_credit: 'Lebihan bayaran dipulangkan', rs_photo: 'Gambar', rs_review: 'Minta host semak semula', rs_reviewmsg: 'Apa yang perlu host semak?', rs_send: 'Hantar', rs_dest: 'Refund ke',
 });
 Object.assign(TX.en, {
@@ -1329,7 +1337,7 @@ function rulesListHtml() {
 function outHtml() {
   const c = V.content, t = T(), co = V.checkout, b = V.booking;
   let h = '';
-  if (co.done) h += `<div class="note ok">${esc(t.ck_done)}</div>` + refundCard();
+  if (co.done) return `<div class="stack"><div class="note ok">${esc(t.ck_done)}</div>${refundCard()}</div>`; // stay over: only the refund matters now
   else {
     const cd = cdHtml('out');
     h += cd || (b.status.booking === 'confirmed' ? `<div class="when"><span aria-hidden="true">⏰</span><span>${esc(t.checkout)}: <b>${esc(dfmt(b.checkout_date, { weekday: 'long', day: 'numeric', month: 'long' }))}</b> · ${esc(t.by)} ${esc(SH.t(b.checkout_time))}</span></div>` : '');
@@ -1390,13 +1398,22 @@ function checkoutForm() {
 function refundCard() {
   const t = T(), r = V.refund;
   if (!r) return '';
-  const st = r.status || 'awaiting_inspection';
-  let h = `<div class="card stack" id="rcard"><div class="row between"><h3>${esc(t.rs_title)}</h3><span class="pill ${st === 'transferred' ? 'ok' : ['failed', 'disputed', 'awaiting_details'].includes(st) ? 'warn' : 'info'}">${esc(t.rs[st] || st)}</span></div>`;
+  const st = r.status || 'awaiting_inspection', dd = r.destination, fin = ['transferred', 'zero'].includes(st);
+  const done = [st !== 'awaiting_inspection', !!dd || !r.needs_details || fin, ['ready', 'transferred', 'zero'].includes(st), fin], cur = done.indexOf(false);
+  const amt = st === 'transferred' ? [t.rt_paid, r.transferred_sen] : r.refund_due_sen != null ? [t.rt_due, r.refund_due_sen] : [t.rt_held, r.received_sen];
+  const now = st === 'failed' ? t.rs.failed : st === 'disputed' ? t.rs.disputed : st === 'zero' ? t.rt_zero : st === 'transferred' ? t.rt_ok : [dd || !r.needs_details ? t.rt_n0 : t.rt_n0d, t.rt_n1, t.rt_n2, t.rt_n3][cur];
+  const dot = (i) => `<u class="${done[i] ? 'd' : i === cur ? 'c' : ''}" aria-hidden="true">${done[i] ? '✓' : i + 1}</u>`;
+  let h = `<div class="card stack rfc${st === 'transferred' ? ' paid' : ''}" id="rcard"><div class="rf-hero"><div class="row between"><span class="nx-e">${esc(t.rs_title)}</span><span class="pill ${st === 'transferred' ? 'ok' : ['failed', 'disputed', 'awaiting_details'].includes(st) ? 'warn' : 'info'}">${esc(t.rs[st] || st)}</span></div>
+    <small>${esc(amt[0])}</small><b class="mono">${rm(amt[1])}</b></div>
+    <div class="trk rf-trk" role="img" aria-label="${esc(t.rt.map((x, i) => `${x}${done[i] ? ' ✓' : ''}`).join(', '))}"><div class="trk-l">${t.rt.map((_, i) => dot(i) + (i < 3 ? `<i class="${done[i + 1] || (done[i] && i + 1 === cur) ? 'd' : ''}"></i>` : '')).join('')}</div>
+    <div class="trk-t">${t.rt.map((x, i) => `<span class="${i === cur ? 'c' : ''}">${esc(x)}</span>`).join('')}</div></div>
+    <div class="rf-now${fin ? ' ok' : ['failed', 'disputed'].includes(st) ? ' warn' : ''}"><small>${esc(fin ? t.rt_done : t.rt_now)}</small><p>${esc(now)}</p>${st === 'transferred' ? `<button type="button" class="btn btn-soft btn-sm" data-go="pay">🧾 ${esc(t.rt_docs)}</button>` : ''}</div>`;
+  h += `<div class="rf-money">`;
   h += `<div class="money-line"><span>${esc(t.rs_received)}</span><span class="mono">${rm(r.received_sen)}</span></div>`;
   for (const d of r.deductions) h += `<div class="money-line"><span>${esc(d.reason)}${d.evidence ? ` · <a href="#" data-api-href="${gurl('evidence/' + d.evidence)}" target="_blank" rel="noopener">${esc(t.rs_photo)}</a>` : ''}</span><span class="mono">− ${rm(d.amount_sen)}</span></div>`;
   if (r.credit_sen) h += `<div class="money-line"><span>${esc(t.rs_credit)}</span><span class="mono">${rm(r.credit_sen)}</span></div>`;
   if (r.refund_due_sen != null || r.transferred_sen) h += `<div class="money-line total"><span>${esc(t.rs_refund)}</span><span class="mono">${rm(st === 'transferred' ? r.transferred_sen : r.refund_due_sen)}</span></div>`;
-  const dd = r.destination;
+  h += `</div>`;
   if (dd) h += `<p class="small">${esc(t.rs_dest)}: <b>${esc(dd.holder)}</b> · ${dd.kind === 'bank' ? esc(dd.bank_name) + ' ' + esc(dd.account_masked) : 'DuitNow QR'}</p>`;
   const canEdit = st !== 'transferred' && st !== 'zero' && r.needs_details;
   if (canEdit && (!dd || st === 'failed')) h += `<form id="rdf" class="stack" novalidate>${destForm('rd')}<div class="err hidden" id="rderr" role="alert"></div><button class="btn btn-primary btn-block" type="submit">${esc(t.rf_save)}</button></form>`;

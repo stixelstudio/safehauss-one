@@ -456,6 +456,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await g3.waitForSelector('#rcard');
   const rc = await g3.textContent('#rcard');
   check('A03-ui-after', !(await g3.$('#s-in')) && !(await g3.$('#s-loc')) && !!(await g3.$('#s-pay')) && !(await g3.$('.codebig')), 'after checkout: check-in guide, location and codes gone; payment + refund stay');
+  { const cur = await g3.textContent('#rcard .rf-trk .trk-t .c').catch(() => ''), must = await g3.$('#s-out .must');
+    check('GA-track', /Inspected|Diperiksa/.test(cur) && !!(await g3.$('#rcard .rf-now')) && !must, `guest refund tracker now "${cur}", before-you-leave list hidden after checkout`); }
   check('A03-ui', rc.includes('•••• 9012') && !(await g3.textContent('body')).includes('DEMO-00'), 'checked out: refund to masked account, access codes gone');
   { // P1 host: ratings sheet shows the guest's stars; the site switch only exists with the guest's permission
     await hp.goto(BASE + '/host#more'); await hp.waitForSelector('#rvopen'); await hp.click('#rvopen'); await hp.waitForSelector('#rvl .rv-item');
@@ -523,6 +525,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   const rc2 = await g3.textContent('#rcard');
   const gdocs = await g3.$$eval('#s-pay a.doc', as => as.map(a => a.textContent));
   check('R-ui-guest', /Refunded/.test(rc2) && rc2.includes('RM90.00') && gdocs.some(x => /SH-RF-/.test(x)) && gdocs.some(x => /SH-DS-/.test(x)) && !gdocs.some(x => /PV|RV/.test(x)), 'guest sees Refunded RM90 with itemised deduction + RF/DS (no PV/RV)');
+  check('GA-done', (await g3.$$('#rcard .rf-trk u.d')).length === 4 && !!(await g3.$('#rcard.paid .rf-now [data-go=pay]')), 'refunded: all 4 steps ✓, green amount card, link to My documents');
   await g3.locator('#rcard').scrollIntoViewIfNeeded();
   await g3.screenshot({ path: `${SHOTS}/guest-refund-390.png` });
   for (const w of [320, 768]) { await g3.setViewportSize({ width: w, height: 800 }); check('UX01-refund-' + w, await noHScroll(g3), `refund view fits at ${w}px`); }
