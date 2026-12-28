@@ -233,3 +233,40 @@ test('Finance OS export: every journal balances, unique keys, proposed mapping +
   assert.ok(rows.length > 5 && !Number.isNaN(dr));
   assert.equal(Math.round(dr * 100), Math.round(cr * 100), 'CSV debits = credits');
 });
+
+test('PAST-STAYS: import past order without phone, list what is missing, add cleaning/laundry/other + value, phone stays optional', async () => {
+  const d = (n) => new Date(Date.now() + 8 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
+  const csv = ['unit,checkin_date,checkout_date,guest_name,guest_phone,pax,source,booking_value_rm,platform_ref,remarks',
+    `kk-room1,${d(-700)},${d(-698)},Demo Nophone Past,,2,airbnb,0,HMDEMO0001,old stay`,
+    `kk-room2,${d(-690)},${d(-689)},Demo Future Nophone,,2,airbnb,100,HMDEMO0002,`,
+    `kk-room2,${d(40)},${d(41)},Demo Upcoming Nophone,,2,direct,100,,`].join('\n');
+  const r = await host('POST', '/api/host/bookings/import', { csv });
+  assert.equal(r.status, 200, r.text); assert.equal(r.json.ok, 2, JSON.stringify(r.json.results));
+  assert.match(r.json.results[2].error, /WhatsApp/, 'an upcoming stay still needs a number');
+  const b = app.db.prepare("SELECT b.*, g.phone_e164 phone FROM bookings b JOIN guests g ON g.id=b.guest_id WHERE b.platform_ref='HMDEMO0001'").get();
+  assert.equal(b.phone, '');
+  assert.deepEqual([b.inspection_status, b.cleaning_status, b.financial_close, b.access_status], ['reviewed', 'completed', 'closed', 'expired'], 'a past order is history');
+  const td = await host('GET', '/api/host/today'); assert.equal(td.status, 200); assert.ok(!JSON.stringify(td.json).includes(b.ref), 'not on the Today list');
+  let L = (await host('GET', '/api/host/past-stays?missing=1')).json;
+  let s = L.stays.find(x => x.id === b.id);
+  assert.deepEqual(s.missing, ['cleaning', 'laundry', 'value']); assert.ok(L.missing.phone >= 1);
+  assert.ok(L.categories.toiletries && !L.categories.housekeeping);
+  const v = await host('GET', '/api/host/bookings/' + b.id); assert.equal(v.status, 200); assert.equal(v.json.guest.phone, '');
+  assert.equal((await host('POST', `/api/host/bookings/${b.id}/stay-cost`, { kind: 'cleaning', amount: '55' })).status, 200);
+  assert.equal((await host('POST', `/api/host/bookings/${b.id}/stay-cost`, { kind: 'laundry', amount: '18.50' })).status, 200);
+  assert.equal((await host('POST', `/api/host/bookings/${b.id}/stay-cost`, { kind: 'other', amount: '9', category: 'toiletries', description: 'Toilet paper' })).status, 200);
+  assert.equal((await host('POST', `/api/host/bookings/${b.id}/stay-cost`, { kind: 'bogus', amount: '9' })).status, 400);
+  assert.equal((await host('POST', `/api/host/bookings/${b.id}/stay-value`, { value: '240' })).status, 200);
+  assert.equal((await host('POST', `/api/host/bookings/${b.id}/stay-value`, { value: '300' })).status, 409, 'only fills a zero value');
+  const ex = app.db.prepare("SELECT category, source, amount_sen, incurred_date, status FROM expenses WHERE booking_id=? ORDER BY created_at").all(b.id);
+  assert.deepEqual(ex.map(e => [e.category, e.source, e.amount_sen]), [['housekeeping', 'turnover_cleaning', 5500], ['laundry', 'turnover_laundry', 1850], ['toiletries', 'stay_other', 900]]);
+  assert.ok(ex.every(e => e.incurred_date === b.checkout_date && e.status === 'payable'));
+  L = (await host('GET', '/api/host/past-stays')).json; s = L.stays.find(x => x.id === b.id);
+  assert.deepEqual(s.missing, []); assert.equal(s.value_sen, 24000); assert.equal(s.other_sen, 900);
+  assert.ok(!(await host('GET', '/api/host/past-stays?missing=1')).json.stays.some(x => x.id === b.id), 'complete (number optional) drops out of the missing list');
+  // Editing the guest keeps a blank number blank; a booking that has a number cannot lose it.
+  assert.equal((await host('POST', `/api/host/bookings/${b.id}/guest`, { guest_name: 'Demo Nophone Past', guest_phone: '' })).status, 200);
+  assert.equal((await host('POST', `/api/host/bookings/${b.id}/guest`, { guest_name: 'Demo Nophone Past', guest_phone: '0100000098' })).status, 200);
+  assert.equal((await host('POST', `/api/host/bookings/${b.id}/guest`, { guest_name: 'Demo Nophone Past', guest_phone: '' })).status, 400);
+  assert.equal((await host('GET', '/api/host/past-stays?month=bad')).status, 400);
+});

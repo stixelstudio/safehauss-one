@@ -104,7 +104,7 @@ function whatsappText(b, link, lang = 'en') {
   return WA.booking({ name: b.guest_name, property: b.property_name, unit: b.unit_name, checkin_date: b.checkin_date, checkout_date: b.checkout_date,
     checkin_time: b.checkin_time, checkout_time: b.checkout_time, link }, lang);
 }
-function waUrl(phone, text) { return `https://wa.me/${phone.replace(/^\+/, '')}?text=${encodeURIComponent(text)}`; }
+function waUrl(phone, text) { if (!phone) return null; return `https://wa.me/${phone.replace(/^\+/, '')}?text=${encodeURIComponent(text)}`; }
 
 function issueGuestToken(db, cfg, bookingId) {
   const t = token();
@@ -122,7 +122,8 @@ function create(db, cfg, actor, f) {
   const stay = validateStay(u, f);
   const name = String(f.guest_name || '').trim();
   if (name.length < 2) throw bad('Guest name is required');
-  const phone = phoneE164(f.guest_phone);
+  // A past order imported from a platform may have no phone (Airbnb hides it after checkout): stored as ''.
+  const phone = f.allow_no_phone && !String(f.guest_phone || '').trim() ? '' : phoneE164(f.guest_phone);
   const email = f.guest_email ? String(f.guest_email).trim() : null;
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad('Email looks invalid');
   const plan = planCharges(db, u, f);
@@ -249,13 +250,15 @@ function updateStay(db, cfg, actor, bookingId, f) {
 function updateGuest(db, cfg, actor, bookingId, f) {
   const name = String(f.guest_name || '').trim();
   if (name.length < 2) throw bad('Guest name is required');
-  const phone = phoneE164(f.guest_phone);
+  // Blank stays blank only for a past order that never had a number (imported); otherwise a number is required.
+  let phone = String(f.guest_phone || '').trim() ? phoneE164(f.guest_phone) : null;
   const email = f.guest_email ? String(f.guest_email).trim() : null;
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad('Email looks invalid');
   return tx(db, () => {
     const b = row(db, bookingId);
     checkVersion(b, f);
     const g = db.prepare('SELECT * FROM guests WHERE id=?').get(b.guest_id);
+    if (phone === null) { if (g.phone_e164) phoneE164(''); phone = ''; }
     if (g.name === name && g.phone_e164 === phone && (g.email || null) === email) return hostView(db, cfg, b.id);
     const shared = db.prepare('SELECT COUNT(*) n FROM bookings WHERE guest_id=? AND id<>?').get(g.id, b.id).n > 0;
     if (shared) {
@@ -362,6 +365,7 @@ function addOtaDeposits(db, cfg, actor) {
 }
 // ---------------- past bookings from CSV (manual migration) ----------------
 // Columns: unit, checkin_date, checkout_date, guest_name, guest_phone, pax, source, booking_value_rm, platform_ref, remarks
+// guest_phone may be empty for a stay that has already ended (platforms hide past guests' numbers).
 // Past orders carry no money in SafeHauss ONE (it was handled in the old system): no charges, no deposit, no documents.
 const IMPORT_COLS = ['unit', 'checkin_date', 'checkout_date', 'guest_name', 'guest_phone', 'pax', 'source', 'booking_value_rm', 'platform_ref', 'remarks'];
 function parseCsv(text) {
@@ -391,11 +395,14 @@ function importCsv(db, cfg, actor, f) {
       try {
         const sp = db.prepare('SAVEPOINT imp'); sp.run();
         try {
-          const b = create(db, cfg, actor, { unit_id: r.unit, checkin_date: dmy(r.checkin_date), checkout_date: dmy(r.checkout_date), guest_name: r.guest_name, guest_phone: r.guest_phone, pax: r.pax,
+          const ended = dmy(r.checkout_date) <= new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+          const b = create(db, cfg, actor, { allow_no_phone: ended, unit_id: r.unit, checkin_date: dmy(r.checkin_date), checkout_date: dmy(r.checkout_date), guest_name: r.guest_name, guest_phone: r.guest_phone, pax: r.pax,
             source: src, internal_value: r.booking_value_rm || '0', platform_amount: r.booking_value_rm || '0', accommodation_due: '0', deposit: '0', platform_ref: r.platform_ref, remarks: ('[Imported past order] ' + (r.remarks || '')).trim() });
           db.prepare('DELETE FROM charges WHERE booking_id=?').run(b.id);
           const past = dmy(r.checkout_date) < new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
           db.prepare('UPDATE bookings SET refund_status=NULL, guest_status=CASE WHEN ? THEN \'checked_out\' ELSE guest_status END WHERE id=?').run(past ? 1 : 0, b.id);
+          // A stay that already ended is history: nothing to inspect, clean, release or settle (keeps it off the Today list).
+          if (past) db.prepare("UPDATE bookings SET inspection_status='reviewed', cleaning_status='completed', access_status='expired', financial_close='closed' WHERE id=?").run(b.id);
           if (f.dry_run) db.prepare('ROLLBACK TO imp').run();
           db.prepare('RELEASE imp').run();
           results.push({ line: i + 1, ok: true, ref: f.dry_run ? null : b.ref, guest: r.guest_name, dates: `${dmy(r.checkin_date)} → ${dmy(r.checkout_date)}` }); ok++;

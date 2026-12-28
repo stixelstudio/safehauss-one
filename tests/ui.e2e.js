@@ -487,6 +487,31 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   { const cur = await g3.textContent('#rcard .rf-trk .trk-t .c').catch(() => ''), must = await g3.$('#s-out .must');
     check('GA-track', /Inspected|Diperiksa/.test(cur) && !!(await g3.$('#rcard .rf-now')) && !must, `guest refund tracker now "${cur}", before-you-leave list hidden after checkout`); }
   check('A03-ui', rc.includes('•••• 9012') && !(await g3.textContent('body')).includes('DEMO-00'), 'checked out: refund to masked account, access codes gone');
+  { // Past stays: import an old order with no number, then fill its costs from the sheet
+    await hp.goto(BASE + '/host#more'); await hp.waitForSelector('#psopen');
+    const dd = (n) => new Date(Date.now() + 8 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
+    const csv = `unit,checkin_date,checkout_date,guest_name,guest_phone,pax,source,booking_value_rm,platform_ref,remarks\nkj-entire,${dd(-800)},${dd(-798)},Demo Past Costs,,3,airbnb,0,HMDEMOUI01,\n`;
+    await hp.setInputFiles('#impf', { name: 'past.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await hp.click('#imp-pre'); await hp.waitForSelector('#imp-go:not(.hidden)'); await hp.click('#imp-go'); await hp.waitForSelector('#imp-ps');
+    await hp.click('#imp-ps'); await hp.waitForSelector('.ps-item:has-text("Demo Past Costs")');
+    const it = '.ps-item:has-text("Demo Past Costs")';
+    const before = await hp.textContent(it);
+    await hp.click(`${it} [data-pso]`); await hp.waitForSelector(`${it} .ps-f`);
+    await hp.fill(`${it} [name=cleaning]`, 'abc'); await hp.click(`${it} [type=submit]`); await hp.waitForSelector(`${it} .err:not(.hidden)`);
+    await hp.fill(`${it} [name=cleaning]`, '45'); await hp.fill(`${it} [name=laundry]`, '15'); await hp.fill(`${it} [name=value]`, '320');
+    await hp.click(`${it} .ps-more summary`); await hp.selectOption(`${it} [name=o_cat]`, 'toiletries'); await hp.fill(`${it} [name=o_desc]`, 'Toilet paper'); await hp.fill(`${it} [name=o_amt]`, '8');
+    await hp.screenshot({ path: `${SHOTS}/host-pastcost-form-390.png` });
+    await hp.click(`${it} [type=submit]`);
+    await hp.waitForFunction(() => !document.querySelector('.ps-f') || !document.querySelector('.ps-f .err').classList.contains('hidden'));
+    const psErr = await hp.$eval('.ps-f .err', e => e.textContent).catch(() => '');
+    if (psErr) console.log('past-stays save error: ' + psErr);
+    await hp.uncheck('#psm'); await hp.waitForSelector(`${it} .ps-done`);
+    const after = await hp.textContent(it);
+    await hp.screenshot({ path: `${SHOTS}/host-pastcost-390.png` });
+    check('PAST-costs-ui', /missing/.test(before) && /RM\s?45\.00/.test(after) && /RM\s?15\.00/.test(after) && /Other RM\s?8\.00/.test(after) && /WhatsApp · none/.test(after) && !/missing/.test(after),
+      'imported stay without a number shows what is missing; cleaning RM45 + laundry RM15 + other RM8 + value saved; number stays optional');
+    await hp.keyboard.press('Escape');
+  }
   { // P1 host: ratings sheet shows the guest's stars; the site switch only exists with the guest's permission
     await hp.goto(BASE + '/host#more'); await hp.waitForSelector('#rvopen'); await hp.click('#rvopen'); await hp.waitForSelector('#rvl .rv-item');
     const rvTxt = await hp.textContent('#rvl');

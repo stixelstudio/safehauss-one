@@ -206,6 +206,67 @@ function accrueTurnoverCost(db, cfg, bookingId, kind) {
   return e.id;
 }
 
+// ---------------- past stays: costs and details entered after the stay ----------------
+// For stays that ended before SafeHauss tracked them (imported past orders) or whose costs were never keyed in.
+// Cleaning/laundry use the same expense category + booking link as the automatic rate-based cost, so reports treat them alike.
+const STAY_COST = { cleaning: { category: 'housekeeping', label: 'Turnover cleaning' }, laundry: { category: 'laundry', label: 'Laundry' }, other: { category: null, label: 'Stay expense' } };
+function pastStays(db, { property, month, missing } = {}) {
+  const t = today();
+  const args = [t];
+  let sql = `SELECT b.id, b.ref, b.property_id, b.unit_id, u.name unit, b.checkin_date, b.checkout_date, b.pax, b.source, b.platform_ref, b.internal_value_sen value_sen, b.version,
+      g.name guest, g.phone_e164 phone,
+      EXISTS (SELECT 1 FROM housekeeping_tasks k WHERE k.booking_id=b.id AND k.kind='laundry' AND k.result='deferred') laundry_deferred
+    FROM bookings b JOIN units u ON u.id=b.unit_id JOIN guests g ON g.id=b.guest_id
+    WHERE b.status IN ('confirmed','completed') AND b.checkout_date<=?`;
+  if (property) { sql += ' AND b.property_id=?'; args.push(property); }
+  if (month) { if (!/^\d{4}-\d{2}$/.test(month)) throw bad('Choose a valid month'); sql += ' AND substr(b.checkout_date,1,7)=?'; args.push(month); }
+  sql += ' ORDER BY b.checkout_date DESC, b.ref LIMIT 400';
+  const costQ = db.prepare(`SELECT id, category, description, amount_sen, incurred_date, status, source FROM expenses WHERE booking_id=? AND status<>'void' ORDER BY created_at`);
+  const rows = db.prepare(sql).all(...args).map(b => {
+    const costs = costQ.all(b.id).map(e => ({ ...e, kind: e.category === 'housekeeping' ? 'cleaning' : e.category === 'laundry' ? 'laundry' : 'other' }));
+    const sum = (k) => costs.filter(e => e.kind === k).reduce((s, e) => s + e.amount_sen, 0);
+    const r = { ...b, laundry_deferred: !!b.laundry_deferred, costs, cleaning_sen: sum('cleaning'), laundry_sen: sum('laundry'), other_sen: sum('other') };
+    // A WhatsApp number is optional for old stays (platforms hide it after checkout): counted, but it never blocks 'complete'.
+    r.missing = [!r.cleaning_sen && 'cleaning', !r.laundry_sen && !r.laundry_deferred && 'laundry', !r.value_sen && 'value'].filter(Boolean);
+    return r;
+  });
+  const list = missing ? rows.filter(r => r.missing.length) : rows;
+  const count = (k) => rows.filter(r => r.missing.includes(k)).length;
+  return { stays: list, total: rows.length, complete: rows.filter(r => !r.missing.length).length,
+    missing: { cleaning: count('cleaning'), laundry: count('laundry'), value: count('value'), phone: rows.filter(r => !r.phone).length }, categories: Object.fromEntries(FN.EXPENSE_CATS.filter(k => !['housekeeping', 'laundry'].includes(k)).map(k => [k, FN.OUT_CATS[k]])) };
+}
+function addStayCost(db, cfg, actor, bookingId, f) {
+  const b = db.prepare('SELECT id, ref, property_id, checkout_date, status FROM bookings WHERE id=? OR ref=?').get(bookingId, bookingId);
+  if (!b) throw new HttpError(404, 'Booking not found');
+  if (!['confirmed', 'completed'].includes(b.status)) throw bad('This booking was cancelled');
+  const k = STAY_COST[f.kind]; if (!k) throw bad('Choose cleaning, laundry or other');
+  const category = k.category || (FN.EXPENSE_CATS.includes(f.category) ? f.category : 'other');
+  const date = f.date ? (isDate(f.date) ? f.date : (() => { throw bad('Choose a valid date'); })()) : b.checkout_date;
+  const extra = String(f.description || '').trim().slice(0, 120);
+  return tx(db, () => {
+    const e = FN.createExpense(db, cfg, actor, { category, description: `${extra || k.label} — ${b.ref}`, amount: f.amount, incurred_date: date, property_id: b.property_id,
+      payee_name: f.payee_name ? String(f.payee_name).trim().slice(0, 80) : undefined, payee_kind: f.kind === 'laundry' ? 'laundry' : f.kind === 'cleaning' ? 'cleaner' : 'supplier',
+      note: 'Entered after the stay', confirm_duplicate: true });
+    const first = f.kind !== 'other' && !db.prepare("SELECT 1 FROM expenses WHERE booking_id=? AND source=? AND status<>'void'").get(b.id, 'turnover_' + f.kind);
+    db.prepare('UPDATE expenses SET booking_id=?, source=? WHERE id=?').run(b.id, first ? 'turnover_' + f.kind : 'stay_' + f.kind, e.id);
+    audit(db, actor, 'stay.cost_add', 'booking', b.id, null, { kind: f.kind, expense: e.id, amount_sen: e.amount_sen });
+    return { ok: true, expense_id: e.id };
+  });
+}
+// Fill a booking value that was never recorded (e.g. an imported OTA order without an amount). Only from zero, only after the stay.
+function setStayValue(db, actor, bookingId, f) {
+  const amount = toSen(f.value); if (!(amount > 0)) throw bad('Enter the booking value');
+  return tx(db, () => {
+    const b = db.prepare('SELECT id, internal_value_sen, checkout_date FROM bookings WHERE id=?').get(bookingId);
+    if (!b) throw new HttpError(404, 'Booking not found');
+    if (b.checkout_date > today()) throw bad('Only for stays that have ended');
+    if (b.internal_value_sen) throw new HttpError(409, 'This booking already has a value. Change it from the booking instead.', 'state');
+    db.prepare('UPDATE bookings SET internal_value_sen=?, version=version+1, updated_at=? WHERE id=?').run(amount, now(), b.id);
+    audit(db, actor, 'stay.value_set', 'booking', b.id, { value_sen: 0 }, { value_sen: amount }, f.reason || 'Filled after the stay');
+    return { ok: true };
+  });
+}
+
 // ---------------- reports ----------------
 function nightsBetween(a, b) { return Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 86400e3)); }
 function opsReport(db, { from, to, property } = {}) {
@@ -405,4 +466,4 @@ function alerts(db) {
 
 module.exports = { STOCK_CATS, LEVELS, SUGGESTED_STOCK, SUGGESTED_MAINT, stock, shoppingList, addStock, addSuggestedStock, archiveStock, setLevels, purchase,
   maintenance, addMaintenance, addSuggestedMaintenance, doneMaintenance, blockForMaintenance, releaseMaintenanceBlock, archiveMaintenance,
-  rates, setRate, accrueTurnoverCost, opsReport, opsCsv, fileName, fileDocuments, filingStatus, journals, journalsCsv, alerts };
+  rates, setRate, accrueTurnoverCost, pastStays, addStayCost, setStayValue, opsReport, opsCsv, fileName, fileDocuments, filingStatus, journals, journalsCsv, alerts };

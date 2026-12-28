@@ -34,7 +34,7 @@ function today(db, cfg, { date } = {}) {
     actions.push({ priority: soon ? 1 : 2, tier: 'guest', booking: slim(v), needs, hint: soon ? 'Arrives soon — remind the guest on WhatsApp.' : 'Waiting for the guest — remind them if needed.', primary: 'resend' });
   }
   // After checkout: inspection → decision → verify recipient → transfer. One card per booking, primary step only.
-  const open = db.prepare(`SELECT id FROM bookings WHERE guest_status='checked_out' AND (financial_close<>'closed' OR inspection_status IN ('pending','in_progress','issues_found') OR cleaning_status<>'completed') ORDER BY checkout_date`).all();
+  const open = db.prepare(`SELECT id FROM bookings WHERE guest_status='checked_out' AND COALESCE(remarks,'') NOT LIKE '[Imported past order]%' AND (financial_close<>'closed' OR inspection_status IN ('pending','in_progress','issues_found') OR cleaning_status<>'completed') ORDER BY checkout_date`).all();
   const STEP = {
     inspection: ['Waiting for housekeeping inspection', 'Send the housekeeping link, or inspect yourself.', 'hk'],
     decide: ['Inspect & refund', 'Inspection done — choose All good or deductions.', 'decide'],

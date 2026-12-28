@@ -902,6 +902,87 @@ function opsForm(title, body, label, fn, done) {
   }); };
 }
 
+// ---------- Past stays: costs + missing details entered after the stay ----------
+const PS_MISS = { cleaning: '🧹 Cleaning', laundry: '🧺 Laundry', value: '💰 Value', phone: '📞 WhatsApp' };
+const psLast = {}; // last amounts typed this session, per unit (memory only)
+async function pastSheet() {
+  const st = { missing: true, month: '', property: '', open: null };
+  let L;
+  const sh = sheet('Past stays', '<p class="muted">Loading…</p>');
+  const load = async () => {
+    const qs = new URLSearchParams({ ...(st.missing ? { missing: '1' } : {}), ...(st.month ? { month: st.month } : {}), ...(st.property ? { property: st.property } : {}) });
+    try { L = await api('GET', '/api/host/past-stays?' + qs); } catch (e) { return toast(e.message, true); }
+    draw();
+  };
+  const months = () => { const out = []; const n = new Date(Date.now() + 8 * 3600e3); for (let i = 0; i < 24; i++) { const x = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() - i, 1)); out.push(x.toISOString().slice(0, 7)); } return out; };
+  const costLine = (b, k) => { const sen = b[k + '_sen']; return sen ? `<span class="ps-c ps-done">${PS_MISS[k]} ${rm(sen)}</span>` : (k === 'laundry' && b.laundry_deferred ? `<span class="ps-c ps-done">${PS_MISS[k]} · next batch</span>` : `<span class="ps-c ps-need">${PS_MISS[k]} · missing</span>`); };
+  const form = (b) => {
+    const last = psLast[b.unit_id] || {};
+    return `<form class="ps-f stack" data-psf="${esc(b.id)}" novalidate>
+      <div class="grid2"><label class="f">Cleaning (RM)<input name="cleaning" inputmode="decimal" placeholder="${esc(last.cleaning || '0.00')}"></label>
+      <label class="f">Laundry (RM)<input name="laundry" inputmode="decimal" placeholder="${esc(last.laundry || '0.00')}"></label></div>
+      ${b.cleaning_sen || b.laundry_sen ? `<p class="small muted" id="psh-${esc(b.id)}">Already recorded: ${[b.cleaning_sen && 'cleaning ' + rm(b.cleaning_sen), b.laundry_sen && 'laundry ' + rm(b.laundry_sen)].filter(Boolean).join(', ')}. A new amount is added on top.</p>` : ''}
+      <details class="ps-more"><summary>+ Other expense for this stay</summary><div class="stack">
+        <label class="f">Category<select name="o_cat">${Object.entries(L.categories).map(([k, l]) => `<option value="${esc(k)}"${k === 'other' ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        <div class="grid2"><label class="f">What for<input name="o_desc" maxlength="120" placeholder="e.g. Toilet paper, repair"></label><label class="f">Amount (RM)<input name="o_amt" inputmode="decimal" placeholder="0.00"></label></div></div></details>
+      ${!b.value_sen ? `<label class="f">Booking value (RM)<input name="value" inputmode="decimal" placeholder="Total the guest paid / platform gross"></label>` : ''}
+      ${!b.phone ? `<label class="f">Guest WhatsApp (if you have it)<input name="phone" type="tel" inputmode="tel" placeholder="012-345 6789"></label>` : ''}
+      <label class="f">Date of cost<input name="date" type="date" value="${esc(b.checkout_date)}" max="${esc(b.checkout_date > SH.todayMyt() ? b.checkout_date : SH.todayMyt())}"></label>
+      <p class="err hidden" role="alert"></p>
+      <div class="grid2"><button class="btn btn-line" type="button" data-psx>Cancel</button><button class="btn btn-primary" type="submit">Save</button></div>
+      <p class="small muted">Costs are saved as bills linked to this stay (unpaid until you attach the receipt in Finance).</p></form>`;
+  };
+  const item = (b) => `<div class="card stack ps-item ${b.missing.length ? '' : 'ps-full'}" data-psi="${esc(b.id)}">
+    <div class="row between"><b>${esc(b.guest)}</b><span class="pill">${esc(SRC[b.source] || b.source)}</span></div>
+    <div class="small muted">${esc(b.unit)} · ${esc(d(b.checkin_date, { day: 'numeric', month: 'short' }))} → ${esc(d(b.checkout_date, { day: 'numeric', month: 'short', year: 'numeric' }))} · ${esc(b.ref)}${b.value_sen ? ' · ' + rm(b.value_sen) : ''}</div>
+    <div class="ps-cs">${costLine(b, 'cleaning')}${costLine(b, 'laundry')}${b.other_sen ? `<span class="ps-c ps-done">🧾 Other ${rm(b.other_sen)}</span>` : ''}${!b.value_sen ? `<span class="ps-c ps-need">${PS_MISS.value} · missing</span>` : ''}${!b.phone ? `<span class="ps-c ps-soft">${PS_MISS.phone} · none</span>` : ''}</div>
+    ${st.open === b.id ? form(b) : `<button class="btn ${b.missing.length ? 'btn-primary' : 'btn-line'} btn-sm" type="button" data-pso="${esc(b.id)}">${b.missing.length ? 'Add costs' : 'Add more'}</button>`}</div>`;
+  const draw = () => {
+    const pct = L.total ? Math.round(100 * L.complete / L.total) : 100;
+    sh.el.innerHTML = `<div class="stack ps">
+      <div class="card stack ps-sum"><div class="row between"><b>${L.complete} of ${L.total} stays complete</b><span class="small muted">${pct}%</span></div>
+        <div class="ps-bar" role="progressbar" aria-label="Stays complete" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i data-w="${pct}"></i></div>
+        <div class="ps-cs">${Object.entries(L.missing).filter(([, n]) => n).map(([k, n]) => `<span class="ps-c ${k === 'phone' ? 'ps-soft' : 'ps-need'}">${PS_MISS[k]} · ${n}</span>`).join('') || '<span class="ps-c ps-done">✔ Nothing missing</span>'}</div>
+        <p class="small muted">A WhatsApp number is optional for old stays (platforms hide it after checkout).</p></div>
+      <div class="ps-flt"><label class="sw-l"><input type="checkbox" id="psm" ${st.missing ? 'checked' : ''}> Missing only</label>
+        <select id="psmo" aria-label="Month"><option value="">All months</option>${months().map(m => `<option value="${m}"${st.month === m ? ' selected' : ''}>${esc(d(m + '-01', { month: 'short', year: 'numeric' }))}</option>`).join('')}</select>
+        <select id="pspr" aria-label="Property"><option value="">All properties</option><option value="kajang2"${st.property === 'kajang2' ? ' selected' : ''}>Kajang 2</option><option value="suterabay"${st.property === 'suterabay' ? ' selected' : ''}>Sutera Bay KK</option></select></div>
+      ${L.stays.length ? L.stays.map(item).join('') : `<p class="muted ps-none">${st.missing ? 'Every past stay here is complete. 🎉' : 'No past stays found.'}</p>`}</div>`;
+    const bar = sh.el.querySelector('.ps-bar i'); if (bar) bar.style.width = bar.dataset.w + '%';
+    sh.el.querySelector('#psm').onchange = (e) => { st.missing = e.target.checked; st.open = null; load(); };
+    sh.el.querySelector('#psmo').onchange = (e) => { st.month = e.target.value; st.open = null; load(); };
+    sh.el.querySelector('#pspr').onchange = (e) => { st.property = e.target.value; st.open = null; load(); };
+    sh.el.querySelectorAll('[data-pso]').forEach(x => x.onclick = () => { st.open = x.dataset.pso; draw(); const f = sh.el.querySelector('.ps-f input'); if (f) f.focus(); });
+    sh.el.querySelectorAll('[data-psx]').forEach(x => x.onclick = () => { st.open = null; draw(); });
+    sh.el.querySelectorAll('[data-psf]').forEach(f => f.onsubmit = (e) => { e.preventDefault(); save(f); });
+  };
+  const save = (f) => busy(f.querySelector('[type=submit]'), async () => {
+    const b = L.stays.find(x => x.id === f.dataset.psf); const v = (n) => (f.elements[n] ? f.elements[n].value.trim() : '');
+    const err = f.querySelector('.err'); err.classList.add('hidden'); let saved = () => 0;
+    const num = (n) => { const x = v(n); if (!x) return null; if (!/^\d+(\.\d{1,2})?$/.test(x.replace(/^RM\s*/i, '')) || Number(x.replace(/^RM\s*/i, '')) <= 0) throw new Error('Amounts: numbers only, e.g. 45 or 45.50'); return x.replace(/^RM\s*/i, ''); };
+    try {
+      const cl = num('cleaning'), la = num('laundry'), oa = num('o_amt'), val = num('value'), ph = v('phone'), date = v('date') || b.checkout_date;
+      if (oa && v('o_desc').length < 2) throw new Error('Say what the other expense was for');
+      if (!cl && !la && !oa && !val && !ph) throw new Error('Fill in at least one amount');
+      const key = () => uid(); let done = 0;
+      const step = async (fn) => { await fn(); done++; };
+      saved = () => done;
+      if (ph) await step(() => api('POST', `/api/host/bookings/${b.id}/guest`, { guest_name: b.guest, guest_phone: ph, guest_email: '' }));
+      if (cl) await step(() => api('POST', `/api/host/bookings/${b.id}/stay-cost`, { kind: 'cleaning', amount: cl, date }, { idem: 'psc' + key() }));
+      if (la) await step(() => api('POST', `/api/host/bookings/${b.id}/stay-cost`, { kind: 'laundry', amount: la, date }, { idem: 'psl' + key() }));
+      if (oa) await step(() => api('POST', `/api/host/bookings/${b.id}/stay-cost`, { kind: 'other', amount: oa, category: v('o_cat'), description: v('o_desc'), date }, { idem: 'pso' + key() }));
+      if (val) await step(() => api('POST', `/api/host/bookings/${b.id}/stay-value`, { value: val }));
+      psLast[b.unit_id] = { cleaning: cl || (psLast[b.unit_id] || {}).cleaning, laundry: la || (psLast[b.unit_id] || {}).laundry };
+      toast('Saved'); st.open = null; S.dirty = true; await load();
+    } catch (e2) {
+      // Keep what was typed; only redraw when part of it was already saved (so those amounts are not entered twice).
+      if (saved()) { await load().catch(() => {}); const f2 = sh.el.querySelector(`[data-psf="${b.id}"] .err`); if (f2) { f2.textContent = e2.message; toast('The other details were saved'); f2.classList.remove('hidden'); } }
+      else { err.textContent = e2.message; err.classList.remove('hidden'); }
+    }
+  });
+  await load();
+}
+
 // ---------- More ----------
 function moreView() {
   const pol = S.policies.filter(p => p.source !== 'direct').map(p => `<label class="money-line swl"><span>${esc(p.property_id === 'kajang2' ? 'Kajang 2' : 'Sutera Bay KK')} · ${esc(SRC[p.source])}</span>
@@ -914,6 +995,8 @@ function moreView() {
         <span>${S.otaDep.map(b => esc(`${b.guest} · ${b.ref} · in ${d(b.checkin_date)}`)).join('<br>')}</span>
         <button class="btn btn-primary btn-sm" type="button" id="otadep-go">Add ${rm(S.otaDep[0].amount_sen)} deposit to ${S.otaDep.length > 1 ? 'all ' + S.otaDep.length : 'it'}</button>
         <span class="small">Due before check-in. Each guest sees it in their link and gets an updated invoice.</span></div>` : ''}</div>
+    <div class="card stack"><h2>🧾 Past stays</h2><p class="small muted">Stays that have ended: add the cleaning, laundry and other costs, plus anything still missing (booking value, WhatsApp number). Fills your reports.</p>
+      <button class="btn btn-line" id="psopen">Fill past stays</button></div>
     <div class="card stack"><h2>⭐ Guest ratings</h2><p class="small muted">Stars, what guests liked or want improved, and which reviews may be shown on the SafeHauss site (only with the guest's permission).</p>
       <button class="btn btn-line" id="rvopen">Open ratings</button></div>
     <div class="card stack"><h2>Properties</h2>${S.units.map(u => `<div class="money-line"><span>${esc(u.property)} · ${esc(u.name)}</span><span class="muted small">max ${u.max_guests}</span></div>`).join('')}</div>
@@ -935,9 +1018,10 @@ function moreView() {
     document.getElementById('imp-go').classList.toggle('hidden', !r.dry_run || !r.ok); };
   const ipre = document.getElementById('imp-pre'), igo = document.getElementById('imp-go');
   ipre.onclick = () => busy(ipre, async () => { try { impShow(await api('POST', '/api/host/bookings/import', { csv: await impFile(), dry_run: true })); } catch (e) { toast(e.message, true); } });
-  igo.onclick = () => busy(igo, async () => { try { const r = await api('POST', '/api/host/bookings/import', { csv: await impFile() }); impShow(r); toast(`Imported ${r.ok} booking(s)`); } catch (e) { toast(e.message, true); } });
+  igo.onclick = () => busy(igo, async () => { try { const r = await api('POST', '/api/host/bookings/import', { csv: await impFile() }); impShow(r); toast(`Imported ${r.ok} booking(s)`); if (r.ok) document.getElementById('impr').insertAdjacentHTML('beforeend', '<button class="btn btn-primary btn-sm" type="button" id="imp-ps">🧾 Add costs for these stays</button>'), document.getElementById('imp-ps').onclick = () => pastSheet(); } catch (e) { toast(e.message, true); } });
   const gl = document.getElementById('golive'); if (gl) gl.onclick = goLiveForm;
   document.getElementById('rvopen').onclick = reviewsSheet;
+  document.getElementById('psopen').onclick = () => pastSheet();
   document.querySelectorAll('[data-recv]').forEach(b => b.onclick = () => receivingForm(b.dataset.recv));
   document.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => quickSheet(b.dataset.qr));
   document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => secretsForm(b.dataset.sec));
@@ -1273,8 +1357,8 @@ async function bookingDetail(id) {
     <div class="card stack bk-hero"><div class="grid2"><div><div class="small muted">Room</div><b>${esc(b.unit)}</b></div><div><div class="small muted">Source</div><b class="src">${esc(SRC[b.source])}</b>${b.platform_ref ? ' · ' + esc(b.platform_ref) : ''}</div>
       <div><div class="small muted">Check-in</div><b>${esc(d(b.checkin_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkin_time))}</div>
       <div><div class="small muted">Check-out</div><b>${esc(d(b.checkout_date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b> ${esc(t(b.checkout_time))}</div>
-      <div><div class="small muted">Guests</div><b>${b.pax}</b></div><div><div class="small muted">WhatsApp</div><a href="https://wa.me/${esc(b.guest.phone.slice(1))}" target="_blank" rel="noopener noreferrer">${esc(b.guest.phone)}</a></div></div>
-      <div class="grid2"><a class="btn btn-wa" href="https://wa.me/${esc(b.guest.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a><button class="btn btn-line" type="button" id="vcf">👤 Save contact</button></div>
+      <div><div class="small muted">Guests</div><b>${b.pax}</b></div><div><div class="small muted">WhatsApp</div>${b.guest.phone ? `<a href="https://wa.me/${esc(b.guest.phone.slice(1))}" target="_blank" rel="noopener noreferrer">${esc(b.guest.phone)}</a>` : '<span class="muted">No number</span>'}</div></div>
+      ${b.guest.phone ? `<div class="grid2"><a class="btn btn-wa" href="https://wa.me/${esc(b.guest.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer">${icon('wa')} WhatsApp</a><button class="btn btn-line" type="button" id="vcf">👤 Save contact</button></div>` : ''}
       ${b.share && b.share.link ? `<a class="btn btn-line btn-block btn-sm" id="gpv" href="${esc(previewLink(b.share.link))}" target="_blank" rel="noopener noreferrer">👁 See what the guest sees</a>` : ''}
       ${b.remarks ? `<div class="note info small">${esc(b.remarks)}</div>` : ''}</div>
 <div class="card"><h3>Payable to host</h3>${lines}<div class="money-line total"><span>Due now</span><span class="mono">${rm(b.money.due_sen)}</span></div>
@@ -1283,7 +1367,7 @@ async function bookingDetail(id) {
     <div class="bst" role="tablist" aria-label="Stay stage">${BST.map(([k, n, l], i) => `<button type="button" role="tab" data-bst="${k}" aria-selected="${k === stg}" class="${k === stg ? 'on' : ''}${i < BST.findIndex(x => x[0] === stg) ? ' dn' : ''}"><i>${n}</i>${l}${need[k] ? '<b class="bst-need" aria-label="needs you"></b>' : ''}</button>`).join('')}</div>
     ${pane('before', `${paySection(b)}${active ? `<div class="card stack">${shareHtml(b.share)}</div>` : ''}${active ? `<details class="card acc"><summary>${icon('edit')}<b class="grow">Edit guest name, phone, dates or room</b>${icon('chev')}</summary><form id="ef" class="stack" novalidate>
       <fieldset class="fs stack ef-g"><legend>Guest</legend><label class="f">Name<input name="guest_name" value="${esc(b.guest.name)}" autocomplete="off" required></label>
-      <div class="grid2"><label class="f">WhatsApp<input name="guest_phone" type="tel" inputmode="tel" value="${esc(b.guest.phone)}" required></label>
+      <div class="grid2"><label class="f">WhatsApp<input name="guest_phone" type="tel" inputmode="tel" value="${esc(b.guest.phone)}" ${b.guest.phone ? 'required' : 'placeholder="No number"'}></label>
       <label class="f">Email <span class="opt">(optional)</span><input name="guest_email" type="email" inputmode="email" value="${esc(b.guest.email || '')}"></label></div></fieldset>
       <fieldset class="fs stack"><legend>Dates & room</legend>
       <div class="seg">${S.units.filter(u => u.property_id === b.property_id).map(u => `<label><input type="radio" name="unit_id" value="${esc(u.id)}" ${u.id === b.unit_id ? 'checked' : ''}><span>${esc(unitShort[u.id])}</span></label>`).join('')}</div>

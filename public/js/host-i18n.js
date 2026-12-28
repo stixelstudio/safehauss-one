@@ -58,7 +58,7 @@
     'Housekeeping link': 'Link housekeeping', 'Open the task page': 'Buka halaman tugas',
 
     // ---- Bookings
-    'Search': 'Cari', 'Upcoming': 'Akan datang', 'Past': 'Lepas', 'All': 'Semua', 'No bookings found.': 'Tiada tempahan dijumpai.',
+    'Search': 'Cari', 'Upcoming': 'Akan datang', 'Past': 'Lepas', 'All': 'Semua', 'No bookings found.': 'Tiada tempahan dijumpai.', 'No number': 'Tiada nombor',
     // sweep: forms, confirms and notes left in English
     'Check-out must be after check-in': 'Check-out mesti selepas check-in',
     'Platform received (open)': 'Diterima dari platform (terbuka)',
@@ -384,6 +384,17 @@
     'preparing': 'bersiap', '👁 See what the guest sees': '👁 Lihat paparan tetamu',
     '☀️ Good morning': '☀️ Selamat pagi', '🌤️ Good afternoon': '🌤️ Selamat petang', '🌙 Good evening': '🌙 Selamat malam',
     'To clean': 'Perlu dibersihkan', 'Still owed': 'Belum bayar', '📋 Copy summary': '📋 Salin ringkasan',
+    '🧾 Past stays': '🧾 Penginapan lepas', 'Past stays': 'Penginapan lepas', 'Fill past stays': 'Isi penginapan lepas',
+    'Stays that have ended: add the cleaning, laundry and other costs, plus anything still missing (booking value, WhatsApp number). Fills your reports.': 'Penginapan yang sudah tamat: isi kos cucian, dobi dan kos lain, serta apa-apa yang masih tiada (nilai tempahan, nombor WhatsApp). Melengkapkan laporan anda.',
+    '🧾 Add costs for these stays': '🧾 Isi kos untuk penginapan ini', 'Add costs': 'Isi kos', 'Add more': 'Tambah lagi', 'Missing only': 'Yang belum lengkap sahaja',
+    'All months': 'Semua bulan', 'All properties': 'Semua hartanah', 'Cleaning (RM)': 'Cucian (RM)', 'Laundry (RM)': 'Dobi (RM)', '+ Other expense for this stay': '+ Kos lain untuk penginapan ini',
+    'What for': 'Untuk apa', 'e.g. Toilet paper, repair': 'cth. Tisu tandas, baiki', 'Amount (RM)': 'Jumlah (RM)', 'Booking value (RM)': 'Nilai tempahan (RM)',
+    'Total the guest paid / platform gross': 'Jumlah dibayar tetamu / kasar platform', 'Guest WhatsApp (if you have it)': 'WhatsApp tetamu (jika ada)', 'Date of cost': 'Tarikh kos',
+    'Costs are saved as bills linked to this stay (unpaid until you attach the receipt in Finance).': 'Kos disimpan sebagai bil yang dipautkan pada penginapan ini (belum bayar sehingga anda lampirkan resit di Kewangan).',
+    'A WhatsApp number is optional for old stays (platforms hide it after checkout).': 'Nombor WhatsApp tidak wajib untuk penginapan lama (platform menyembunyikannya selepas daftar keluar).',
+    'Every past stay here is complete. 🎉': 'Semua penginapan lepas di sini sudah lengkap. 🎉', 'No past stays found.': 'Tiada penginapan lepas.',
+    'Amounts: numbers only, e.g. 45 or 45.50': 'Jumlah: nombor sahaja, cth. 45 atau 45.50', 'Say what the other expense was for': 'Nyatakan kos lain itu untuk apa',
+    'Cancel': 'Batal', 'Fill in at least one amount': 'Isi sekurang-kurangnya satu jumlah', 'The other details were saved': 'Butiran lain telah disimpan', 'Stays complete': 'Penginapan lengkap', '✔ Nothing missing': '✔ Tiada yang kurang',
     '⭐ Guest ratings': '⭐ Rating tetamu', 'Open ratings': 'Buka rating', 'Mark handled': 'Tanda selesai', 'Marked handled': 'Ditanda selesai',
     "Stars, what guests liked or want improved, and which reviews may be shown on the SafeHauss site (only with the guest's permission).": 'Bintang, apa yang tetamu suka atau mahu diperbaiki, dan ulasan mana boleh dipapar di laman SafeHauss (hanya dengan izin tetamu).',
     'Contact the guest and fix it, then mark it handled.': 'Hubungi tetamu dan baiki, kemudian tanda selesai.',
@@ -397,6 +408,13 @@
 
   // text that carries a value: [pattern, replacement]
   const P = [
+    [/^(\d+) of (\d+) stays complete$/, '$1 daripada $2 penginapan lengkap'],
+    [/^🧹 Cleaning (·|RM)(.*)$/, (m, a, b) => '🧹 Cucian ' + (a === '·' ? '·' + b.replace(' missing', ' belum diisi') : 'RM' + b)],
+    [/^🧺 Laundry (·|RM)(.*)$/, (m, a, b) => '🧺 Dobi ' + (a === '·' ? '·' + b.replace(' missing', ' belum diisi').replace(' next batch', ' batch seterusnya') : 'RM' + b)],
+    [/^💰 Value · (.*)$/, (m, a) => '💰 Nilai · ' + a.replace('missing', 'belum diisi')],
+    [/^📞 WhatsApp · none$/, '📞 WhatsApp · tiada'],
+    [/^🧾 Other (RM.*)$/, '🧾 Lain-lain $1'],
+    [/^Already recorded: (.*)\. A new amount is added on top\.$/, (m, a) => 'Sudah direkod: ' + a.replace(/cleaning/g, 'cucian').replace(/laundry/g, 'dobi') + '. Jumlah baharu akan ditambah.'],
     [/^Low rating (★+☆*)$/, 'Rating rendah $1'],
     [/^(\d+) bookings found · all dates$/, '$1 tempahan dijumpai · semua tarikh'],
     [/^1 night · max (\d+) guests$/, '1 malam · maks $1 tetamu'],
