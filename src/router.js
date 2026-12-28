@@ -246,11 +246,11 @@ function createRouter(cfg, dbIn) {
     ['POST', /^\/api\/host\/bookings\/([\w-]+)\/refund\/fail$/, (req, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'refund.confirm'); return R.markFailed(db, s.actor, m[1], req.json()); }],
     ['POST', /^\/api\/host\/bookings\/([\w-]+)\/hk-link$/, (req, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'ops.write'); return HK.shareLink(db, cfg, s.actor, B.row(db, m[1]).id, !!req.json().renew); }],
     ['POST', /^\/api\/host\/bookings\/([\w-]+)\/inspection$/, (req, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'ops.write'); return HK.inspect(db, cfg, m[1], req.json(14 << 20), s.actor); }],
-    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/task\/(cleaning|laundry)$/, (req, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'ops.write'); return HK.setTask(db, m[1], m[2], req.json().status, s.actor); }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/task\/(cleaning|laundry)$/, (req, m) => { const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'ops.write'); const j = req.json(); return HK.setTask(db, m[1], m[2], j.status, s.actor, { deferred: j.deferred === true }); }],
     // ---- housekeeping task link (no host login; scoped to one turnover) ----
     ['GET', /^\/api\/hk\/([A-Za-z0-9_-]+)$/, (req, m) => HK.view(db, cfg, m[1])],
     ['POST', /^\/api\/hk\/([A-Za-z0-9_-]+)\/inspection$/, (req, m) => { const t = HK.resolve(db, cfg, m[1]); HK.inspect(db, cfg, t.booking_id, req.json(30 << 20), 'housekeeping:' + t.id); return HK.view(db, cfg, m[1]); }],
-    ['POST', /^\/api\/hk\/([A-Za-z0-9_-]+)\/task\/(cleaning|laundry)$/, (req, m) => { const t = HK.resolve(db, cfg, m[1]); HK.setTask(db, t.booking_id, m[2], req.json().status, 'housekeeping:' + t.id); return HK.view(db, cfg, m[1]); }],
+    ['POST', /^\/api\/hk\/([A-Za-z0-9_-]+)\/task\/(cleaning|laundry)$/, (req, m) => { const t = HK.resolve(db, cfg, m[1]); const j = req.json(); HK.setTask(db, t.booking_id, m[2], j.status, 'housekeeping:' + t.id, { deferred: j.deferred === true }); return HK.view(db, cfg, m[1]); }],
     // ---- finance (P05) ----
     ...(() => {
       const rd = (perm) => (req) => { const s = hostSession(req, { mutate: false }); auth.requirePerm(s, perm); return s; };

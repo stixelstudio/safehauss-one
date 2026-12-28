@@ -515,6 +515,13 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
     await hkp.click('[data-l=en]'); await hkp.waitForSelector('.hkx-seg .c:has-text("Laundry")');
     const en = (await hkp.textContent('.hkx-hero')) + (await hkp.textContent('.hkx-tl')); await hkp.click('[data-l=ms]'); await hkp.waitForSelector('.hkx-seg .c:has-text("Dobi")');
     check('HK-lang', /Pengemasan/.test(bm) && !/Housekeeping|Cleaning/.test(bm) && /Housekeeping/.test(en) && !/Pengemasan|Mengemas/.test(en) && (await hkp.getAttribute('html', 'lang')) === 'ms', 'housekeeping: one language at a time (BM default), BM/EN switch'); }
+  { // laundry left for the next batch: confirm step, then unit can be ready and the timeline says so
+    await hkp.click('#skip'); await hkp.waitForSelector('#skc');
+    const asked = /batch/.test(await hkp.textContent('#skc'));
+    await hkp.click('#skno'); const back = !!(await hkp.$('#skip'));
+    await hkp.click('#skip'); await hkp.click('#skyes'); await hkp.waitForSelector('.hkx-end', { timeout: 8000 }).catch(() => {});
+    const tl = await hkp.textContent('.hkx-tl');
+    check('HK-skip', asked && back && /batch seterusnya/.test(tl) && /Unit sedia|Sedia/.test(await hkp.textContent('.hkx-hero')), 'laundry: "skip wash — next batch" asks first (Cancel works), then the unit is ready and the timeline shows "Dilangkau · batch seterusnya"'); }
   await hkp.close();
   await hp.goto(BASE + '/host#bookings'); await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-decide]');
   await hp.click('.action:has-text("Inspect & refund") [data-decide]'); await hp.waitForSelector('#rvn');
@@ -642,6 +649,13 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   // housekeeper marks stock from the task link
   const hk2 = await newPage(390, 844);
   await hk2.goto(hkLink); await hk2.waitForSelector('#stf');
+  { // tap an item to cycle Enough → Low → Out; the to-buy list and the save button follow; All enough resets
+    const sp = hk2.locator('#stf .stock-row', { hasText: 'Shampoo' }).first();
+    await sp.locator('[data-cy]').click(); const c1 = await sp.getAttribute('class');
+    const buy1 = await hk2.textContent('#stbuy'), pill = await hk2.textContent('#stpill'), save = await hk2.textContent('#stsave');
+    await sp.locator('[data-cy]').click(); const c2 = await sp.getAttribute('class');
+    await hk2.click('#stall'); const buy0 = await hk2.textContent('#stbuy');
+    check('HK-stock-ui', /lv-low/.test(c1) && /lv-empty/.test(c2) && /Shampoo/.test(buy1) && /Belum disimpan|Not saved/.test(pill) && /1 perlu dibeli|1 to buy/.test(save) && /Tiada apa|Nothing to buy/.test(buy0), 'stock: tap cycles Cukup → Sikit → Habis, live "Perlu dibeli" list, unsaved marker, "Semua cukup" resets'); }
   const tpRow = hk2.locator('#stf .stock-row', { hasText: 'Toilet paper' });
   await tpRow.locator('label:has(input[value=empty]) span').click();
   await hk2.locator('#stf .stock-row', { hasText: 'Sponge' }).locator('label:has(input[value=low]) span').click();
@@ -718,7 +732,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
     const r = await pg.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }));
     const bad = r.violations.filter(v => ['serious', 'critical'].includes(v.impact));
     a11y[label] = r.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, sample: v.nodes.slice(0, 2).map(n => n.target.join(' ')) }));
-    check('A11Y-' + label, bad.length === 0, bad.length ? bad.map(v => `${v.id}(${v.nodes.length})`).join(', ') : `no serious/critical WCAG A/AA issues (${r.violations.length} minor)`);
+    check('A11Y-' + label, bad.length === 0, bad.length ? bad.map(v => `${v.id}(${v.nodes.length}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ') + ' ' + ((n.any[0] || {}).message || '').slice(0, 90)).join(' | ')})`).join(', ') : `no serious/critical WCAG A/AA issues (${r.violations.length} minor)`);
   };
   const a11y = {};
   const ax = await newPage(1440, 1000);

@@ -26,7 +26,10 @@ const TX = {
     start: 'Mula', finish: 'Selesai', end_t: 'Semua langkah siap', end_p: 'Terima kasih! Anda boleh tutup halaman ini.',
     tl_t: 'Perjalanan kerja', tl: ['Pemeriksaan', 'Mengemas', 'Dobi', 'Unit'], res_ok: 'Semua OK', res_iss: '{n} masalah dihantar',
     ready: 'Sedia', not_ready: 'Belum sedia',
-    stock_t: 'Semak stok', stock_p: 'Tanda barang yang hampir habis.', stock_sent: 'Dihantar', optional: 'Pilihan', lvl: { ok: 'OK', low: 'Sikit', empty: 'Habis' }, stock_save: 'Simpan stok',
+    stock_t: 'Semak stok', stock_p: 'Tekan barang untuk tukar paras: Cukup → Sikit → Habis.', stock_sent: 'Dihantar', optional: 'Pilihan', lvl: { ok: 'Cukup', low: 'Sikit', empty: 'Habis' }, stock_save: 'Simpan stok',
+    sc: { toiletries: 'Kelengkapan tetamu', kitchen: 'Dapur', cleaning_fragrance: 'Pembersihan / wangian', linen: 'Linen & tuala', other: 'Lain-lain' },
+    all_full: 'Semua cukup', buy_t: 'Perlu dibeli', buy_none: 'Tiada apa perlu dibeli 👍', unsaved: 'Belum disimpan', stock_save_n: 'Simpan stok · {n} perlu dibeli', sum: '{a} cukup · {b} sikit · {c} habis',
+    skip: 'Langkau basuh — gabung batch seterusnya', skip_p: 'Tuala dan cadar disimpan untuk dibasuh bersama batch seterusnya. Unit masih boleh jadi sedia.', skip_yes: 'Ya, langkau basuh', cancel: 'Batal', st_def: 'Dilangkau · batch seterusnya',
     sent: 'Pemeriksaan dihantar', saved: 'Stok disimpan', foot: 'Jangan kongsi pautan ini. Tamat {t}.', lang: 'Bahasa',
   },
   en: {
@@ -45,16 +48,23 @@ const TX = {
     start: 'Start', finish: 'Done', end_t: 'All steps done', end_p: 'Thank you! You can close this page.',
     tl_t: 'Progress', tl: ['Inspection', 'Cleaning', 'Laundry', 'Unit'], res_ok: 'All OK', res_iss: 'Issues sent · {n}',
     ready: 'Ready', not_ready: 'Not ready',
-    stock_t: 'Stock check', stock_p: 'Mark what is running low.', stock_sent: 'Sent', optional: 'Optional', lvl: { ok: 'OK', low: 'Low', empty: 'Empty' }, stock_save: 'Save stock',
+    stock_t: 'Stock check', stock_p: 'Tap an item to change it: Enough → Low → Out.', stock_sent: 'Sent', optional: 'Optional', lvl: { ok: 'Enough', low: 'Low', empty: 'Out' }, stock_save: 'Save stock',
+    sc: { toiletries: 'Guest toiletries', kitchen: 'Kitchen', cleaning_fragrance: 'Cleaning / fragrance', linen: 'Linen & towels', other: 'Other' },
+    all_full: 'All enough', buy_t: 'To buy', buy_none: 'Nothing to buy 👍', unsaved: 'Not saved', stock_save_n: 'Save stock · {n} to buy', sum: '{a} enough · {b} low · {c} out',
+    skip: 'Skip wash — add to next batch', skip_p: 'Towels and linen are kept to wash with the next batch. The unit can still be ready.', skip_yes: 'Yes, skip the wash', cancel: 'Cancel', st_def: 'Skipped · next batch',
     sent: 'Inspection sent', saved: 'Stock saved', foot: 'Do not share this link. It expires {t}.', lang: 'Language',
   },
 };
 const T = () => TX[lang];
 const CE = { keys: '🔑', appliances: '❄️', damage: '🧩', smoking_stains: '🚭', kitchen_rubbish: '🗑️', linen_towels: '🛏️', other: '➕' };
 const STC = { pending: '', in_progress: 'info', completed: 'ok' };
+const SCE = { toiletries: '🧴', kitchen: '🍽️', cleaning_fragrance: '🧽', linen: '🛏️', other: '📦' };
+const LV = ['ok', 'low', 'empty'];
 let V = null;
 const issues = new Set();
 const notes = {}, files = {}; // kept across re-renders (language switch)
+let lvl = {}; // stock levels picked but not saved yet (kept across re-renders)
+let skipAsk = false;
 
 async function load() {
   try { V = await api('GET', url()); render(); }
@@ -87,12 +97,14 @@ function render() {
     : stage === 'cleaning' || stage === 'laundry' ? (() => { const k = stage, tk = V.tasks[k]; return `<section class="card stack hkx-card hkx-task">
       <div class="row between"><h3>${k === 'cleaning' ? '🧹 ' + esc(t.clean_t) : '🧺 ' + esc(t.laun_t)}</h3><span class="pill ${STC[tk.status]}">${esc(t.st[tk.status])}</span></div>
       <p class="small muted">${esc(k === 'cleaning' ? t.clean_p : t.laun_p)}</p>
+      ${k === 'laundry' ? (skipAsk ? `<div class="hkx-skc" id="skc" role="group"><p class="small">♻️ ${esc(t.skip_p)}</p><div class="grid2"><button type="button" class="btn btn-line" id="skno">${esc(t.cancel)}</button><button type="button" class="btn btn-primary" id="skyes">${esc(t.skip_yes)}</button></div></div>`
+        : `<button type="button" class="hkx-skip" id="skip">♻️ ${esc(t.skip)}</button>`) : ''}
       <div class="hkx-bar grid2">${tk.status === 'pending' ? `<button class="btn btn-line" data-t="${k}" data-s="in_progress">${esc(t.start)}</button>` : '<span></span>'}<button class="btn btn-primary" data-t="${k}" data-s="completed">${esc(t.finish)}</button></div></section>`; })()
     : `<section class="card stack hkx-card hkx-end"><div class="tick-big sm" aria-hidden="true"><b>✓</b></div><h3>${esc(t.end_t)}</h3><p class="small muted">${esc(t.end_p)}</p></section>`;
   // Timeline: what is done (with result), what is now, what is next.
   const res = done ? (insp.result === 'passed' ? t.res_ok : t.res_iss.replace('{n}', V.findings.length)) : t.st[insp.status] || '';
   const tl = [['🔍', res, done && V.findings.length ? V.findings.map(f => `<div class="hkx-f"><b>${esc(t.cat[f.category] || f.category)}</b> ${f.has_photo ? '📷' : ''}<br><span class="small">${esc(f.description)}</span></div>`).join('') : ''],
-    ['🧹', t.st[cl.status], ''], ['🧺', t.st[la.status], ''], ['🏠', ready ? t.ready : t.not_ready, '']];
+    ['🧹', t.st[cl.status], ''], ['🧺', la.result === 'deferred' ? t.st_def : t.st[la.status], ''], ['🏠', ready ? t.ready : t.not_ready, '']];
   const timeline = `<section class="card hkx-tl"><h3>${esc(t.tl_t)}</h3><ol>${tl.map((x, i) => `<li class="${steps[i] ? 'd' : i === cur ? 'c' : ''}"><u aria-hidden="true">${steps[i] ? '✓' : i + 1}</u><div><b>${x[0]} ${esc(t.tl[i])}</b><span class="small muted">${esc(x[1] || '')}</span>${x[2]}</div></li>`).join('')}</ol></section>`;
   const exp = new Date(V.expires_at).toLocaleString(lang === 'ms' ? 'ms-MY' : 'en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   app.innerHTML = `<div class="g hk hkx">
@@ -103,13 +115,44 @@ function render() {
         <div class="hkx-st"><span class="hkx-pic" aria-hidden="true">${h[0]}</span><div><small>${esc(h[3])}</small><h2>${esc(h[1])}</h2><p>${esc(h[2])}</p></div></div>${seg}</section>
       ${sheet}
       ${timeline}
-      ${V.stock && V.stock.length ? `<section class="card stack"><div class="row between"><h3>📦 ${esc(t.stock_t)}</h3>${V.tasks.stock && V.tasks.stock.status === 'completed' ? `<span class="pill ok">${esc(t.stock_sent)}</span>` : `<span class="pill">${esc(t.optional)}</span>`}</div>
-        <p class="small muted">${esc(t.stock_p)}</p>
-        <form id="stf" class="stack">${V.stock.map(s => `<div class="row between stock-row"><span class="grow">${esc(s.name)}</span><div class="seg seg-sm" role="radiogroup" aria-label="${esc(s.name)}">${['ok', 'low', 'empty'].map(k => `<label><input type="radio" name="${esc(s.id)}" value="${k}" ${s.level === k ? 'checked' : ''}><span>${esc(t.lvl[k])}</span></label>`).join('')}</div></div>`).join('')}
-        <button class="btn btn-line btn-block" type="submit">${esc(t.stock_save)}</button></form></section>` : ''}
+      ${V.stock && V.stock.length ? stockCard(t) : ''}
       <p class="small muted">${esc(t.foot.replace('{t}', exp))}</p>
     </div></div>`;
   wire();
+}
+// Stock check: grouped by category, a level gauge per item (tap the item to cycle Enough → Low → Out),
+// a live "to buy" list and a dirty marker. Saves the same ok / low / empty levels as before.
+const lvOf = (s) => lvl[s.id] || s.level;
+function stockSum(t) {
+  const n = { ok: 0, low: 0, empty: 0 }; V.stock.forEach(s => n[lvOf(s)]++);
+  const buy = V.stock.filter(s => lvOf(s) !== 'ok'), dirty = V.stock.some(s => lvl[s.id] && lvl[s.id] !== s.level);
+  return { n, buy, dirty, txt: t.sum.replace('{a}', n.ok).replace('{b}', n.low).replace('{c}', n.empty) };
+}
+function stockCard(t) {
+  const groups = []; V.stock.forEach(s => { let g = groups.find(x => x.c === s.category); if (!g) groups.push(g = { c: s.category, items: [] }); g.items.push(s); });
+  const S = stockSum(t), sent = V.tasks.stock && V.tasks.stock.status === 'completed';
+  return `<section class="card stack hkx-stk"><div class="row between"><h3>📦 ${esc(t.stock_t)}</h3><span class="pill ${S.dirty ? 'warn' : sent ? 'ok' : ''}" id="stpill">${esc(S.dirty ? t.unsaved : sent ? t.stock_sent : t.optional)}</span></div>
+    <p class="small muted">${esc(t.stock_p)}</p>
+    <div class="stk-top"><div class="stk-meter" aria-hidden="true" id="stmeter">${LV.map(k => `<i class="m-${k}"></i>`).join('')}</div><span class="small" id="stsum">${esc(S.txt)}</span>
+      <button type="button" class="btn btn-line btn-sm" id="stall">✓ ${esc(t.all_full)}</button></div>
+    <form id="stf" class="stack">${groups.map(g => `<div class="stk-g"><h4>${SCE[g.c] || '📦'} ${esc(t.sc[g.c] || g.c)}</h4>
+      ${g.items.map(s => { const v = lvOf(s); return `<div class="stock-row stk-it lv-${v}" data-sid="${esc(s.id)}"><button type="button" class="stk-name" data-cy="${esc(s.id)}"><span class="stk-g3" aria-hidden="true"><i></i><i></i><i></i></span><span class="grow"><b>${esc(s.name)}</b><small>${esc(t.lvl[v])}</small></span></button>
+        <div class="seg seg-sm stk-seg" role="radiogroup" aria-label="${esc(s.name)}">${LV.map(k => `<label class="k-${k}"><input type="radio" name="${esc(s.id)}" value="${k}" ${v === k ? 'checked' : ''}><span>${esc(t.lvl[k])}</span></label>`).join('')}</div></div>`; }).join('')}</div>`).join('')}
+      <div class="stk-buy" id="stbuy">${buyHtml(t, S)}</div>
+      <div class="hkx-bar"><button class="btn ${S.dirty ? 'btn-primary' : 'btn-line'} btn-block" type="submit" id="stsave">${esc(S.buy.length ? t.stock_save_n.replace('{n}', S.buy.length) : t.stock_save)}</button></div></form></section>`;
+}
+const buyHtml = (t, S) => `<b>🛒 ${esc(t.buy_t)}</b>${S.buy.length ? `<ul>${S.buy.map(s => `<li class="lv-${lvOf(s)}">${esc(s.name)} <span>${esc(t.lvl[lvOf(s)])}</span></li>`).join('')}</ul>` : `<p class="small muted">${esc(t.buy_none)}</p>`}`;
+function stockRefresh() {
+  const t = T(), S = stockSum(t), sf = document.getElementById('stf'); if (!sf) return;
+  sf.querySelectorAll('.stk-it').forEach(r => { const s = V.stock.find(x => x.id === r.dataset.sid), v = lvOf(s);
+    r.className = 'stock-row stk-it lv-' + v; r.querySelector('small').textContent = t.lvl[v];
+    const inp = r.querySelector(`input[value="${v}"]`); if (inp && !inp.checked) inp.checked = true; });
+  document.getElementById('stmeter').querySelectorAll('i').forEach((i, k) => { i.style.flex = String(S.n[LV[k]]); });
+  document.getElementById('stsum').textContent = S.txt;
+  document.getElementById('stbuy').innerHTML = buyHtml(t, S);
+  const pill = document.getElementById('stpill'), sent = V.tasks.stock && V.tasks.stock.status === 'completed';
+  pill.textContent = S.dirty ? t.unsaved : sent ? t.stock_sent : t.optional; pill.className = 'pill ' + (S.dirty ? 'warn' : sent ? 'ok' : '');
+  const b = document.getElementById('stsave'); b.textContent = S.buy.length ? t.stock_save_n.replace('{n}', S.buy.length) : t.stock_save; b.className = `btn ${S.dirty ? 'btn-primary' : 'btn-line'} btn-block`;
 }
 function wire() {
   const t = T();
@@ -143,9 +186,19 @@ function wire() {
       }); };
   }
   const sf = document.getElementById('stf');
-  if (sf) sf.onsubmit = (ev) => { ev.preventDefault(); busy(sf.querySelector('[type=submit]'), async () => {
-    const levels = {}; sf.querySelectorAll('input[type=radio]:checked').forEach(r => { levels[r.name] = r.value; });
-    try { V = await api('POST', url('/stock'), { levels }); render(); toast(T().saved); } catch (e) { toast(e.message, true); } }); };
+  if (sf) {
+    sf.addEventListener('change', (e) => { if (e.target.type === 'radio') { lvl[e.target.name] = e.target.value; stockRefresh(); } });
+    sf.querySelectorAll('[data-cy]').forEach(b => b.onclick = () => { const s = V.stock.find(x => x.id === b.dataset.cy); lvl[s.id] = LV[(LV.indexOf(lvOf(s)) + 1) % 3]; stockRefresh();
+      const r = b.closest('.stk-it'); r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop'); });
+    document.getElementById('stall').onclick = () => { V.stock.forEach(s => { lvl[s.id] = 'ok'; }); stockRefresh(); };
+    stockRefresh();
+    sf.onsubmit = (ev) => { ev.preventDefault(); busy(sf.querySelector('[type=submit]'), async () => {
+      const levels = {}; V.stock.forEach(s => { levels[s.id] = lvOf(s); });
+      try { V = await api('POST', url('/stock'), { levels }); lvl = {}; render(); toast(T().saved); } catch (e) { toast(e.message, true); } }); };
+  }
+  const sk = document.getElementById('skip'); if (sk) sk.onclick = () => { skipAsk = true; render(); const y = document.getElementById('skyes'); if (y) y.focus(); };
+  const sn = document.getElementById('skno'); if (sn) sn.onclick = () => { skipAsk = false; render(); };
+  const sy = document.getElementById('skyes'); if (sy) sy.onclick = () => busy(sy, async () => { try { V = await api('POST', url('/task/laundry'), { status: 'completed', deferred: true }); skipAsk = false; render(); } catch (e) { toast(e.message, true); } });
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => busy(b, async () => { try { V = await api('POST', url('/task/' + b.dataset.t), { status: b.dataset.s }); render(); } catch (e) { toast(e.message, true); } }));
 }
 load();

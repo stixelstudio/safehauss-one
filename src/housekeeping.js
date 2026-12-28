@@ -105,17 +105,21 @@ function inspect(db, cfg, bookingId, f, actor) {
     return { result };
   });
 }
-function setTask(db, bookingId, kind, status, actor) {
+// opts.deferred (laundry only): linen goes with the next batch — the task counts as done (unit can be
+// ready), result = 'deferred', and no laundry cost is recorded for this turnover.
+function setTask(db, bookingId, kind, status, actor, opts = {}) {
   if (!['cleaning', 'laundry'].includes(kind)) throw bad('Unknown task');
   if (!['in_progress', 'completed'].includes(status)) throw bad('Unknown status');
+  const deferred = !!opts.deferred;
+  if (deferred && (kind !== 'laundry' || status !== 'completed')) throw bad('Only laundry can be left for the next batch');
   return tx(db, () => {
     const t = db.prepare('SELECT * FROM housekeeping_tasks WHERE booking_id=? AND kind=?').get(bookingId, kind);
     if (!t) throw bad('No task');
-    db.prepare('UPDATE housekeeping_tasks SET status=?, completed_at=? WHERE id=?').run(status, status === 'completed' ? now() : null, t.id);
+    db.prepare('UPDATE housekeeping_tasks SET status=?, completed_at=?, result=? WHERE id=?').run(status, status === 'completed' ? now() : null, deferred ? 'deferred' : null, t.id);
     if (kind === 'cleaning') db.prepare('UPDATE bookings SET cleaning_status=?, updated_at=? WHERE id=?').run(status, now(), bookingId);
-    audit(db, actor, `hk.${kind}.${status}`, 'booking', bookingId);
-    // Task done ≠ paid: with a configured rate, a PAYABLE turnover cost is recorded once.
-    if (status === 'completed') require('./ops').accrueTurnoverCost(db, db.__cfg, bookingId, kind);
+    audit(db, actor, deferred ? 'hk.laundry.deferred' : `hk.${kind}.${status}`, 'booking', bookingId);
+    // Task done ≠ paid: with a configured rate, a PAYABLE turnover cost is recorded once (not for a deferred wash).
+    if (status === 'completed' && !deferred) require('./ops').accrueTurnoverCost(db, db.__cfg, bookingId, kind);
     return { ok: true };
   });
 }

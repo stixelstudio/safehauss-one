@@ -1522,7 +1522,7 @@ function turnSection(b) {
   if (r && r.checkout) h += `<p class="small">Checked out ${esc(new Date(r.checkout.submitted_at).toLocaleString(SHL.loc, { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}${r.checkout.by_host ? ' · manual by host' : ''}
     ${r.checkout.key_photo_file_id ? ` · <a href="#" data-api-href="/api/host/files/${esc(r.checkout.key_photo_file_id)}" target="_blank" rel="noopener">key photo</a>` : ''}${r.checkout.exception_note ? `<br><span class="muted">${esc(r.checkout.exception_note)}</span>` : ''}</p>`;
   if (hk) {
-    h += `<div class="row">${['inspection', 'cleaning', 'laundry'].map(k => `<span class="pill ${HKS[hk.tasks[k].status]}">${k}: ${esc(k === 'inspection' && hk.tasks[k].result ? hk.tasks[k].result.replace('_', ' ') : hk.tasks[k].status.replace('_', ' '))}</span>`).join('')}
+    h += `<div class="row">${['inspection', 'cleaning', 'laundry'].map(k => `<span class="pill ${HKS[hk.tasks[k].status]}">${k}: ${esc(k === 'inspection' && hk.tasks[k].result ? hk.tasks[k].result.replace('_', ' ') : k === 'laundry' && hk.tasks[k].result === 'deferred' ? 'next batch' : hk.tasks[k].status.replace('_', ' '))}</span>`).join('')}
       <span class="pill ${hk.readiness.state === 'ready' ? 'ok' : 'warn'}">unit ${esc(hk.readiness.state)}</span></div>
       <div class="row"><button class="btn btn-line btn-sm" data-hk="${esc(b.id)}">Housekeeping link</button>
       ${hk.tasks.inspection.status !== 'completed' ? '<button class="btn btn-line btn-sm" data-hkx="ok">Inspected myself — all OK</button>' : ''}

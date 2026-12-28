@@ -131,6 +131,18 @@ test('Turnover rates: cleaning/laundry done → ONE payable cost per turnover (n
   assert.equal(row.cleaning_sen + row.laundry_sen, 9500); assert.equal(row.unpaid_sen, 9500);
 });
 
+test('Laundry left for the next batch: task done (unit can be ready), no laundry bill, cleaning bill still recorded', async () => {
+  const s = await turnover();
+  assert.equal((await hk(s.id, '/task/cleaning', { status: 'completed', deferred: true })).status, 400, 'only laundry can be deferred');
+  await hk(s.id, '/task/cleaning', { status: 'completed' });
+  const r = await hk(s.id, '/task/laundry', { status: 'completed', deferred: true });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.tasks.laundry.status, 'completed'); assert.equal(r.json.tasks.laundry.result, 'deferred');
+  const cats = app.db.prepare("SELECT category FROM expenses WHERE booking_id=? AND status<>'void'").all(s.id).map(x => x.category);
+  assert.ok(cats.includes('housekeeping') && !cats.includes('laundry'), 'no laundry bill for a deferred wash: ' + cats);
+  assert.ok(app.db.prepare("SELECT 1 FROM audit_log WHERE action='hk.laundry.deferred' AND entity_id=?").get(s.id), 'audited');
+});
+
 test('Maintenance: suggested schedule, done with invoice → bill + next due; unsafe → unit blocked (shared rooms) → release', async () => {
   const s0 = await host('POST', '/api/host/ops/maintenance', { suggested: true, property_id: 'suterabay' });
   assert.equal(s0.status, 200, s0.text); assert.equal(s0.json.added, 6);
