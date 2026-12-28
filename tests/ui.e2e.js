@@ -365,13 +365,15 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-proof]');
   check('H-tier', (await hp.$$('.tg-host [data-proof]')).length >= 1 && (await hp.$$('.tg-guest [data-proof]')).length === 0 && (await hp.$$('.tg-guest [data-share]')).length >= 1 && (await hp.$$('.bk .tier')).length >= 1,
     'host Today: proof to check under Your move, guest-owed items under Waiting for guest, status chip on every booking row');
-  await hp.click('[data-proof]'); await hp.waitForSelector('#apf');
+  await hp.click('[data-proof]'); await hp.waitForSelector('#pvn');
   await hp.waitForSelector('.proof-img[src^="blob:"]', { timeout: 15000 }).catch(() => {}); // private image loads through the API
   const imgOk = await hp.evaluate(async () => { const i = document.querySelector('.proof-img'); await i.decode().catch(() => {}); return i.naturalWidth > 0; });
   check('P-ui-review', imgOk, 'host sees the proof image next to the expected amounts');
-  await hp.fill('#apf input[name=bank_ref]', 'DEMO-REF-0001');
+  { const n1 = await hp.textContent('#pvn'); await hp.click('#pvx'); await hp.click('#pvx'); const stuck = await hp.textContent('#pvn');
+    await hp.fill('#apf input[name=bank_ref]', 'DEMO-REF-0001'); await hp.click('#pvx');
+    check('PV-steps', /1 of 3|1 daripada 3/.test(n1) && /2 of 3|2 daripada 3/.test(stuck) && /DEMO-REF-0001/.test(await hp.textContent('#pvsum')), 'check payment: proof → bank (needs the bank reference) → approve summary'); }
   await hp.screenshot({ path: `${SHOTS}/host-review-1440.png` });
-  await hp.click('#apf button[type=submit]');
+  await hp.click('button[form=apf]');
   const toastTxt = await hp.waitForSelector('.toast >> text=/SH-OR-|wrong|fail|error/i', { timeout: 15000 }).then(t => t.textContent()).catch(async () => 'no result toast: ' + await hp.textContent('.toast').catch(() => '-'));
   check('P02-ui', /SH-OR-\d{4}-\d{4}/.test(toastTxt) && /SH-DR-/.test(toastTxt) && /SH-RV-/.test(toastTxt), 'Approve & record → ' + toastTxt);
   await hp.waitForSelector('#vqf');

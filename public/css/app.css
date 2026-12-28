@@ -1174,3 +1174,11 @@ body.host { background: #FAF7F2; }
 .nb-r { display: flex; align-items: center; gap: .6rem; font-size: .92rem; }
 .nb-r b { flex: 1; min-width: 0; color: var(--mocha-900); }
 .nb-e { appearance: none; border: 1px solid #EFE4D5; background: #FBF7F2; border-radius: 999px; padding: .25rem .7rem; font: inherit; font-size: .8rem; font-weight: 700; color: var(--mocha-900); cursor: pointer; }
+/* host: check payment in 3 steps */
+.pv .proof-view { background: #fff; border: 1px solid #EFE4D5; border-radius: 20px; padding: .6rem; display: grid; gap: .4rem; justify-items: center; }
+.pv .proof-img { max-height: 46vh; width: auto; max-width: 100%; border-radius: 12px; }
+.pv-says, .pv-sum, .pv-chk { background: #fff; }
+.pv-amt { display: block; font-size: 1.7rem; color: var(--mocha-900); line-height: 1.15; margin: .1rem 0 .2rem; }
+.pv-no { appearance: none; border: 1.5px dashed #E2B7B0; background: #FFF7F6; color: #8A2A1F; font: inherit; font-weight: 700; border-radius: 16px; min-height: 48px; cursor: pointer; }
+.pv-list { margin: .3rem 0 0; padding-left: 1.2rem; display: grid; gap: .35rem; font-size: .92rem; }
+.pv .nb-nav .btn-danger, .pv #rjf .btn { min-height: 48px; border-radius: 999px; }

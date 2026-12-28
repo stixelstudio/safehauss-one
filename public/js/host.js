@@ -1391,27 +1391,57 @@ async function reviewProof(pid) {
   ld.close();
   const p = list.find(x => x.id === pid); if (!p) { toast('Already reviewed'); return refresh(); }
   const exp = p.expected.map(c => `<div class="money-line"><span>${esc(c.description)}</span><span class="mono">${rm(c.open_sen)}</span></div>`).join('');
-  const sh = sheet(`Check payment · ${p.guest}`, `<div class="stack">
-    ${p.status === 'duplicate_hold' ? '<div class="note warn small"><b>This exact image was uploaded before.</b> Only approve if the bank shows a separate, new credit.</div>' : ''}
-    <div class="proof-view"><img data-api-src="/api/host/files/${esc(p.file_id)}" alt="Payment proof from guest" class="proof-img"><a class="small" href="#" data-api-href="/api/host/files/${esc(p.file_id)}" target="_blank" rel="noopener">Open full size</a></div>
-    <div class="card"><div class="small muted">Guest says</div><b>${rm(p.claimed_amount_sen)}</b>${p.claimed_ref ? ' · ref ' + esc(p.claimed_ref) : ''}${p.claimed_date ? ' · ' + esc(d(p.claimed_date)) : ''}
-      <h3 class="mt">Expected</h3>${exp}<div class="money-line total"><span>Due</span><span class="mono">${rm(p.due_sen)}</span></div></div>
-    <div class="note info small">Open your bank app first. Approve only what actually arrived. A proof screenshot is not money.</div>
-    <form id="apf" class="stack" novalidate><div class="grid2">
-      <label class="f">Amount received (RM)<input name="amount" inputmode="decimal" value="${(p.claimed_amount_sen / 100).toFixed(2)}" required></label>
-      <label class="f">Date received<input type="date" name="received_date" value="${SH.todayMyt()}"></label></div>
-      <label class="f">Bank reference (from your bank app)<input name="bank_ref" autocomplete="off" required placeholder="e.g. 0123456789"></label>
-      <div class="seg"><label><input type="radio" name="method" value="bank" ${p.method !== 'duitnow' ? 'checked' : ''}><span>Bank transfer</span></label><label><input type="radio" name="method" value="duitnow" ${p.method === 'duitnow' ? 'checked' : ''}><span>DuitNow QR</span></label></div>
-      <div class="err hidden" id="aperr" role="alert"></div>
-      <button class="btn btn-primary" type="submit">Approve &amp; record</button></form>
-    <details class="card"><summary><b>Not received / wrong?</b></summary><form id="rjf" class="stack"><label class="f">Message to guest<textarea name="reason" rows="2" required placeholder="e.g. We have not received this transfer yet. Please check the account number."></textarea></label>
-      <div class="grid2"><button class="btn btn-line" type="submit" data-k="correction">Ask for new proof</button><button class="btn btn-danger" type="submit" data-k="reject">Reject</button></div></form></details></div>`);
-  const f = sh.el.querySelector('#apf'), key = 'apv-' + p.id;
-  f.onsubmit = (ev) => { ev.preventDefault(); busy(f.querySelector('[type=submit]'), async () => {
+  const PVS = ['Look at the proof', 'Check your bank', 'Approve'];
+  const sh = sheet(`Check payment · ${p.guest}`, `<div class="stack nb pv">
+    <div class="nb-head"><span class="nb-n" id="pvn">Step 1 of 3</span><b class="nb-t" id="pvt">${PVS[0]}</b><div class="nb-bar" aria-hidden="true">${PVS.map((x, i) => `<i data-pvb="${i}"></i>`).join('')}</div></div>
+    <div class="stack" data-pvs="0">
+      ${p.status === 'duplicate_hold' ? '<div class="note warn small"><b>This exact image was uploaded before.</b> Only approve if the bank shows a separate, new credit.</div>' : ''}
+      <div class="proof-view"><img data-api-src="/api/host/files/${esc(p.file_id)}" alt="Payment proof from guest" class="proof-img"><a class="small" href="#" data-api-href="/api/host/files/${esc(p.file_id)}" target="_blank" rel="noopener">Open full size</a></div>
+      <div class="card pv-says"><span class="nx-e">Guest says</span><b class="pv-amt">${rm(p.claimed_amount_sen)}</b><div class="small muted">${p.claimed_ref ? 'ref ' + esc(p.claimed_ref) : ''}${p.claimed_ref && p.claimed_date ? ' · ' : ''}${p.claimed_date ? esc(d(p.claimed_date)) : ''}</div>
+        <h3 class="mt">Expected</h3>${exp}<div class="money-line total"><span>Due</span><span class="mono">${rm(p.due_sen)}</span></div></div>
+      <button type="button" class="pv-no" data-pvgo="x">✋ Not received / wrong?</button></div>
+    <form id="apf" class="stack" novalidate>
+      <div class="stack" data-pvs="1" hidden>
+        <div class="card pv-chk"><span class="nx-e">Before you continue</span><ol class="pv-list"><li>Open your bank app.</li><li>Find this credit: <b>${rm(p.claimed_amount_sen)}</b>${p.claimed_date ? ` · ${esc(d(p.claimed_date))}` : ''}</li><li>Type what actually arrived below. A proof screenshot is not money.</li></ol></div>
+        <div class="form-sec stack"><div class="grid2">
+          <label class="f">Amount received (RM)<input name="amount" inputmode="decimal" value="${(p.claimed_amount_sen / 100).toFixed(2)}" required pattern="\\d+(\\.\\d{1,2})?"></label>
+          <label class="f">Date received<input type="date" name="received_date" value="${SH.todayMyt()}"></label></div>
+          <label class="f">Bank reference (from your bank app)<input name="bank_ref" autocomplete="off" required placeholder="e.g. 0123456789"></label>
+          <div class="seg"><label><input type="radio" name="method" value="bank" ${p.method !== 'duitnow' ? 'checked' : ''}><span>Bank transfer</span></label><label><input type="radio" name="method" value="duitnow" ${p.method === 'duitnow' ? 'checked' : ''}><span>DuitNow QR</span></label></div></div></div>
+      <div class="stack" data-pvs="2" hidden>
+        <div class="card pv-sum" id="pvsum"></div>
+        <div class="note info small">Approving records the money in, issues the receipt and documents, and the guest sees it straight away.</div>
+        <div class="err hidden" id="aperr" role="alert"></div></div>
+    </form>
+    <div class="stack" data-pvs="x" hidden>
+      <form id="rjf" class="stack form-sec"><label class="f">Message to guest<textarea name="reason" rows="3" required placeholder="e.g. We have not received this transfer yet. Please check the account number."></textarea></label>
+        <div class="grid2"><button class="btn btn-line" type="submit" data-k="correction">Ask for new proof</button><button class="btn btn-danger" type="submit" data-k="reject">Reject</button></div></form></div>
+    <div class="nb-nav"><button type="button" class="btn btn-line" id="pvp">‹ Back</button><button type="button" class="btn btn-primary" id="pvx">Next ›</button><button class="btn btn-primary" type="submit" form="apf" hidden>Approve &amp; record</button></div></div>`);
+  const f = sh.el.querySelector('#apf');
+  let pv = 0; const pvEl = (k) => sh.el.querySelector(`[data-pvs="${k}"]`);
+  const pvGo = (k) => { pv = k; ['0', '1', '2', 'x'].forEach(x => { pvEl(x).hidden = String(k) !== x; });
+    const rej = k === 'x';
+    sh.el.querySelector('#pvn').textContent = rej ? 'Payment not received' : `Step ${k + 1} of 3`; sh.el.querySelector('#pvt').textContent = rej ? 'Not received / wrong?' : PVS[k];
+    sh.el.querySelectorAll('[data-pvb]').forEach((x, i) => x.classList.toggle('on', !rej && i <= k));
+    sh.el.querySelector('#pvp').hidden = k === 0; sh.el.querySelector('#pvx').hidden = rej || k === 2; sh.el.querySelector('[form=apf]').hidden = k !== 2;
+    if (k === 2) { const got = Math.round(Number(f.amount.value) * 100), diff = got - p.due_sen;
+      sh.el.querySelector('#pvsum').innerHTML = `<span class="nx-e">You are approving</span><b class="pv-amt">${rm(got)}</b>
+        <div class="money-line"><span>Due</span><span class="mono">${rm(p.due_sen)}</span></div>
+        <div class="money-line"><span>Bank reference</span><span class="mono">${esc(f.bank_ref.value.trim())}</span></div>
+        <div class="money-line"><span>Date received</span><span>${esc(d(f.received_date.value))}</span></div>
+        <div class="money-line"><span>Method</span><span>${f.method.value === 'duitnow' ? 'DuitNow QR' : 'Bank transfer'}</span></div>
+        ${diff < 0 ? `<div class="note warn small">${rm(-diff)} will still be owed after this.</div>` : diff > 0 ? `<div class="note warn small">${rm(diff)} more than due. Check the amount.</div>` : '<div class="note ok small">Matches the amount due.</div>'}`; }
+    sh.el.scrollTop = 0; };
+  sh.el.querySelector('#pvx').onclick = () => { if (pv === 1) { const bad = [...pvEl(1).querySelectorAll('input[required]')].find(x => !x.checkValidity()); if (bad) { bad.reportValidity(); bad.focus(); return; } } pvGo(pv + 1); };
+  sh.el.querySelector('#pvp').onclick = () => pvGo(pv === 'x' ? 0 : pv - 1);
+  sh.el.querySelector('[data-pvgo="x"]').onclick = () => pvGo('x');
+  pvGo(0);
+  const key = 'apv-' + p.id;
+  f.onsubmit = (ev) => { ev.preventDefault(); busy(sh.el.querySelector('[form=apf]'), async () => {
     try {
       const r = await api('POST', `/api/host/proofs/${p.id}/approve`, Object.fromEntries(new FormData(f)), { idem: key + '-' + (f.bank_ref.value || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30) });
       sh.close(); toast(`Recorded · ${r.documents.join(', ')}`); bookingDetail(p.booking_id); refresh();
-    } catch (e) { const el = sh.el.querySelector('#aperr'); el.textContent = e.message; el.classList.remove('hidden'); }
+    } catch (e) { pvGo(2); const el = sh.el.querySelector('#aperr'); el.textContent = e.message; el.classList.remove('hidden'); }
   }); };
   const rj = sh.el.querySelector('#rjf');
   rj.querySelectorAll('[data-k]').forEach(btn => btn.onclick = (ev) => { ev.preventDefault(); if (!rj.reason.value.trim()) return rj.reason.focus();

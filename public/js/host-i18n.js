@@ -196,6 +196,13 @@
     'Download CSV': 'Muat turun CSV', 'Finance OS export': 'Eksport Finance OS', 'Reverse': 'Terbalikkan', 'Reverse record': 'Terbalikkan rekod', 'Reverse bank record': 'Terbalikkan rekod bank',
     'Adds an opposite entry, voids its documents and gives the guest/payee a credit note. Use only for a record that is wrong.': 'Menambah catatan bertentangan, membatalkan dokumennya dan memberi nota kredit kepada tetamu/penerima. Guna hanya untuk rekod yang salah.',
     'Documents marked STAGING are demo samples until the issuer details are approved.': 'Dokumen bertanda STAGING ialah contoh demo sehingga butiran pengeluar diluluskan.',
+    'Find this credit:': 'Cari wang masuk ini:', 'Amount received (RM)': 'Jumlah diterima (RM)', 'Bank reference (from your bank app)': 'Rujukan bank (dari app bank)', 'Method': 'Kaedah',
+    'Approve & record': 'Lulus & rekod', 'e.g. We have not received this transfer yet. Please check the account number.': 'cth. Kami belum terima pindahan ini. Sila semak nombor akaun.',
+    'Look at the proof': 'Lihat bukti', 'Check your bank': 'Semak bank', '✋ Not received / wrong?': '✋ Tidak diterima / salah?',
+    'Payment not received': 'Bayaran tidak diterima', 'Before you continue': 'Sebelum teruskan', 'Open your bank app.': 'Buka app bank anda.',
+    'Type what actually arrived below. A proof screenshot is not money.': 'Taip jumlah yang betul-betul masuk di bawah. Screenshot bukti bukan wang.',
+    'You are approving': 'Anda meluluskan', 'Matches the amount due.': 'Sama dengan jumlah perlu dibayar.',
+    'Approving records the money in, issues the receipt and documents, and the guest sees it straight away.': 'Bila diluluskan, wang masuk direkod, resit dan dokumen dikeluarkan, dan tetamu nampak terus.',
     'Room & dates': 'Bilik & tarikh', 'Guest & source': 'Tetamu & sumber', 'Price & check': 'Harga & semak', 'Step 1 of 3': 'Langkah 1 daripada 3', 'Step 2 of 3': 'Langkah 2 daripada 3', 'Step 3 of 3': 'Langkah 3 daripada 3',
     '‹ Back': '‹ Kembali', 'Next ›': 'Seterusnya ›', 'Edit': 'Ubah', 'Tap Edit next to the room or dates to change them': 'Tekan Ubah di sebelah bilik atau tarikh untuk menukarnya',
     'Viewing is recorded.': 'Setiap paparan direkodkan.', 'Show full details': 'Tunjuk butiran penuh', 'Charges by source': 'Caj ikut sumber', 'Type': 'Jenis', 'When': 'Bila',
@@ -284,6 +291,7 @@
   // text that carries a value: [pattern, replacement]
   const P = [
     [/^Low rating (★+☆*)$/, 'Rating rendah $1'],
+    [/^Check payment · (.+)$/, 'Semak bayaran · $1'],
     [/^(\d+) ratings?$/, '$1 rating'],
     [/^· shown as “(.+)” · (.+)$/, '· dipapar sebagai “$1” · $2'],
     [/^· (.+) · out (.+)$/, '· $1 · keluar $2'],
