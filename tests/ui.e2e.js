@@ -34,6 +34,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await p.click('button[type=submit]');
   await p.waitForSelector('#lerr:not(.hidden)');
   check('S01-ui', (await p.textContent('#lerr')).includes('Wrong'), 'wrong code shows inline error');
+  { await p.click('#lgeye'); const shown = await p.getAttribute('#code', 'type'); await p.click('#lgeye'); const hidden = await p.getAttribute('#code', 'type');
+    check('LG-eye', shown === 'text' && hidden === 'password', 'login: eye button shows and hides the code'); }
   await p.screenshot({ path: `${SHOTS}/host-login-1440.png` });
   await p.fill('#code', CODE);
   await p.click('button[type=submit]');
@@ -495,6 +497,9 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hkp.click('[data-t=cleaning][data-s=completed]'); await hkp.waitForSelector('[data-t=laundry][data-s=completed]');
   await hkp.screenshot({ path: `${SHOTS}/hk-390.png`, fullPage: true });
   check('H05-ui', (await hkp.textContent('body')).includes('Not ready'), 'unit not ready while laundry pending');
+  { await hkp.waitForSelector('.hk-hero .trk-t .c:has-text("Dobi")', { timeout: 8000 }).catch(() => {});
+    const cur = await hkp.textContent('.hk-hero .trk-t .c'), dn = await hkp.$$('.hk-hero .trk-l u.d'), now = await hkp.textContent('.hk-now b');
+    check('HK-track', /Dobi/.test(cur) && dn.length === 2 && /tuala|cadar/i.test(now) && !!(await hkp.$('.hk-step.on [data-t=laundry]')), `housekeeping tracker: inspect ✓ clean ✓, now "${cur}" — ${now.trim()}`); }
   await hkp.close();
   await hp.goto(BASE + '/host#bookings'); await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-decide]');
   await hp.click('.action:has-text("Inspect & refund") [data-decide]'); await hp.waitForSelector('#rvn');

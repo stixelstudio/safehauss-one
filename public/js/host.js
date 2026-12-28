@@ -53,17 +53,18 @@ async function loadUnits() { const u = await api('GET', '/api/host/units'); S.un
 function loginView(msg) {
   app.innerHTML = `${S.staging ? '<div class="staging">STAGING · demo data only</div>' : ''}
   <main class="login"><form class="card stack" id="lf" autocomplete="off">
-    <img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="180" height="75">
-    <div class="row between"><h1>Host access</h1>${SHL.seg()}</div>
-    <label class="f">Host code<input id="code" type="password" inputmode="text" autocomplete="current-password" required autofocus></label>
+    <div class="lg-top"><img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="180" height="75">${SHL.seg()}</div>
+    <div class="lg-h"><span class="lg-ic" aria-hidden="true">🔐</span><div><h1>Host access</h1><p class="small muted">Bookings, payments and refunds in one place.</p></div></div>
+    <label class="f">Host code<span class="lg-pw"><input id="code" type="password" inputmode="text" autocomplete="current-password" required autofocus><button type="button" class="lg-eye" id="lgeye" aria-label="Show code" aria-pressed="false">👁</button></span></label>
     <div id="lerr" class="err ${msg ? '' : 'hidden'}" role="alert">${esc(msg || '')}</div>
-    <button class="btn btn-primary btn-block" type="submit">Enter</button>
-    <p class="small muted">Codes are checked on the server. Never share your code.</p>
+    <button class="btn btn-primary btn-block lg-go" type="submit">Enter</button>
+    <p class="small muted lg-note">🛡️ Codes are checked on the server. Never share your code.</p>
   </form></main>`;
   SHL.wire(app);
+  document.getElementById('lgeye').onclick = (e) => { const i = document.getElementById('code'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; e.currentTarget.setAttribute('aria-pressed', String(show)); e.currentTarget.setAttribute('aria-label', show ? 'Hide code' : 'Show code'); i.focus(); };
   document.getElementById('lf').onsubmit = (ev) => {
     ev.preventDefault();
-    const btn = ev.target.querySelector('button');
+    const btn = ev.target.querySelector('[type=submit]');
     busy(btn, async () => {
       try { const r = await api('POST', '/api/host/login', { code: document.getElementById('code').value }); SH.csrf = r.csrf; S.user = r.user; await loadUnits(); location.hash = '#today'; route(); }
       catch (e) { const el = document.getElementById('lerr'); el.textContent = e.message; el.classList.remove('hidden'); document.getElementById('code').select(); }

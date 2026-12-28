@@ -71,7 +71,7 @@ textarea { min-height: 80px; resize: vertical; }
 
 /* ============ HOST ============ */
 .host { min-height: 100vh; }
-.login { min-height: 100vh; display: grid; place-items: center; padding: 1.25rem; background: var(--cream); }
+.login { min-height: 100vh; display: grid; place-items: center; padding: 1.25rem; background: radial-gradient(120% 60% at 50% 0%, #F3ECE3 0%, var(--cream) 60%); }
 .login .card { width: 100%; max-width: 380px; padding: 1.5rem; }
 .login img { width: 180px; margin: 0 auto 1rem; }
 .shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
@@ -1231,3 +1231,37 @@ body.host { background: #FAF7F2; }
 .cf-facts small { display: block; font-size: .64rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .85; }
 .cf-facts b { display: block; font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cf-facts > div:first-child { grid-column: span 1; } .cf-facts b.mono { font-size: .76rem; letter-spacing: -.01em; }
+
+/* Housekeeping link: hero with tracker + Now, numbered step cards */
+.hk-hero h1 { margin: .1rem 0 0; font-size: 1.5rem; }
+.hk-hero p { margin: 0; }
+.hk-date { align-self: flex-start; background: #F3ECE3; border-radius: 999px; padding: .25rem .7rem; font-size: .8rem; font-weight: 700; }
+.hk-now { border-radius: 14px; padding: .7rem .85rem; background: #EEF5F0; border-left: 4px solid #2D6650; }
+.hk-now small { display: block; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #2D6650; }
+.hk-now b { display: block; margin-top: .15rem; font-size: 1.02rem; }
+.hk-now span { display: block; font-size: .82rem; color: #6B5F57; }
+.hk-step h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.02rem; margin: 0; }
+.hk-n { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #EFE7DC; color: #8A7D72; font-size: .85rem; font-weight: 800; }
+.hk-step.on { border: 2px solid #2D6650; box-shadow: 0 8px 20px rgba(45,102,80,.12); }
+.hk-step.on .hk-n { background: #fff; border: 3px solid #2D6650; color: #2D6650; }
+.hk-step.dn .hk-n { background: #2D6650; color: #fff; }
+.hk-cat { background: #FBF8F3; border-radius: 14px; padding: .65rem .7rem; }
+.hk-cat > .row { gap: .5rem; flex-wrap: wrap; }
+.hk-cat b { display: flex; align-items: center; gap: .45rem; font-size: .9rem; }
+.hk-ce { width: 30px; height: 30px; border-radius: 10px; background: #fff; display: grid; place-items: center; flex: none; }
+.hk-ready.ok { background: #2D6650; color: #fff; } .hk-ready.ok .pill { background: #fff; color: #2D6650; }
+
+/* Host login */
+.login .lg-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.login .lg-top img { width: 120px; height: auto; margin: 0; }
+.login .lg-h { display: flex; gap: .7rem; align-items: center; margin-top: .4rem; }
+.login .lg-h h1 { margin: 0; font-size: 1.45rem; }
+.login .lg-h p { margin: .1rem 0 0; }
+.lg-ic { width: 48px; height: 48px; flex: none; border-radius: 16px; background: #EEF5F0; display: grid; place-items: center; font-size: 1.4rem; }
+.lg-pw { position: relative; display: block; margin-top: .3rem; }
+.lg-pw input { width: 100%; padding-right: 3rem; font-size: 1.05rem; letter-spacing: .04em; }
+.lg-eye { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; font-size: 1.1rem; }
+.lg-eye[aria-pressed="true"] { background: #F3ECE3; }
+.lg-eye:focus-visible { outline: 3px solid #2D6650; }
+.login .lg-go { min-height: 52px; font-size: 1.02rem; }
+.login .lg-note { text-align: center; margin: 0; }

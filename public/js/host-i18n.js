@@ -16,7 +16,7 @@
     'Main': 'Utama', 'Previous month': 'Bulan sebelum', 'Next month': 'Bulan seterusnya', 'New booking': 'Tempahan baru', 'Loading': 'Memuatkan',
     'STAGING · demo data only · no real payments or messages': 'STAGING · data demo sahaja · tiada bayaran atau mesej sebenar',
     'STAGING · demo data only': 'STAGING · data demo sahaja', 'STAGING · first-time setup': 'STAGING · persediaan kali pertama',
-    'Host access': 'Akses host', 'Host code': 'Kod host', 'Enter': 'Masuk',
+    'Host access': 'Akses host', 'Host code': 'Kod host', 'Enter': 'Masuk', 'Bookings, payments and refunds in one place.': 'Tempahan, bayaran dan refund di satu tempat.', '🛡️ Codes are checked on the server. Never share your code.': '🛡️ Kod disemak di server. Jangan kongsi kod anda.', 'Show code': 'Tunjuk kod', 'Hide code': 'Sembunyi kod',
     'Codes are checked on the server. Never share your code.': 'Kod disemak di server. Jangan kongsi kod anda.',
     'Server not reachable': 'Server tidak dapat dihubungi', 'Session ended — enter your code again': 'Sesi tamat — masukkan kod anda semula',
     'First-time setup': 'Persediaan kali pertama', 'Setup token': 'Token persediaan', 'Your name': 'Nama anda', 'Your host code': 'Kod host anda',
