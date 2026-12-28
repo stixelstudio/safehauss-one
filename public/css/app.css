@@ -1208,3 +1208,14 @@ body.host { background: #FAF7F2; }
 .rf-now.warn { background: #FBF1DF; border-left-color: #B7791F; } .rf-now.warn small { color: #8A5A12; }
 .rfc .rf-money { border: 1px solid var(--line); border-radius: 14px; padding: .35rem .8rem; }
 .rfc .rf-money .money-line .mono { white-space: nowrap; }
+
+/* House guide: one topic at a time */
+.hg-l { margin: 0; }
+.hg-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .4rem; }
+.hg-t { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .55rem .15rem; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; color: var(--mocha-900); cursor: pointer; min-height: 76px; }
+.hg-t span { font-size: 1.35rem; line-height: 1; }
+.hg-t b { font-size: .72rem; text-align: center; line-height: 1.2; }
+.hg-t small { font-size: .68rem; color: #8A7D72; font-weight: 700; }
+.hg-t.on { background: #2D6650; border-color: #2D6650; color: #fff; box-shadow: 0 6px 14px rgba(45,102,80,.22); }
+.hg-t.on small { color: rgba(255,255,255,.8); }
+.hg-t:focus-visible { outline: 3px solid #2D6650; outline-offset: 2px; }

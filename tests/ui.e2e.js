@@ -250,6 +250,12 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
     const top = await k.textContent('#s-in.focus .wz-top');
     check('P3-ci', rows === 3 && hidden && /1 (of|daripada) 3/.test(top) && !(await k.isVisible('#s-in .ci-card')), `check-in: small 3-row card on the dashboard, Start opens step 1 of 3 full screen (${top.trim()})`);
     await k.click('#s-in.focus .fx'); await k.waitForTimeout(200); }
+  { await k.evaluate(() => SHG.show('home')); await k.waitForTimeout(300);
+    const tabs = await k.$$eval('#s-home [data-hg]', x => x.map(e => e.dataset.hg)), vis = await k.$$eval('#s-home [data-hgp]', x => x.filter(e => !e.hidden).length);
+    await k.click('#s-home [data-hg="kitchen"]'); const kit = await k.isVisible('#s-home [data-hgp="kitchen"] details.how'), room = await k.isVisible('#s-home [data-hgp="room"]');
+    await k.evaluate(() => SHG.show('rules')); await k.waitForTimeout(300); const rt = await k.$$eval('#s-rules [data-hg]', x => x.length);
+    await k.click('#s-rules [data-hg="care"]'); const care = await k.isVisible('#s-rules [data-hgp="care"] .care');
+    check('GG-tabs', tabs.length >= 4 && vis === 1 && kit && !room && rt >= 2 && care, `house guide in ${tabs.length} topic tabs (one shown at a time; Kitchen has the stove/microwave how-tos); rules in ${rt} tabs`); }
   await k.evaluate(() => SHG.focus('in', 2)); await k.waitForTimeout(150);
   const steps = await k.$$eval('#s-in .gstep', els => els.length), strips = await k.$$eval('#s-in .strip .sp', els => els.length), vbtn = await k.$$eval('#s-in .gstep [data-vid]', els => els.length);
   check('G06-kj-steps', steps >= 8 && strips >= 20 && vbtn === steps, `detailed check-in: ${steps} steps, ${strips} route photos, a video on every step`);

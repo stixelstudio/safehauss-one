@@ -137,6 +137,7 @@ Object.assign(TX.en, {
   rt_n0: 'Your host is inspecting the unit. The result will show here.', rt_n0d: 'Your host is inspecting the unit. Meanwhile, add your refund details below.',
   rt_n1: 'Add your refund details below so your host can send your deposit.', rt_n2: 'Your host is checking your refund details.', rt_n3: 'Your refund is being transferred.',
   rt_ok: 'Refund transferred. The refund receipt and deposit statement are in My documents.', rt_zero: 'No refund is due — see the deductions below.', rt_docs: 'My documents', rt_why: 'How it was worked out',
+  hg: { room: 'Room', kitchen: 'Kitchen', door: 'Door & rubbish', fac: 'Facilities', vid: 'Videos' }, hg_pick: 'Pick a topic', rt_tabs: { rules: 'Rules', care: 'Look after it', fees: 'Charges' },
   rs_received: 'Deposit received', rs_ded: 'Deductions', rs_refund: 'Refund', rs_credit: 'Overpayment returned', rs_photo: 'Photo', rs_review: 'Ask the host to review', rs_reviewmsg: 'What should the host check?', rs_send: 'Send', rs_dest: 'Refund to',
 });
 Object.assign(TX.ms, {
@@ -156,6 +157,7 @@ Object.assign(TX.ms, {
   rt_n0: 'Host sedang periksa unit. Keputusan akan dipaparkan di sini.', rt_n0d: 'Host sedang periksa unit. Sementara itu, isi butiran refund di bawah.',
   rt_n1: 'Isi butiran refund di bawah supaya host boleh pindahkan deposit anda.', rt_n2: 'Host sedang semak butiran refund anda.', rt_n3: 'Refund anda sedang dipindahkan.',
   rt_ok: 'Refund sudah dipindahkan. Resit refund dan penyata deposit ada dalam Dokumen saya.', rt_zero: 'Tiada refund — lihat potongan di bawah.', rt_docs: 'Dokumen saya', rt_why: 'Cara ia dikira',
+  hg: { room: 'Bilik', kitchen: 'Dapur', door: 'Pintu & sampah', fac: 'Kemudahan', vid: 'Video' }, hg_pick: 'Pilih topik', rt_tabs: { rules: 'Peraturan', care: 'Jaga rumah', fees: 'Caj' },
   rs_received: 'Deposit diterima', rs_ded: 'Potongan', rs_refund: 'Refund', rs_credit: 'Lebihan bayaran dipulangkan', rs_photo: 'Gambar', rs_review: 'Minta host semak semula', rs_reviewmsg: 'Apa yang perlu host semak?', rs_send: 'Hantar', rs_dest: 'Refund ke',
 });
 Object.assign(TX.en, {
@@ -1259,6 +1261,18 @@ const TIP_E = [[/aircond|air-cond/i, '❄️'], [/airflow|fan/i, '🌬️'], [/c
   [/garden|taman/i, '🌿'], [/wi-?fi/i, '📶'], [/card|key|kad/i, '🔑'], [/your space|ruang anda/i, '🏠'], [/gym/i, '🏋️'], [/door|pintu/i, '🚪']];
 const IC_E = { sun: '☀️', info: 'ℹ️', cook: '🍳', key: '🔑', bulb: '💡', trash: '🗑️', home: '🏠', lock: '🔒', pool: '🏊', kid: '🛝', moon: '🕌', wifi: '📶', door: '🚪', car: '🚗', tv: '📺', bath: '🛁', users: '👥', view: '🌇' };
 const tipE = (x) => { const s = (x.t && (x.t.en + ' ' + (x.t.ms || ''))) || ''; const hit = TIP_E.find(([re]) => re.test(s)); return hit ? hit[1] : (IC_E[x.ic] || '✨'); };
+const HG_E = { kitchen: ['🚰', '🧊', '🍴', '🍳'], door: ['🔐', '🗑️', '🚫', '📦', '🚪', '🔒'] };
+const HG_IC = { room: '🛏️', kitchen: '🍳', door: '🚪', fac: '🏢', vid: '▶️' };
+const hgTabs = {};
+// Topic tabs: one pane at a time; the pick survives re-renders.
+function topicTabs(id, list) {
+  const keys = list.filter(x => x.html);
+  if (!keys.length) return '';
+  if (keys.length === 1) return keys[0].html;
+  const on = keys.some(x => x.k === hgTabs[id]) ? hgTabs[id] : keys[0].k;
+  return `<div class="stack hg" data-hgid="${id}"><p class="small muted hg-l">${esc(T().hg_pick)}</p><div class="hg-tabs" role="tablist">${keys.map(x => `<button type="button" role="tab" class="hg-t${x.k === on ? ' on' : ''}" data-hg="${x.k}" aria-selected="${x.k === on}"><span aria-hidden="true">${x.ic}</span><b>${esc(x.label)}</b>${x.n != null ? `<small>${x.n}</small>` : ''}</button>`).join('')}</div>
+    ${keys.map(x => `<div class="stack hg-p" role="tabpanel" data-hgp="${x.k}" ${x.k === on ? '' : 'hidden'}>${x.html}</div>`).join('')}</div>`;
+}
 function homeHtml() {
   const c = V.content, t = T();
   // Short tips first, unless the full house guide already covers the same item (no repeats).
@@ -1267,13 +1281,19 @@ function homeHtml() {
   const tips = (c.homeTips || []).filter(x => !gt.some(g => g.startsWith(L(x.t).toLowerCase())) && !ge.has(tipE(x)));
   const items = [...tips, ...guide];
   const card = (x, extra = '') => `<div class="tip"><span class="tip-e" aria-hidden="true">${tipE(x)}</span><div><b>${esc(L(x.t))}</b>${extra}<div class="small">${esc(L(x.d || x.notes || ''))}</div></div></div>`;
-  let h = items.length ? `<div class="tips">${items.map(x => card(x)).join('')}</div>` : '';
-  if (c.lockTip) h += `<div class="note info small">🔐 ${esc(L(c.lockTip))}</div>`;
-  h += howtoHtml();
-  if (c.facilities && c.facilities.length) h += `<h3>🏢 ${esc(t.cats.facilities)}</h3><div class="tips">${c.facilities.map(f => card(f, `<div class="tip-meta">${f.where ? `<span>📍 ${esc(L(f.where))}</span>` : ''}${f.hours ? `<span>🕘 ${esc(L(f.hours))}</span>` : ''}</div>`)).join('')}</div>`;
+  const grpOf = (x) => { const e = tipE(x); return HG_E.kitchen.includes(e) ? 'kitchen' : HG_E.door.includes(e) ? 'door' : 'room'; };
+  const tiles = (arr) => arr.length ? `<div class="tips">${arr.map(x => card(x)).join('')}</div>` : '';
   const tut = c.tutorials.filter(v => v.group === 'house' || v.group === 'co-before');
-  if (tut.length) h += `<div class="stack">${tut.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
-  return `<div class="stack">${h}</div>`;
+  // One topic at a time: Room · Kitchen · Door & rubbish · Facilities · Videos
+  const panes = {
+    room: tiles(items.filter(x => grpOf(x) === 'room')),
+    kitchen: tiles(items.filter(x => grpOf(x) === 'kitchen')) + howtoHtml(),
+    door: tiles(items.filter(x => grpOf(x) === 'door')) + (c.lockTip ? `<div class="note info small">🔐 ${esc(L(c.lockTip))}</div>` : ''),
+    fac: (c.facilities || []).length ? `<div class="tips">${c.facilities.map(f => card(f, `<div class="tip-meta">${f.where ? `<span>📍 ${esc(L(f.where))}</span>` : ''}${f.hours ? `<span>🕘 ${esc(L(f.hours))}</span>` : ''}</div>`)).join('')}</div>` : '',
+    vid: tut.length ? `<div class="stack">${tut.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>` : '',
+  };
+  const n = { room: items.filter(x => grpOf(x) === 'room').length, kitchen: items.filter(x => grpOf(x) === 'kitchen').length + (c.howto || []).length, door: items.filter(x => grpOf(x) === 'door').length, fac: (c.facilities || []).length, vid: tut.length };
+  return topicTabs('home', Object.keys(panes).map(k => ({ k, ic: HG_IC[k], label: t.hg[k], n: n[k], html: panes[k] })));
 }
 const RULE_E = { nosmoke: '🚭', paw: '🐾', party: '🔇', ban: '🚫', moon: '🌙', bulb: '💡', trash: '🗑️', bed: '🛏️', bath: '🚿', broom: '🧹', alert: '⚠️', sofa: '🛋️', users: '👥', kid: '🧒', clock: '⏰', cook: '🍳', key: '🔑', door: '🚪' };
 const RULE_KEY = new Set(['nosmoke', 'trash', 'bath', 'alert', 'users', 'clock']);
@@ -1318,7 +1338,11 @@ function rulesPosterHtml() {
   </div>`;
 }
 function rulesHtml() {
-  if ((V.content.rules || []).length) return `<div class="stack">${accessPosterHtml()}${rulesPosterHtml()}${careHtml()}${chargesHtml()}</div>`;
+  const t = T(), c = V.content;
+  if ((c.rules || []).length) return topicTabs('rules', [
+    { k: 'rules', ic: '📋', label: t.rt_tabs.rules, html: accessPosterHtml() + rulesPosterHtml() },
+    { k: 'care', ic: '🏠', label: t.rt_tabs.care, html: careHtml() },
+    { k: 'fees', ic: '⚠️', label: t.rt_tabs.fees, html: chargesHtml() }]);
   return rulesListHtml();
 }
 function chargesHtml() {
@@ -1496,6 +1520,9 @@ function wireVideos(root) {
 
 // ---------- events ----------
 function wire() {
+  app.querySelectorAll('[data-hg]').forEach(b => b.onclick = () => { const root = b.closest('.hg'), k = b.dataset.hg; hgTabs[root.dataset.hgid] = k;
+    root.querySelectorAll('[data-hg]').forEach(x => { const y = x === b; x.classList.toggle('on', y); x.setAttribute('aria-selected', String(y)); });
+    root.querySelectorAll('[data-hgp]').forEach(p => { p.hidden = p.dataset.hgp !== k; }); });
   app.querySelectorAll('[data-fl-open]').forEach(x => x.onclick = () => flowRate());
   app.querySelectorAll('[data-fl-receipt]').forEach(x => x.onclick = () => showSec('pay'));
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; try { localStorage.setItem('sh1_lang', lang); } catch {} document.documentElement.lang = lang === 'ms' ? 'ms' : 'en'; render(); });
