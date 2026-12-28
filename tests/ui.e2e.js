@@ -487,8 +487,9 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('H05-ui', (await hkp.textContent('body')).includes('Not ready'), 'unit not ready while laundry pending');
   await hkp.close();
   await hp.goto(BASE + '/host#bookings'); await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-decide]');
-  await hp.click('.action:has-text("Inspect & refund") [data-decide]'); await hp.waitForSelector('#dcf');
-  await hp.click('#addr');
+  await hp.click('.action:has-text("Inspect & refund") [data-decide]'); await hp.waitForSelector('#rvn');
+  check('RV-steps', /1 of 2|1 daripada 2/.test(await hp.textContent('#rvn')) && await hp.isVisible('[data-dk=ok]') && !(await hp.isVisible('#dcf')), 'inspect & refund opens on "What was found" with All good / Deduct choices');
+  await hp.click('[data-dk=ded]');
   await hp.fill('.ded input[name=reason]', 'Aircond left running');
   await hp.fill('.ded input[name=amount]', '10');
   await hp.selectOption('.ded select[name=ev]', { index: 1 });
@@ -496,6 +497,13 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hp.screenshot({ path: `${SHOTS}/host-decide-1440.png` });
   await hp.click('#dcs');
   await hp.waitForSelector('[data-rf=verify]');
+  { const cur = await hp.textContent('.sheet .rtrk .trk-t .c'), done = await hp.$$('.sheet .rtrk u.d');
+    check('RV-track', /Guest details|Butiran tetamu/.test(cur) && done.length === 2, `checkout tracker: inspection ✓, deductions ✓, now "${cur.trim()}"`); }
+  { const bid = await hp.getAttribute('.sheet [data-decide]', 'data-decide');
+    await hp.click('.sheet [data-decide]'); const opened = await hp.waitForSelector('#rvn', { timeout: 8000 }).then(() => true).catch(() => false);
+    check('RV-sheet-btn', opened, '"Change decision" inside the booking sheet opens the decide steps');
+    await hp.keyboard.press('Escape'); await hp.waitForSelector('#rvn', { state: 'detached' });
+    await hp.click(`[data-bk="${bid}"] >> nth=0`); await hp.waitForSelector('[data-rf=verify]'); await hp.click('.sheet [data-bst="out"]').catch(() => {}); }
   await hp.click('[data-rf=reveal]'); await hp.waitForSelector('#reveal b');
   check('R-ui-reveal', (await hp.textContent('#reveal')).includes('123456789012'), 'host can reveal full account (audited)');
   await hp.click('[data-rf=verify]'); await hp.waitForSelector('#tff');

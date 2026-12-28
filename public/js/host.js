@@ -1302,6 +1302,8 @@ async function bookingDetail(id) {
   wireTurn(sh, b);
   sh.el.querySelectorAll('[data-proof]').forEach(x => x.onclick = () => { sh.close(); reviewProof(x.dataset.proof); });
   sh.el.querySelectorAll('[data-treq]').forEach(x => x.onclick = () => { sh.close(); timeSheet(x.dataset.treq); });
+  sh.el.querySelectorAll('[data-decide]').forEach(x => x.onclick = () => { sh.close(); decideSheet(x.dataset.decide); });
+  sh.el.querySelectorAll('[data-hk]').forEach(x => x.onclick = () => hkSheet(x.dataset.hk));
   sh.el.querySelectorAll('[data-acc]').forEach(x => x.onclick = () => {
     const rel = x.dataset.acc === 'release';
     let reason = 'Released by host';
@@ -1484,10 +1486,29 @@ const RST = { awaiting_inspection: ['info', 'Waiting for inspection'], awaiting_
   transferred: ['ok', 'Transferred'], failed: ['bad', 'Transfer failed'], zero: ['ok', 'No refund due'], disputed: ['bad', 'Guest asked for review'] };
 const HKS = { pending: '', in_progress: 'info', completed: 'ok' };
 const CATL = { keys: 'Keys / card', appliances: 'Aircond / appliances', damage: 'Damage / missing', smoking_stains: 'Smoking / stains', kitchen_rubbish: 'Kitchen / rubbish', linen_towels: 'Towels / linen', other: 'Other' };
+// Where the refund is: inspection → deductions → guest's refund details → transfer (4 = all done)
+const RTS = ['Inspection', 'Deductions', 'Guest details', 'Transfer'];
+function refundStep(b) {
+  const r = b.refund, hk = b.housekeeping, rs = b.status.refund;
+  if (hk && ['pending', 'in_progress'].includes(hk.tasks.inspection.status)) return 0;
+  if (!r || ['awaiting_inspection', 'disputed'].includes(rs)) return 1;
+  if (['awaiting_details', 'under_review'].includes(rs)) return 2;
+  if (['ready', 'failed'].includes(rs)) return 3;
+  return 4;
+}
+const RNOW = ['Get the unit inspected (send the housekeeping link, or inspect it yourself).', 'Decide the refund: full refund, or deductions with evidence.', 'Waiting for the guest to give refund details.', 'Transfer the refund in your bank app, then confirm here.', 'Refund finished.'];
+function refundTrack(b) {
+  if (!b.refund && !b.housekeeping) return '';
+  const k = refundStep(b), rs = b.status.refund;
+  const now = k === 2 && rs === 'under_review' ? 'Check the refund name in your bank app, then verify.' : k === 1 && rs === 'disputed' ? 'The guest asked you to review the decision.' : RNOW[k];
+  return `<div class="trk rtrk"><div class="trk-l">${RTS.map((x, i) => `${i ? `<i class="${i <= k ? 'd' : ''}"></i>` : ''}<u class="${i < k ? 'd' : i === k ? 'c' : ''}">${i < k ? '✓' : i + 1}</u>`).join('')}</div>
+    <div class="trk-t">${RTS.map((x, i) => `<span class="${i === k ? 'c' : ''}">${x}</span>`).join('')}</div></div>
+    <div class="rnow ${k === 4 ? 'ok' : ''}"><span class="nx-e">${k === 4 ? 'Done' : 'Now'}</span><b>${now}</b></div>`;
+}
 function turnSection(b) {
   const r = b.refund, hk = b.housekeeping;
   if (!r && !hk) return '';
-  let h = '<div class="card stack"><h3>Checkout &amp; refund</h3>';
+  let h = '<div class="card stack"><h3>Checkout &amp; refund</h3>' + refundTrack(b);
   if (r && r.checkout) h += `<p class="small">Checked out ${esc(new Date(r.checkout.submitted_at).toLocaleString(SHL.loc, { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}${r.checkout.by_host ? ' · manual by host' : ''}
     ${r.checkout.key_photo_file_id ? ` · <a href="#" data-api-href="/api/host/files/${esc(r.checkout.key_photo_file_id)}" target="_blank" rel="noopener">key photo</a>` : ''}${r.checkout.exception_note ? `<br><span class="muted">${esc(r.checkout.exception_note)}</span>` : ''}</p>`;
   if (hk) {
@@ -1559,24 +1580,38 @@ async function decideSheet(id) {
   const fOpts = `<option value="">Evidence: choose inspection photo…</option>${r.findings.filter(f => f.evidence_file_id).map(f => `<option value="${esc(f.id)}">${esc(CATL[f.category] || f.category)} — ${esc(f.description.slice(0, 40))}</option>`).join('')}<option value="upload">Upload another photo</option>`;
   const row = () => `<div class="ded card stack"><div class="grid2"><label class="f">Reason<input name="reason" list="dsug" required></label><label class="f">Amount (RM)<input name="amount" inputmode="decimal" required></label></div>
     <select name="ev" aria-label="Evidence">${fOpts}</select><input type="file" name="evf" accept="image/*" class="hidden" aria-label="Evidence photo"><button type="button" class="btn btn-soft btn-sm" data-rm>Remove</button></div>`;
-  const sh = sheet(`Inspect & refund · ${b.guest.name}`, `<div class="stack">
-    <div class="money-line"><span>Deposit held</span><span class="mono">${rm(held)}</span></div>${r.credit_sen ? `<div class="money-line"><span>Overpayment to return</span><span class="mono">${rm(r.credit_sen)}</span></div>` : ''}
-    ${r.findings.length ? `<div class="stack">${r.findings.map(f => `<div class="row">${f.evidence_file_id ? `<img class="thumb" data-api-src="/api/host/files/${esc(f.evidence_file_id)}" alt="">` : ''}<span class="small"><b>${esc(CATL[f.category] || f.category)}</b> · ${esc(f.description)}</span></div>`).join('')}</div>` : '<div class="note ok small">Inspection: all OK.</div>'}
-    <form id="dcf" class="stack" novalidate><datalist id="dsug">${SUGGEST.map(x => `<option value="${esc(x[0])}">${x[1] ? `suggested RM${x[1]}–${x[2]}` : 'actual cost'}</option>`).join('')}</datalist>
+  const sh = sheet(`Inspect & refund · ${b.guest.name}`, `<div class="stack nb rv">
+    <div class="nb-head"><span class="nb-n" id="rvn">Step 1 of 2</span><b class="nb-t" id="rvt">What was found</b><div class="nb-bar nb-bar2" aria-hidden="true"><i data-rvb="0"></i><i data-rvb="1"></i></div></div>
+    <div class="stack" data-rvs="0">
+      <div class="card rv-held"><span class="nx-e">Deposit held</span><b class="pv-amt">${rm(held)}</b>${r.credit_sen ? `<div class="money-line"><span>Overpayment to return</span><span class="mono">${rm(r.credit_sen)}</span></div>` : ''}</div>
+      <div class="card stack"><h3>Inspection</h3>
+    ${r.findings.length ? `<div class="stack">${r.findings.map(f => `<div class="row">${f.evidence_file_id ? `<img class="thumb" data-api-src="/api/host/files/${esc(f.evidence_file_id)}" alt="">` : ''}<span class="small"><b>${esc(CATL[f.category] || f.category)}</b> · ${esc(f.description)}</span></div>`).join('')}</div>` : '<div class="note ok small">Inspection: all OK.</div>'}</div>
+      <button type="button" class="rv-c rv-ok" data-dk="ok"><span>✅</span><span><b>All good</b><small>Full refund ${rm(held + (r.credit_sen || 0))}</small></span><span aria-hidden="true">›</span></button>
+      <button type="button" class="rv-c" data-dk="ded"><span>➖</span><span><b>Deduct for damage or rule breaks</b><small>With a reason, amount and photo</small></span><span aria-hidden="true">›</span></button></div>
+    <form id="dcf" class="stack" novalidate data-rvs="1" hidden><datalist id="dsug">${SUGGEST.map(x => `<option value="${esc(x[0])}">${x[1] ? `suggested RM${x[1]}–${x[2]}` : 'actual cost'}</option>`).join('')}</datalist>
       <div id="rows"></div><button type="button" class="btn btn-line btn-sm" id="addr">+ Add deduction</button>
       <p class="small muted">Suggestions are not approved policy. Only charge what the house rules disclose, with evidence. Normal cleaning/laundry is never charged.</p>
-      <div class="money-line total"><span>Refund to guest</span><span class="mono" id="rtot"></span></div>
-      <div class="err hidden" id="dcerr" role="alert"></div><button class="btn btn-primary" type="submit" id="dcs"></button></form></div>`);
+      <div class="card rv-tot"><div class="money-line"><span>Deposit held</span><span class="mono">${rm(held + (r.credit_sen || 0))}</span></div><div class="money-line total"><span>Refund to guest</span><span class="mono" id="rtot"></span></div></div>
+      <div class="err hidden" id="dcerr" role="alert"></div></form>
+    <div class="nb-nav"><button type="button" class="btn btn-line" id="rvp" hidden>‹ Back</button><button class="btn btn-primary" type="submit" form="dcf" id="dcs" hidden></button></div></div>`);
   const f = sh.el.querySelector('#dcf'), rows = f.querySelector('#rows');
   const calc = () => { const ded = [...rows.querySelectorAll('[name=amount]')].reduce((s, i) => s + Math.round((parseFloat(i.value) || 0) * 100), 0);
     const ref = held - ded + (r.credit_sen || 0); f.querySelector('#rtot').textContent = ded > held ? 'More than deposit held!' : rm(ref);
-    f.querySelector('#dcs').textContent = rows.children.length ? `Approve deductions · refund ${rm(Math.max(0, ref))}` : `All good — full refund ${rm(held + (r.credit_sen || 0))}`; };
+    sh.el.querySelector('#dcs').textContent = rows.children.length ? `Approve deductions · refund ${rm(Math.max(0, ref))}` : `All good — full refund ${rm(held + (r.credit_sen || 0))}`; };
   const add = () => { rows.insertAdjacentHTML('beforeend', row()); const el = rows.lastElementChild;
     el.querySelector('[data-rm]').onclick = () => { el.remove(); calc(); };
     el.querySelector('[name=ev]').onchange = (e) => el.querySelector('[name=evf]').classList.toggle('hidden', e.target.value !== 'upload'); calc(); };
   f.querySelector('#addr').onclick = add;
   f.addEventListener('input', calc); calc();
-  f.onsubmit = (ev) => { ev.preventDefault(); busy(f.querySelector('#dcs'), async () => {
+  const rvGo = (k) => { sh.el.querySelectorAll('[data-rvs]').forEach(x => { x.hidden = x.dataset.rvs !== String(k); });
+    sh.el.querySelector('#rvn').textContent = `Step ${k + 1} of 2`; sh.el.querySelector('#rvt').textContent = k ? 'Deductions' : 'What was found';
+    sh.el.querySelectorAll('[data-rvb]').forEach((x, i) => x.classList.toggle('on', i <= k));
+    sh.el.querySelector('#rvp').hidden = !k; sh.el.querySelector('#dcs').hidden = !k; sh.el.scrollTop = 0; };
+  sh.el.querySelector('[data-dk="ok"]').onclick = () => { rows.innerHTML = ''; calc(); rvGo(1); };
+  sh.el.querySelector('[data-dk="ded"]').onclick = () => { if (!rows.children.length) add(); rvGo(1); const x = rows.querySelector('input'); if (x) x.focus({ preventScroll: true }); };
+  sh.el.querySelector('#rvp').onclick = () => rvGo(0);
+  rvGo(0);
+  f.onsubmit = (ev) => { ev.preventDefault(); busy(sh.el.querySelector('#dcs'), async () => {
     try {
       const deductions = [];
       for (const el of rows.children) {

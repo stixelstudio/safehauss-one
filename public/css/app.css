@@ -1182,3 +1182,14 @@ body.host { background: #FAF7F2; }
 .pv-no { appearance: none; border: 1.5px dashed #E2B7B0; background: #FFF7F6; color: #8A2A1F; font: inherit; font-weight: 700; border-radius: 16px; min-height: 48px; cursor: pointer; }
 .pv-list { margin: .3rem 0 0; padding-left: 1.2rem; display: grid; gap: .35rem; font-size: .92rem; }
 .pv .nb-nav .btn-danger, .pv #rjf .btn { min-height: 48px; border-radius: 999px; }
+/* host: refund tracker + 2-step decide */
+.rtrk { margin: .2rem 0 .1rem; }
+.rnow { background: #FBF7F2; border-radius: 14px; padding: .6rem .75rem; display: grid; gap: .1rem; }
+.rnow b { color: var(--mocha-900); font-size: .95rem; } .rnow.ok { background: #EEF6F1; }
+.nb-bar2 { grid-template-columns: 1fr 1fr; }
+.rv-held, .rv-tot { background: #fff; }
+.rv-c { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: left; background: #fff; border: 1.5px solid #EFE4D5; border-radius: 18px; padding: .85rem .9rem; font: inherit; color: var(--ink); cursor: pointer; min-height: 64px; }
+.rv-c > span:first-child { font-size: 1.3rem; } .rv-c > span:nth-child(2) { flex: 1; } .rv-c b { display: block; color: var(--mocha-900); } .rv-c small { display: block; color: var(--ink-2); }
+.rv-c > span:last-child { font-size: 1.4rem; color: var(--mocha-900); }
+.rv-ok { border-color: #B9D6C8; background: #F5FBF7; }
+.rv .nb-nav #dcs { flex: 1; }
