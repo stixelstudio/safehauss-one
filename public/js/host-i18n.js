@@ -195,6 +195,8 @@
     'Download CSV': 'Muat turun CSV', 'Finance OS export': 'Eksport Finance OS', 'Reverse': 'Terbalikkan', 'Reverse record': 'Terbalikkan rekod', 'Reverse bank record': 'Terbalikkan rekod bank',
     'Adds an opposite entry, voids its documents and gives the guest/payee a credit note. Use only for a record that is wrong.': 'Menambah catatan bertentangan, membatalkan dokumennya dan memberi nota kredit kepada tetamu/penerima. Guna hanya untuk rekod yang salah.',
     'Documents marked STAGING are demo samples until the issuer details are approved.': 'Dokumen bertanda STAGING ialah contoh demo sehingga butiran pengeluar diluluskan.',
+    'Room & dates': 'Bilik & tarikh', 'Guest & source': 'Tetamu & sumber', 'Price & check': 'Harga & semak', 'Step 1 of 3': 'Langkah 1 daripada 3', 'Step 2 of 3': 'Langkah 2 daripada 3', 'Step 3 of 3': 'Langkah 3 daripada 3',
+    '‹ Back': '‹ Kembali', 'Next ›': 'Seterusnya ›', 'Edit': 'Ubah', 'Tap Edit next to the room or dates to change them': 'Tekan Ubah di sebelah bilik atau tarikh untuk menukarnya',
     'Viewing is recorded.': 'Setiap paparan direkodkan.', 'Show full details': 'Tunjuk butiran penuh', 'Charges by source': 'Caj ikut sumber', 'Type': 'Jenis', 'When': 'Bila',
     'No date': 'Tiada tarikh', 'all months': 'semua bulan', 'Saved': 'Disimpan', 'saved': 'disimpan', 'Save': 'Simpan', 'Add': 'Tambah', 'Remove': 'Buang',
     'No changes': 'Tiada perubahan', 'Up to date': 'Terkini', 'Import': 'Import', 'Imported': 'Diimport', 'Preview': 'Pratonton', 'Report': 'Laporan', 'Reports': 'Laporan',

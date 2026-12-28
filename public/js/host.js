@@ -1002,29 +1002,36 @@ const refresh = () => rerender(); // redraw the screen behind; waits until open 
 function bookingForm(pre = {}) {
   const today = SH.todayMyt(); const ci = pre.date || today;
   const units = S.units;
-  const html = `<form id="bf" class="stack" novalidate>
+  const NBS = ['Room & dates', 'Guest & source', 'Price & check'];
+  const html = `<form id="bf" class="stack nb" novalidate>
+    <div class="nb-head"><span class="nb-n" id="nbn">Step 1 of 3</span><b class="nb-t" id="nbt">${NBS[0]}</b><div class="nb-bar" aria-hidden="true">${NBS.map((x, i) => `<i data-nbb="${i}"></i>`).join('')}</div></div>
+    <div class="nb-s stack" data-nbs="0">
     <div class="form-sec"><fieldset class="fs"><legend>Where</legend><div class="seg" role="radiogroup">${units.map((u, i) => `<label><input type="radio" name="unit_id" value="${esc(u.id)}" ${(pre.unit ? u.id === pre.unit : i === 0) ? 'checked' : ''}><span>${esc(unitShort[u.id] || u.name)}</span></label>`).join('')}</div></fieldset></div>
     <div class="form-sec stack"><fieldset class="fs"><legend>When</legend>
       <div class="grid2"><label class="f">Check-in<input type="date" name="checkin_date" value="${ci}" min="${SH.addDays(today, -60)}" required></label>
       <label class="f">Check-out<input type="date" name="checkout_date" value="${SH.addDays(ci, 1)}" required></label>
       <label class="f">Check-in time<input type="time" name="checkin_time" value="15:00" step="900"></label>
       <label class="f">Check-out time<input type="time" name="checkout_time" value="11:00" step="900"></label></div>
-      <div class="grid2"><label class="f">Guests<input type="number" name="pax" value="2" min="1" max="7" inputmode="numeric" required></label><div class="small muted" id="nights"></div></div></fieldset></div>
+      <div class="grid2"><label class="f">Guests<input type="number" name="pax" value="2" min="1" max="7" inputmode="numeric" required></label><div class="small muted" id="nights"></div></div></fieldset></div></div>
+    <div class="nb-s stack" data-nbs="1" hidden>
     <div class="form-sec stack"><fieldset class="fs"><legend>Guest</legend>
       <label class="f">Name<input name="guest_name" autocomplete="off" required></label>
       <div class="grid2"><label class="f">WhatsApp<input name="guest_phone" type="tel" inputmode="tel" placeholder="012-345 6789 or +44…" required></label>
       <label class="f">Email <span class="opt">(optional)</span><input name="guest_email" type="email" inputmode="email"></label></div></fieldset></div>
-    <div class="form-sec stack"><fieldset class="fs"><legend>Money</legend>
-      <div class="grid2"><label class="f">Booking value (RM)<input name="internal_value" inputmode="decimal" placeholder="0.00"></label>
-      <label class="f">Refundable deposit (RM)<input name="deposit" inputmode="decimal" value="100"></label></div>
-      <div id="extras" class="stack"></div><button type="button" class="btn btn-soft btn-sm" id="addx">${icon('plus')} Add extra charge</button></fieldset></div>
     <div class="form-sec stack"><fieldset class="fs"><legend>Source</legend><div class="seg" role="radiogroup">
       <label><input type="radio" name="source" value="direct" checked><span>Direct</span></label><label><input type="radio" name="source" value="agoda"><span>Agoda</span></label><label><input type="radio" name="source" value="airbnb"><span>Airbnb</span></label></div>
       <label class="f hidden" id="pref">Platform reference <span class="opt">(optional)</span><input name="platform_ref" autocomplete="off"></label>
       <label class="f">Remarks <span class="opt">(internal, optional)</span><input name="remarks" autocomplete="off"></label></fieldset></div>
+    </div>
+    <div class="nb-s stack" data-nbs="2" hidden>
+    <div class="card nb-rev" id="nbrev"></div>
+    <div class="form-sec stack"><fieldset class="fs"><legend>Money</legend>
+      <div class="grid2"><label class="f">Booking value (RM)<input name="internal_value" inputmode="decimal" placeholder="0.00"></label>
+      <label class="f">Refundable deposit (RM)<input name="deposit" inputmode="decimal" value="100"></label></div>
+      <div id="extras" class="stack"></div><button type="button" class="btn btn-soft btn-sm" id="addx">${icon('plus')} Add extra charge</button></fieldset></div>
     <div class="card stack" id="sum" aria-live="polite"></div>
-    <div id="berr" class="err hidden" role="alert"></div>
-    <button class="btn btn-primary btn-block" type="submit">Create booking</button></form>`;
+    <div id="berr" class="err hidden" role="alert"></div></div>
+    <div class="nb-nav"><button type="button" class="btn btn-line" id="nbp">‹ Back</button><button type="button" class="btn btn-primary" id="nbx">Next ›</button><button class="btn btn-primary" type="submit" hidden>Create booking</button></div></form>`;
   const sh = sheet('New booking', html);
   const f = sh.el.querySelector('#bf');
   const idem = 'bk-' + uid();
@@ -1055,12 +1062,32 @@ function bookingForm(pre = {}) {
     const allowed = src === 'direct' || (pol && pol.allow_offplatform);
     if (allowed) { if (sen(val('deposit'))) lines.push(['Refundable deposit', sen(val('deposit'))]); extras().forEach(x => sen(x.amount) && lines.push([x.description || 'Extra', sen(x.amount)])); }
     const total = lines.reduce((s, l) => s + l[1], 0);
+    const revHtml = `<div class="nb-r"><span>🏠</span><b>${esc(unitShort[unit.id] || unit.name)}</b><button type="button" class="nb-e" data-nbgo="0">Edit</button></div>
+      <div class="nb-r"><span>📅</span><b>${n > 0 ? esc(d(val('checkin_date'), { weekday: 'short', day: 'numeric', month: 'short' })) + ' → ' + esc(d(val('checkout_date'), { weekday: 'short', day: 'numeric', month: 'short' })) + ` · ${n}n · ${esc(val('pax'))} pax` : '—'}</b></div>
+      <div class="nb-r"><span>👤</span><b>${esc(val('guest_name') || '—')} · ${esc(val('guest_phone') || '—')}</b><button type="button" class="nb-e" data-nbgo="1">Edit</button></div>
+      <div class="nb-r"><span>🔗</span><b>${esc(SRC[src] || src)}${src !== 'direct' && val('platform_ref') ? ' · ' + esc(val('platform_ref')) : ''}</b></div>`;
+    const rev = sh.el.querySelector('#nbrev'); if (rev._h !== revHtml) { rev.innerHTML = revHtml; rev._h = revHtml; } // redraw only on change, so a tap on Edit is never lost
     sh.el.querySelector('#sum').innerHTML = `<h3>Guest pays host directly</h3>${lines.map(l => `<div class="money-line"><span>${esc(l[0])}</span><span class="mono">${rm(l[1])}</span></div>`).join('')}
       <div class="money-line total"><span>Total</span><span class="mono">${rm(total)}</span></div>
       ${src !== 'direct' ? `<p class="small muted">Room price is paid on ${esc(SRC[src])}${allowed ? '; the guest pays the deposit and any extras here' : ''}. The ${esc(SRC[src])} booking value stays internal — the guest never sees it.</p>` : ''}
       ${!allowed ? `<div class="note warn small">Off-platform charges for ${esc(SRC[src])} are switched OFF in More. Deposit and extras will not be charged; the guest sees RM0.${extras().length ? ' Remove the extra charges to continue.' : ''}</div>` : ''}`;
   }
   f.addEventListener('input', summary); f.addEventListener('change', summary); summary();
+  let nb = 0; const nbS = [...f.querySelectorAll('[data-nbs]')];
+  const nbGo = (k) => { nb = k; nbS.forEach((x, i) => { x.hidden = i !== k; });
+    sh.el.querySelector('#nbn').textContent = `Step ${k + 1} of 3`; sh.el.querySelector('#nbt').textContent = NBS[k];
+    f.querySelectorAll('[data-nbb]').forEach((x, i) => x.classList.toggle('on', i <= k));
+    sh.el.querySelector('#nbp').hidden = k === 0; sh.el.querySelector('#nbx').hidden = k === 2; f.querySelector('[type=submit]').hidden = k !== 2;
+    sh.el.scrollTop = 0; const first = nbS[k].querySelector('input:not([type=radio]):not([type=hidden])'); if (first && k > 0) first.focus({ preventScroll: true }); };
+  const nbOk = () => { const bad = [...nbS[nb].querySelectorAll('input[required]')].find(x => !x.checkValidity());
+    if (bad) { bad.reportValidity(); bad.focus(); return false; }
+    if (nb === 0 && !(SH.nights(val('checkin_date'), val('checkout_date')) > 0)) { f.elements.checkout_date.focus(); toast('Check-out must be after check-in', true); return false; }
+    return true; };
+  sh.el.querySelector('#nbx').onclick = () => { if (nbOk()) nbGo(nb + 1); };
+  sh.el.querySelector('#nbp').onclick = () => nbGo(nb - 1);
+  sh.el.querySelector('#nbrev').onclick = (e) => { const x = e.target.closest('[data-nbgo]'); if (x) nbGo(+x.dataset.nbgo); };
+  f.addEventListener('keydown', (e) => { if (e.key === 'Enter' && nb < 2 && e.target.tagName === 'INPUT') { e.preventDefault(); sh.el.querySelector('#nbx').click(); } });
+  nbGo(0);
   f.onsubmit = (ev) => {
     ev.preventDefault();
     const err = sh.el.querySelector('#berr'); err.classList.add('hidden');
@@ -1079,7 +1106,7 @@ function bookingForm(pre = {}) {
         sh.el.innerHTML = createdHtml(r);
         wireShare(sh.el, r.share);
         sh.el.querySelector('#done').onclick = () => { sh.close(); refresh(); };
-      } catch (e) { if (handle401(e)) { sh.close(); return; } err.textContent = e.message; err.classList.remove('hidden'); err.scrollIntoView({ block: 'nearest' }); }
+      } catch (e) { if (handle401(e)) { sh.close(); return; } err.textContent = e.message; err.classList.remove('hidden'); err.scrollIntoView({ block: 'nearest' }); if (/available|taken|date/i.test(e.message)) toast('Tap Edit next to the room or dates to change them'); }
     });
   };
 }
