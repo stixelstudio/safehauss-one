@@ -107,11 +107,12 @@ function shell(active, title, body, actions = '') {
   <div class="shell">
     <aside class="side"><img src="assets/brand/safehauss-logo.png" alt="SafeHauss" width="150" height="62"><nav class="nav">${nav}</nav>
       <div class="grow"></div><button class="btn btn-primary" data-act="new">${icon('plus')} New booking</button></aside>
-    <main class="main"><div class="topbar"><img class="mobile-logo" src="assets/brand/safehauss-mark.png" alt="" width="18" height="30"><div class="grow tb"><span class="tb-e">${esc(d(SH.todayMyt(), { weekday: 'long', day: 'numeric', month: 'short' }))}</span><h1>${title}</h1></div>${actions}${['today', 'bookings', 'calendar'].includes(active) ? `<button class="btn btn-primary btn-sm fab" data-act="new">${icon('plus')} New booking</button>` : ''}</div><div id="view">${body}</div></main>
+    <main class="main"><div class="topbar"><img class="mobile-logo" src="assets/brand/safehauss-mark.png" alt="" width="18" height="30"><div class="grow tb"><span class="tb-e">${esc(d(SH.todayMyt(), { weekday: 'long', day: 'numeric', month: 'short' }))}</span><h1>${title}</h1></div>${actions}${active !== 'bookings' ? `<button type="button" class="btn btn-line btn-sm tb-find" data-act="find" aria-label="Find a booking">${icon('search')}</button>` : ''}${['today', 'bookings', 'calendar'].includes(active) ? `<button class="btn btn-primary btn-sm fab" data-act="new">${icon('plus')} New booking</button>` : ''}</div><div id="view">${body}</div></main>
   </div>
   <nav class="bottom-nav" aria-label="Main">${nav}</nav>
 `;
   app.querySelectorAll('[data-act="new"]').forEach(b => b.onclick = () => bookingForm());
+  app.querySelectorAll('[data-act="find"]').forEach(b => b.onclick = () => { BK.focus = true; location.hash = '#bookings'; });
   const on = app.querySelector('.tabs [aria-pressed="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 function route() {
@@ -289,23 +290,31 @@ function wireRows(root = document) {
 }
 
 // ---------- Bookings ----------
-const BK = { q: '', p: '', range: 'up' }; // kept when the screen redraws with newer data
+const BK = { q: '', p: '', range: 'up', focus: false }; // kept when the screen redraws with newer data
 async function bookingsView() {
-  shell('bookings', 'Bookings', `${hint('bookings', 'Tap a booking to open it: change dates or room, send the guest link again, or cancel.')}<div class="row"><label class="grow"><span class="sr">Search</span><input id="q" type="search" placeholder="Search name, phone or ref" value="${esc(BK.q)}"></label>
+  shell('bookings', 'Bookings', `${hint('bookings', 'Tap a booking to open it: change dates or room, send the guest link again, or cancel.')}<div class="row"><label class="grow bk-q"><span class="sr">Search</span>${icon('search')}<input id="q" type="search" placeholder="Search name, phone or ref" value="${esc(BK.q)}" autocomplete="off" enterkeyhint="search"></label>
     <select id="pf" aria-label="Property"><option value="">All properties</option><option value="kajang2" ${BK.p === 'kajang2' ? 'selected' : ''}>Kajang 2</option><option value="suterabay" ${BK.p === 'suterabay' ? 'selected' : ''}>Sutera Bay KK</option></select></div>
-    <div class="tabs" role="group" aria-label="Range">${[['up', 'Upcoming'], ['past', 'Past'], ['all', 'All']].map(([k, l]) => `<button aria-pressed="${BK.range === k}" data-r="${k}">${l}</button>`).join('')}</div>
+    <div class="tabs bk-tabs" role="group" aria-label="Range">${[['up', 'Upcoming'], ['past', 'Past'], ['all', 'All']].map(([k, l]) => `<button aria-pressed="${BK.range === k}" data-r="${k}">${l}</button>`).join('')}</div>
+    <p class="small muted bk-sn" id="bsn" role="status" hidden></p>
     <div id="bl" class="list">${LOADING}</div>`);
+  if (BK.focus) { BK.focus = false; const qi = document.getElementById('q'); qi.focus(); qi.select(); }
   const g = S.gen;
   const load = async () => {
     if (g !== S.gen) return;
     BK.q = document.getElementById('q').value; BK.p = document.getElementById('pf').value;
-    const q = BK.q.trim(), p = BK.p, range = BK.range, today = SH.todayMyt();
+    const raw = BK.q.trim(), p = BK.p, today = SH.todayMyt();
+    // A phone typed as 012-345 6789 or +60 12… is stored as 6012…: search on the digits after 60 / 0.
+    const q = /^[+\d\s()-]{6,}$/.test(raw) ? raw.replace(/\D/g, '').replace(/^(60|0)/, '') : raw;
+    const range = q ? 'all' : BK.range; // a search looks through every date
     const qs = new URLSearchParams({ ...(q && { q }), ...(p && { property: p }), ...(range === 'up' && { from: today }), ...(range === 'past' && { to: today }) });
     try {
       const r = await cget('/api/host/bookings?' + qs);
       if (g !== S.gen) return;
       let rows = r.bookings; if (range === 'past') rows = rows.filter(b => b.checkout_date <= today).reverse();
-      document.getElementById('bl').innerHTML = rows.length ? rows.map(b => bkRow(b, b.status !== 'confirmed' ? b.status.replace('_', '-') : '')).join('') : '<div class="card empty">No bookings found.</div>';
+      if (q) rows = rows.slice().sort((a, b) => b.checkin_date.localeCompare(a.checkin_date));
+      const info = document.getElementById('bsn'); if (info) { info.hidden = !q; info.textContent = q ? (rows.length === 1 ? '1 booking found · all dates' : `${rows.length} bookings found · all dates`) : ''; }
+      document.querySelector('.bk-tabs').classList.toggle('off', !!q);
+      document.getElementById('bl').innerHTML = rows.length ? rows.map(b => bkRow(b, b.status !== 'confirmed' ? b.status.replace('_', '-') : '')).join('') : `<div class="card empty">${q ? 'No booking matches this name, phone or code.' : 'No bookings found.'}</div>`;
       wireRows(document.getElementById('bl'));
     } catch (e) { if (!handle401(e)) toast(e.message, true); }
   };

@@ -76,6 +76,17 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   check('B01-ui-create', /SH-INV-/.test(await p.textContent('.note.ok')), `created with invoice; scripted fill+create ${secs}s`);
   check('B05-ui', true, 'see conflict check below');
   await p.click('#done');
+  { // search: from any page, by a phone typed the local way, across every date (even with the Past tab on)
+    await p.click('.topbar [data-act=find]'); await p.waitForSelector('#q');
+    const focused = await p.evaluate(() => document.activeElement && document.activeElement.id === 'q');
+    await p.click('[data-r=past]'); await p.fill('#q', '011 2345 6789');
+    await p.waitForSelector('#bsn:not([hidden])', { timeout: 8000 }).catch(() => {});
+    const found = !!(await p.$('#bl .bk:has-text("Demo Zara")'));
+    const note = await p.textContent('#bsn');
+    await p.fill('#q', 'SH-NO-SUCH'); await p.waitForSelector('#bl .empty:text-matches("matches|sepadan")', { timeout: 8000 }).catch(() => {});
+    const none = await p.textContent('#bl .empty');
+    await p.fill('#q', ''); await p.click('[data-r=up]'); await p.waitForTimeout(400);
+    check('BK-search', focused && found && /found|dijumpai/.test(note) && /matches|sepadan/.test(none), `search icon opens Bookings with the box focused; "011 2345 6789" finds Demo Zara with the Past tab on (${note.trim()})`); }
 
   // conflict through UI: KK Room 1 overlapping Entire Home
   await p.click('.side [data-act=new]');
@@ -484,7 +495,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hp.keyboard.press('Escape');
   const hkp = await newPage(390, 844);
   await hkp.goto(hkLink); await hkp.waitForSelector('#inf');
-  const hkTxt = await hkp.textContent('body');
+  const hkTxt = (await hkp.textContent('body')).replace(/SH-[A-Z0-9]{6}/g, ''); // a random booking code can contain RM + digit
   check('H01-ui', !/Demo Aina|9012|Maybank|RM\d/.test(hkTxt), 'housekeeping page shows no guest name, bank or amounts');
   await hkp.click('label:has(input[name=c_appliances][value=issue]) span');
   await hkp.fill('textarea[name=d_appliances]', 'Aircond in bedroom left running');
@@ -635,7 +646,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await tpRow.locator('label:has(input[value=empty]) span').click();
   await hk2.locator('#stf .stock-row', { hasText: 'Sponge' }).locator('label:has(input[value=low]) span').click();
   await hk2.click('#stf [type=submit]');
-  check('F06-ui-hk', /Stock saved|Stok disimpan/.test(await toastLike(hk2, /Stock saved|Stok disimpan/)) && !/RM\d/.test(await hk2.textContent('body')), 'housekeeping marks Empty/Low from task link (no money shown)');
+  check('F06-ui-hk', /Stock saved|Stok disimpan/.test(await toastLike(hk2, /Stock saved|Stok disimpan/)) && !/RM\d/.test((await hk2.textContent('body')).replace(/SH-[A-Z0-9]{6}/g, '')), 'housekeeping marks Empty/Low from task link (no money shown)');
   await hk2.locator('#stf').scrollIntoViewIfNeeded(); await hk2.screenshot({ path: `${SHOTS}/hk-stock-390.png` });
   for (const w of [320]) { await hk2.setViewportSize({ width: w, height: 800 }); check('UX01-hk-stock-' + w, await noHScroll(hk2), `stock check fits at ${w}px`); }
   await hk2.close();

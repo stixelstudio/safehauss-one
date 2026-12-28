@@ -1311,3 +1311,12 @@ body.host { background: #FAF7F2; }
 .hkx-tg input[value=ok]:checked + span { background: #2D6650; border-color: #2D6650; color: #fff; }
 .hkx-tg input[value=issue]:checked + span { background: #B7791F; border-color: #B7791F; color: #fff; }
 .hkx-tr { display: flex; align-items: center; gap: .45rem; } .hkx-tr .lang button { min-height: 32px; min-width: 40px; }
+
+/* Booking search */
+.bk-q { position: relative; display: block; }
+.bk-q svg { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: #8A7D72; pointer-events: none; }
+.bk-q input { width: 100%; padding-left: 2.4rem; }
+.bk-tabs.off { opacity: .45; }
+.bk-sn { margin: .2rem 0 .4rem; font-weight: 700; }
+.tb-find { width: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; }
+.tb-find svg { width: 18px; height: 18px; }

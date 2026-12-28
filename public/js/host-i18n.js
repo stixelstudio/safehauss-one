@@ -58,7 +58,7 @@
     'Housekeeping link': 'Link housekeeping', 'Open the task page': 'Buka halaman tugas',
 
     // ---- Bookings
-    'Search': 'Cari', 'Upcoming': 'Akan datang', 'Past': 'Lepas', 'All': 'Semua', 'No bookings found.': 'Tiada tempahan dijumpai.',
+    'Search': 'Cari', 'Upcoming': 'Akan datang', 'Past': 'Lepas', 'All': 'Semua', 'No bookings found.': 'Tiada tempahan dijumpai.', 'No booking matches this name, phone or code.': 'Tiada tempahan sepadan dengan nama, telefon atau kod ini.', '1 booking found · all dates': '1 tempahan dijumpai · semua tarikh', 'Find a booking': 'Cari tempahan',
     'Tap a booking to open it: change dates or room, send the guest link again, or cancel.': 'Tekan tempahan untuk buka: tukar tarikh atau bilik, hantar semula link tetamu, atau batal.',
     'All properties': 'Semua homestay',
 
@@ -298,6 +298,7 @@
   // text that carries a value: [pattern, replacement]
   const P = [
     [/^Low rating (★+☆*)$/, 'Rating rendah $1'],
+    [/^(\d+) bookings found · all dates$/, '$1 tempahan dijumpai · semua tarikh'],
     [/^Check payment · (.+)$/, 'Semak bayaran · $1'],
     [/^Full refund (RM[\d,.]+)$/, 'Refund penuh $1'],
     [/^Inspect & refund · (.+)$/, 'Periksa & refund · $1'],
