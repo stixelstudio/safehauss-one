@@ -497,9 +497,9 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hkp.click('[data-t=cleaning][data-s=completed]'); await hkp.waitForSelector('[data-t=laundry][data-s=completed]');
   await hkp.screenshot({ path: `${SHOTS}/hk-390.png`, fullPage: true });
   check('H05-ui', (await hkp.textContent('body')).includes('Not ready'), 'unit not ready while laundry pending');
-  { await hkp.waitForSelector('.hk-hero .trk-t .c:has-text("Dobi")', { timeout: 8000 }).catch(() => {});
-    const cur = await hkp.textContent('.hk-hero .trk-t .c'), dn = await hkp.$$('.hk-hero .trk-l u.d'), now = await hkp.textContent('.hk-now b');
-    check('HK-track', /Dobi/.test(cur) && dn.length === 2 && /tuala|cadar/i.test(now) && !!(await hkp.$('.hk-step.on [data-t=laundry]')), `housekeeping tracker: inspect ✓ clean ✓, now "${cur}" — ${now.trim()}`); }
+  { await hkp.waitForSelector('.hkx-seg .c:has-text("Dobi")', { timeout: 8000 }).catch(() => {});
+    const cur = await hkp.textContent('.hkx-seg .c'), dn = await hkp.$$('.hkx-seg .d'), now = await hkp.textContent('.hkx-st h2'), one = await hkp.$$('.hkx-card');
+    check('HK-track', /Dobi/.test(cur) && dn.length === 2 && /tuala|cadar|dobi/i.test(now) && one.length === 1 && !!(await hkp.$('.hkx-bar [data-t=laundry]')) && /Issues sent/.test(await hkp.textContent('.hkx-tl')), `housekeeping: status card + 4-part bar (inspect ✓ clean ✓, now "${cur}"), one step shown — ${now.trim()}; timeline keeps the inspection result`); }
   await hkp.close();
   await hp.goto(BASE + '/host#bookings'); await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-decide]');
   await hp.click('.action:has-text("Inspect & refund") [data-decide]'); await hp.waitForSelector('#rvn');
