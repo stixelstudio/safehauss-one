@@ -1271,11 +1271,15 @@ async function bookingDetail(id) {
       <p class="small muted">Booking value (internal${b.source !== 'direct' ? ', hidden from guest' : ''}): ${rm(b.internal_value_sen)}</p></div>
     ${guestMsgHtml(b)}
     <div class="bst" role="tablist" aria-label="Stay stage">${BST.map(([k, n, l], i) => `<button type="button" role="tab" data-bst="${k}" aria-selected="${k === stg}" class="${k === stg ? 'on' : ''}${i < BST.findIndex(x => x[0] === stg) ? ' dn' : ''}"><i>${n}</i>${l}${need[k] ? '<b class="bst-need" aria-label="needs you"></b>' : ''}</button>`).join('')}</div>
-    ${pane('before', `${paySection(b)}${active ? `<div class="card stack">${shareHtml(b.share)}</div>` : ''}${active ? `<details class="card acc"><summary>${icon('edit')}<b class="grow">Edit dates, room or guests</b>${icon('chev')}</summary><form id="ef" class="stack" novalidate>
+    ${pane('before', `${paySection(b)}${active ? `<div class="card stack">${shareHtml(b.share)}</div>` : ''}${active ? `<details class="card acc"><summary>${icon('edit')}<b class="grow">Edit guest name, phone, dates or room</b>${icon('chev')}</summary><form id="ef" class="stack" novalidate>
+      <fieldset class="fs stack ef-g"><legend>Guest</legend><label class="f">Name<input name="guest_name" value="${esc(b.guest.name)}" autocomplete="off" required></label>
+      <div class="grid2"><label class="f">WhatsApp<input name="guest_phone" type="tel" inputmode="tel" value="${esc(b.guest.phone)}" required></label>
+      <label class="f">Email <span class="opt">(optional)</span><input name="guest_email" type="email" inputmode="email" value="${esc(b.guest.email || '')}"></label></div></fieldset>
+      <fieldset class="fs stack"><legend>Dates & room</legend>
       <div class="seg">${S.units.filter(u => u.property_id === b.property_id).map(u => `<label><input type="radio" name="unit_id" value="${esc(u.id)}" ${u.id === b.unit_id ? 'checked' : ''}><span>${esc(unitShort[u.id])}</span></label>`).join('')}</div>
       <div class="grid2"><label class="f">Check-in<input type="date" name="checkin_date" value="${b.checkin_date}"></label><label class="f">Check-out<input type="date" name="checkout_date" value="${b.checkout_date}"></label>
       <label class="f">Check-in time<input type="time" name="checkin_time" value="${b.checkin_time}"></label><label class="f">Check-out time<input type="time" name="checkout_time" value="${b.checkout_time}"></label>
-      <label class="f">Guests<input type="number" name="pax" value="${b.pax}" min="1"></label></div>
+      <label class="f">Guests<input type="number" name="pax" value="${b.pax}" min="1"></label></div></fieldset>
       <div class="err hidden" id="eerr" role="alert"></div><button class="btn btn-primary" type="submit">Save changes</button><p class="small muted">The guest link stays the same.</p></form></details>` : ''}`)}
     ${pane('arrive', arrivalSection(b))}
     ${pane('stay', trPend.length ? '' : trHtml)}
@@ -1312,9 +1316,18 @@ async function bookingDetail(id) {
   const ef = sh.el.querySelector('#ef');
   if (ef) ef.onsubmit = (ev) => {
     ev.preventDefault();
-    const body = Object.fromEntries(new FormData(ef)); body.pax = Number(body.pax); body.version = b.version;
+    const all = Object.fromEntries(new FormData(ef));
+    const gNew = { guest_name: all.guest_name.trim(), guest_phone: all.guest_phone.trim(), guest_email: all.guest_email.trim() };
+    const gChanged = gNew.guest_name !== b.guest.name || gNew.guest_phone !== b.guest.phone || gNew.guest_email !== (b.guest.email || '');
+    const stay = { unit_id: all.unit_id, checkin_date: all.checkin_date, checkout_date: all.checkout_date, checkin_time: all.checkin_time, checkout_time: all.checkout_time, pax: Number(all.pax) };
+    const sChanged = stay.unit_id !== b.unit_id || stay.checkin_date !== b.checkin_date || stay.checkout_date !== b.checkout_date || stay.checkin_time !== b.checkin_time || stay.checkout_time !== b.checkout_time || stay.pax !== b.pax;
+    if (!gChanged && !sChanged) { toast('Nothing changed'); return; }
     busy(ef.querySelector('[type=submit]'), async () => {
-      try { await api('POST', `/api/host/bookings/${b.id}/stay`, body); toast('Booking updated'); sh.close(); bookingDetail(b.id); refresh(); }
+      try {
+        let v = b.version;
+        if (gChanged) v = (await api('POST', `/api/host/bookings/${b.id}/guest`, { ...gNew, version: v })).version;
+        if (sChanged) await api('POST', `/api/host/bookings/${b.id}/stay`, { ...stay, version: v });
+        toast('Booking updated'); sh.close(); bookingDetail(b.id); refresh(); }
       catch (e) { const el = sh.el.querySelector('#eerr'); el.textContent = e.message; el.classList.remove('hidden'); }
     });
   };

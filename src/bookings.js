@@ -244,6 +244,31 @@ function updateStay(db, cfg, actor, bookingId, f) {
   });
 }
 
+// Fix the guest's name, WhatsApp number or email on one booking (e.g. a typo at booking time).
+// A guest record shared with other bookings is left as it is: this booking gets its own copy.
+function updateGuest(db, cfg, actor, bookingId, f) {
+  const name = String(f.guest_name || '').trim();
+  if (name.length < 2) throw bad('Guest name is required');
+  const phone = phoneE164(f.guest_phone);
+  const email = f.guest_email ? String(f.guest_email).trim() : null;
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad('Email looks invalid');
+  return tx(db, () => {
+    const b = row(db, bookingId);
+    checkVersion(b, f);
+    const g = db.prepare('SELECT * FROM guests WHERE id=?').get(b.guest_id);
+    if (g.name === name && g.phone_e164 === phone && (g.email || null) === email) return hostView(db, cfg, b.id);
+    const shared = db.prepare('SELECT COUNT(*) n FROM bookings WHERE guest_id=? AND id<>?').get(g.id, b.id).n > 0;
+    if (shared) {
+      const gid = id('gst');
+      db.prepare('INSERT INTO guests (id, name, phone_e164, email, created_at) VALUES (?,?,?,?,?)').run(gid, name, phone, email, now());
+      db.prepare('UPDATE bookings SET guest_id=? WHERE id=?').run(gid, b.id);
+    } else db.prepare('UPDATE guests SET name=?, phone_e164=?, email=? WHERE id=?').run(name, phone, email, g.id);
+    db.prepare('UPDATE bookings SET version=version+1, updated_at=? WHERE id=?').run(now(), b.id);
+    audit(db, actor, 'booking.update_guest', 'booking', b.id, { name: g.name, phone: g.phone_e164, email: g.email || null }, { name, phone, email }, f.reason);
+    return hostView(db, cfg, b.id);
+  });
+}
+
 function setStatus(db, cfg, actor, bookingId, status, f = {}) {
   if (!['cancelled', 'no_show'].includes(status)) throw bad('Unsupported status');
   return tx(db, () => {
@@ -383,4 +408,4 @@ function importCsv(db, cfg, actor, f) {
   return { dry_run: !!f.dry_run, total: rows.length - 1, ok, failed: rows.length - 1 - ok, results };
 }
 
-module.exports = { importCsv, IMPORT_COLS, otaMissingDeposit, addOtaDeposits, create, share, hostView, list, money, row, updateStay, setStatus, revokeLink, reissueLink, createBlock, releaseBlock, calendar, NEW_SOURCES, activeGuestToken, fmtDate, fmtTime };
+module.exports = { importCsv, IMPORT_COLS, otaMissingDeposit, addOtaDeposits, create, share, hostView, list, money, row, updateStay, updateGuest, setStatus, revokeLink, reissueLink, createBlock, releaseBlock, calendar, NEW_SOURCES, activeGuestToken, fmtDate, fmtTime };

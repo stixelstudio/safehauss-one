@@ -96,7 +96,13 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await p.click('.chip >> text=Kajang 2'); await p.waitForSelector('.calm[data-lanes="1"]');
   check('CAL-filter', !(await p.textContent('.legend')).includes('KK Room'), 'filter shows one homestay');
   await p.click('.mp:not(.blk) >> nth=0'); await p.waitForSelector('.sheet >> text=Payable to host');
-  check('CAL-tap-bar', true, 'tapping a bar opens the booking'); await p.keyboard.press('Escape');
+  check('CAL-tap-bar', true, 'tapping a bar opens the booking');
+  { await p.click('.sheet [data-bst="before"]'); await p.click('.sheet details.acc:has(#ef) > summary');
+    const old = await p.inputValue('#ef [name=guest_name]'); await p.fill('#ef [name=guest_name]', old + ' Edited');
+    await p.click('#ef [type=submit]'); await p.waitForSelector('.sheet .bk-hero', { state: 'detached' }).catch(() => {}); await p.waitForSelector('.sheet .bk-hero');
+    const title = await p.textContent('.sheet-head');
+    check('BK-edit-guest', title.includes(old + ' Edited'), `guest name fixed from the booking: "${old}" → "${old} Edited"`); }
+  await p.keyboard.press('Escape');
   await p.goto(BASE + '/host#bookings');
   await p.waitForSelector('.bk');
   await p.click('.bk >> nth=0');

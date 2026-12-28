@@ -122,6 +122,25 @@ test('B05 KK dual key: Room1 vs Entire Home conflict, Room2 separately OK, concu
   assert.equal(rs.filter(r => r.status === 409).length, 4);
 });
 
+test('B06g fix guest name and phone; a shared guest record is copied, not changed', async () => {
+  const mk = (ci, co) => host('POST', '/api/host/bookings', { unit_id: 'kk-room2', checkin_date: D(ci), checkout_date: D(co), pax: 1, guest_name: 'Demo Typpo', guest_phone: '0100000061', source: 'direct' });
+  const a = (await mk(60, 61)).json, b = (await mk(62, 63)).json;
+  assert.equal(a.guest.name, 'Demo Typpo');
+  const r = await host('POST', `/api/host/bookings/${a.id}/guest`, { guest_name: 'Demo Typo', guest_phone: '010-000 0062', guest_email: '', version: a.version });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.guest.name, 'Demo Typo'); assert.equal(r.json.guest.phone, '+60100000062'); assert.equal(r.json.version, a.version + 1);
+  assert.equal(r.json.share.link, a.share.link, 'guest link unchanged');
+  const other = await host('GET', `/api/host/bookings/${b.id}`);
+  assert.equal(other.json.guest.name, 'Demo Typpo', 'the other booking keeps its guest');
+  const stale = await host('POST', `/api/host/bookings/${a.id}/guest`, { guest_name: 'Demo X', guest_phone: '0100000062', version: a.version });
+  assert.equal(stale.status, 409);
+  const badName = await host('POST', `/api/host/bookings/${a.id}/guest`, { guest_name: 'X', guest_phone: '0100000062', version: r.json.version });
+  assert.equal(badName.status, 400);
+  const acc = await hostLogin(CODE + '-acc');
+  const denied = await call('POST', `/api/host/bookings/${a.id}/guest`, { guest_name: 'Demo Y', guest_phone: '0100000062', version: r.json.version }, { cookie: acc.cookie, 'x-csrf': acc.csrf });
+  assert.equal(denied.status, 403, 'accountant cannot edit bookings');
+});
+
 test('B06 edit dates keeps token; block prevents booking; cancel frees nights', async () => {
   const link = b01.share.link;
   const ed = await host('POST', `/api/host/bookings/${b01.id}/stay`, { checkin_date: D(1), checkout_date: D(3), version: b01.version });

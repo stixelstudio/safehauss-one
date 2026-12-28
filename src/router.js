@@ -146,6 +146,10 @@ function createRouter(cfg, dbIn) {
       const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write');
       return B.updateStay(db, cfg, s.actor, m[1], req.json());
     }],
+    ['POST', /^\/api\/host\/bookings\/([\w-]+)\/guest$/, (req, m) => {
+      const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write');
+      return B.updateGuest(db, cfg, s.actor, m[1], req.json());
+    }],
     ['POST', /^\/api\/host\/bookings\/([\w-]+)\/(cancel|no_show)$/, (req, m) => {
       const s = hostSession(req, { mutate: true }); auth.requirePerm(s, 'booking.write');
       return B.setStatus(db, cfg, s.actor, m[1], m[2] === 'cancel' ? 'cancelled' : 'no_show', req.json());

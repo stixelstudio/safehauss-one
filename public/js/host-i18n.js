@@ -96,6 +96,7 @@
     '🎉 Reservation confirmed — warm welcome': '🎉 Tempahan disahkan — ucapan alu-aluan', '💸 Refund transferred': '💸 Refund sudah dipindahkan',
     '⏰ Check-in / checkout time requests': '⏰ Permintaan masa check-in / checkout',
     'Waiting for your answer. The guest sees it straight away; then reply on WhatsApp.': 'Menunggu jawapan anda. Tetamu nampak terus; kemudian balas di WhatsApp.',
+    'Edit guest name, phone, dates or room': 'Ubah nama tetamu, telefon, tarikh atau bilik', 'Dates & room': 'Tarikh & bilik', 'Nothing changed': 'Tiada perubahan',
     'Edit dates, room or guests': 'Ubah tarikh, bilik atau bilangan tetamu', 'Save changes': 'Simpan perubahan', 'The guest link stays the same.': 'Link tetamu kekal sama.',
     '⚠️ Danger zone': '⚠️ Zon bahaya', 'cancel, no-show, link': 'batal, tidak hadir, link',
     'These change the booking for good. Each one asks you to confirm first.': 'Tindakan ini mengubah tempahan secara kekal. Setiap satu minta pengesahan dahulu.',
