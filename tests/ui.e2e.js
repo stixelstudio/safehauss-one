@@ -490,16 +490,20 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await hkp.fill('textarea[name=d_appliances]', 'Aircond in bedroom left running');
   await hkp.click('#insub');
   await hkp.waitForSelector('#inerr:not(.hidden)');
-  check('H04-ui-photo', /Photo required/.test(await hkp.textContent('#inerr')), 'issue without photo is refused');
+  check('H04-ui-photo', /Photo required|Gambar diperlukan/.test(await hkp.textContent('#inerr')), 'issue without photo is refused');
   await hkp.setInputFiles('input[name=p_appliances]', await mk('DEMO AIRCOND ON', 360, 480));
   await hkp.click('#insub');
-  await hkp.waitForSelector('text=Issues sent');
+  await hkp.waitForSelector('.hkx-tl :text-matches("masalah dihantar|Issues sent")');
   await hkp.click('[data-t=cleaning][data-s=completed]'); await hkp.waitForSelector('[data-t=laundry][data-s=completed]');
   await hkp.screenshot({ path: `${SHOTS}/hk-390.png`, fullPage: true });
-  check('H05-ui', (await hkp.textContent('body')).includes('Not ready'), 'unit not ready while laundry pending');
+  check('H05-ui', /Not ready|Belum sedia/.test(await hkp.textContent('body')), 'unit not ready while laundry pending');
   { await hkp.waitForSelector('.hkx-seg .c:has-text("Dobi")', { timeout: 8000 }).catch(() => {});
     const cur = await hkp.textContent('.hkx-seg .c'), dn = await hkp.$$('.hkx-seg .d'), now = await hkp.textContent('.hkx-st h2'), one = await hkp.$$('.hkx-card');
-    check('HK-track', /Dobi/.test(cur) && dn.length === 2 && /tuala|cadar|dobi/i.test(now) && one.length === 1 && !!(await hkp.$('.hkx-bar [data-t=laundry]')) && /Issues sent/.test(await hkp.textContent('.hkx-tl')), `housekeeping: status card + 4-part bar (inspect ✓ clean ✓, now "${cur}"), one step shown — ${now.trim()}; timeline keeps the inspection result`); }
+    check('HK-track', /Dobi/.test(cur) && dn.length === 2 && /tuala|cadar|dobi/i.test(now) && one.length === 1 && !!(await hkp.$('.hkx-bar [data-t=laundry]')) && /masalah dihantar|Issues sent/.test(await hkp.textContent('.hkx-tl')), `housekeeping: status card + 4-part bar (inspect ✓ clean ✓, now "${cur}"), one step shown — ${now.trim()}; timeline keeps the inspection result`); }
+  { const bm = (await hkp.textContent('.hkx-hero')) + (await hkp.textContent('.hkx-tl'));
+    await hkp.click('[data-l=en]'); await hkp.waitForSelector('.hkx-seg .c:has-text("Laundry")');
+    const en = (await hkp.textContent('.hkx-hero')) + (await hkp.textContent('.hkx-tl')); await hkp.click('[data-l=ms]'); await hkp.waitForSelector('.hkx-seg .c:has-text("Dobi")');
+    check('HK-lang', /Pengemasan/.test(bm) && !/Housekeeping|Cleaning/.test(bm) && /Housekeeping/.test(en) && !/Pengemasan|Mengemas/.test(en) && (await hkp.getAttribute('html', 'lang')) === 'ms', 'housekeeping: one language at a time (BM default), BM/EN switch'); }
   await hkp.close();
   await hp.goto(BASE + '/host#bookings'); await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-decide]');
   await hp.click('.action:has-text("Inspect & refund") [data-decide]'); await hp.waitForSelector('#rvn');
@@ -631,7 +635,7 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await tpRow.locator('label:has(input[value=empty]) span').click();
   await hk2.locator('#stf .stock-row', { hasText: 'Sponge' }).locator('label:has(input[value=low]) span').click();
   await hk2.click('#stf [type=submit]');
-  check('F06-ui-hk', /Stock saved/.test(await toastLike(hk2, /Stock saved/)) && !/RM\d/.test(await hk2.textContent('body')), 'housekeeping marks Empty/Low from task link (no money shown)');
+  check('F06-ui-hk', /Stock saved|Stok disimpan/.test(await toastLike(hk2, /Stock saved|Stok disimpan/)) && !/RM\d/.test(await hk2.textContent('body')), 'housekeeping marks Empty/Low from task link (no money shown)');
   await hk2.locator('#stf').scrollIntoViewIfNeeded(); await hk2.screenshot({ path: `${SHOTS}/hk-stock-390.png` });
   for (const w of [320]) { await hk2.setViewportSize({ width: w, height: 800 }); check('UX01-hk-stock-' + w, await noHScroll(hk2), `stock check fits at ${w}px`); }
   await hk2.close();

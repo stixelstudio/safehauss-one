@@ -1310,3 +1310,4 @@ body.host { background: #FAF7F2; }
 .hkx-f { margin-top: .4rem; background: #FFF6E8; border-radius: 10px; padding: .45rem .6rem; font-size: .84rem; }
 .hkx-tg input[value=ok]:checked + span { background: #2D6650; border-color: #2D6650; color: #fff; }
 .hkx-tg input[value=issue]:checked + span { background: #B7791F; border-color: #B7791F; color: #fff; }
+.hkx-tr { display: flex; align-items: center; gap: .45rem; } .hkx-tr .lang button { min-height: 32px; min-width: 40px; }
