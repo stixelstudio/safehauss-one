@@ -1219,3 +1219,15 @@ body.host { background: #FAF7F2; }
 .hg-t.on { background: #2D6650; border-color: #2D6650; color: #fff; box-shadow: 0 6px 14px rgba(45,102,80,.22); }
 .hg-t.on small { color: rgba(255,255,255,.8); }
 .hg-t:focus-visible { outline: 3px solid #2D6650; outline-offset: 2px; }
+
+/* Main card: payment status line, and booking facts on the confirmed card */
+.pchip { display: flex; gap: .55rem; align-items: flex-start; width: 100%; text-align: left; margin: .7rem 0 .2rem; padding: .65rem .8rem; border-radius: 14px; border: 0; font: inherit; font-size: .86rem; font-weight: 700; line-height: 1.35; cursor: pointer; }
+.pchip > span:first-child { font-size: 1.05rem; line-height: 1.2; }
+.pchip.wait { background: #FBF1DF; color: #6B4A0F; }
+.pchip.bad { background: #FCE8E6; color: #8A1F14; }
+.pchip.due { background: #F3ECE3; color: var(--mocha-900); }
+.cf-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin-top: .55rem; }
+.cf-facts > div { background: rgba(255,255,255,.14); border-radius: 12px; padding: .45rem .55rem; min-width: 0; }
+.cf-facts small { display: block; font-size: .64rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .85; }
+.cf-facts b { display: block; font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-facts > div:first-child { grid-column: span 1; } .cf-facts b.mono { font-size: .76rem; letter-spacing: -.01em; }

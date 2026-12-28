@@ -368,6 +368,8 @@ const WIDTHS = [1440, 1024, 768, 390, 375, 320];
   await g3.waitForSelector('.res-pop'); await g3.click('.res-pop [data-res=ok]');
   await g3.waitForSelector('#s-pay >> text=/Being checked|Sedang disemak/');
   check('P01-ui', (await g3.textContent('#s-pay')).match(/Being checked|Sedang disemak/) && !(await g3.$('#pf')), 'proof sent → "being checked", no receipt yet');
+  { const pc = await g3.textContent('.next .pchip.wait').catch(() => '');
+    check('GC-paychip', /RM\d/.test(pc) && /host/i.test(pc), `main card says the proof is being checked: "${pc.trim().slice(0, 70)}"`); }
   await hp.goto(BASE + '/host#today'); await hp.waitForSelector('[data-proof]');
   check('H-tier', (await hp.$$('.tg-host [data-proof]')).length >= 1 && (await hp.$$('.tg-guest [data-proof]')).length === 0 && (await hp.$$('.tg-guest [data-share]')).length >= 1 && (await hp.$$('.bk .tier')).length >= 1,
     'host Today: proof to check under Your move, guest-owed items under Waiting for guest, status chip on every booking row');

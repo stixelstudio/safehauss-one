@@ -287,6 +287,7 @@ const RVX = {
     kco3: 'Put the card in the Block B mailbox', kco3_p: 'Only after your car is down at Level 1.',
     kco_warn: 'Do not put the card in the mailbox before your car is at Level 1', kco_warn_p: 'Without the card the car cannot come down from Level 5.',
     kck_car: 'My car is down at Level 1', kck_key: 'Access card is in the Block B mailbox', kco_s: 'Card & car',
+    pc_wait: 'Your payment proof ({rm}) is with your host to check. You will see the result here.', pc_bad: 'Your payment proof needs another look — please check Payment.', pc_left: '{rm} still to pay', cf_ref: 'Booking code', cf_in: 'Check-in', cf_left: 'Arriving', cf_days: 'in {n} days', cf_tom: 'tomorrow', cf_today: 'today',
     conf_h: 'Booking confirmed!', conf_p1: 'Payment received — thank you!', conf_p: 'Payment received — you are all set. Explore the home and read the check-in guide any time before you arrive.', help_btn: 'Need help?',
     upd_h: 'Updates', upd_next: 'Next', upd_all: 'See all updates',
     ev: { INV: '🧾 Invoice issued', OR: '✅ Payment confirmed — receipt ready', DR: '🛡️ Deposit received', PC: '✅ Payment confirmed', RF: '💸 Deposit refund transferred', DS: '📄 Deposit settlement ready', CN: '🧾 Credit note issued',
@@ -337,6 +338,7 @@ const RVX = {
     kco3: 'Letak kad dalam peti surat Blok B', kco3_p: 'Hanya selepas kereta sudah di Tingkat 1.',
     kco_warn: 'Jangan letak kad dalam peti surat sebelum kereta di Tingkat 1', kco_warn_p: 'Tanpa kad, kereta tidak dapat turun dari Tingkat 5.',
     kck_car: 'Kereta sudah di Tingkat 1', kck_key: 'Kad akses dalam peti surat Blok B', kco_s: 'Kad & kereta',
+    pc_wait: 'Bukti bayaran anda ({rm}) sedang disemak host. Keputusan akan dipaparkan di sini.', pc_bad: 'Bukti bayaran anda perlu disemak semula — sila lihat Bayaran.', pc_left: '{rm} masih perlu dibayar', cf_ref: 'Kod tempahan', cf_in: 'Daftar masuk', cf_left: 'Ketibaan', cf_days: 'lagi {n} hari', cf_tom: 'esok', cf_today: 'hari ini',
     conf_h: 'Tempahan disahkan!', conf_p1: 'Bayaran diterima — terima kasih!', conf_p: 'Bayaran diterima — semua sudah siap. Terokai rumah dan baca panduan check-in bila-bila masa sebelum tiba.', help_btn: 'Perlu bantuan?',
     upd_h: 'Kemas kini', upd_next: 'Seterusnya', upd_all: 'Lihat semua kemas kini',
     ev: { INV: '🧾 Invois dikeluarkan', OR: '✅ Bayaran disahkan — resit sedia', DR: '🛡️ Deposit diterima', PC: '✅ Bayaran disahkan', RF: '💸 Refund deposit dipindahkan', DS: '📄 Penyata deposit sedia', CN: '🧾 Nota kredit dikeluarkan',
@@ -496,10 +498,25 @@ function kjCheckoutStep() {
     <label class="check"><input type="checkbox" name="ck_key_returned"> <span>${esc(t.kck_key)}</span></label>`;
 }
 // "Booking confirmed" card: replaces the plain next-action card once everything is paid and the stay has not begun.
+// Payment status on the main card, so a guest who sent proof knows it is being checked.
+function payChip() {
+  const t = RT(), pr = (V.payment && V.payment.proofs) || [], last = pr[pr.length - 1];
+  if (V.booking.status.guest === 'checked_out' || ['cancelled', 'closed'].includes(V.next_action)) return '';
+  const wait = pr.filter(p => ['under_review', 'duplicate_hold'].includes(p.status));
+  if (wait.length) return `<button type="button" class="pchip wait" data-go="pay"><span aria-hidden="true">⏳</span><span>${esc(t.pc_wait.replace('{rm}', rm(wait.reduce((a, p) => a + (p.amount_sen || 0), 0))))}</span></button>`;
+  if (V.payment.due_sen > 0 && last && last.status === 'rejected') return `<button type="button" class="pchip bad" data-go="pay"><span aria-hidden="true">⚠️</span><span>${esc(t.pc_bad)}</span></button>`;
+  if (V.payment.due_sen > 0 && V.next_action !== 'pay') return `<button type="button" class="pchip due" data-go="pay"><span aria-hidden="true">💳</span><span>${esc(t.pc_left.replace('{rm}', rm(V.payment.due_sen)))}</span></button>`;
+  return '';
+}
+function cfFacts() {
+  const t = RT(), b = V.booking, d = Math.round((Date.parse(b.checkin_date) - Date.parse(SH.todayMyt())) / 864e5);
+  const left = d <= 0 ? t.cf_today : d === 1 ? t.cf_tom : t.cf_days.replace('{n}', d);
+  return `<div class="cf-facts"><div><small>${esc(t.cf_ref)}</small><b class="mono">${esc(b.ref)}</b></div><div><small>${esc(t.cf_in)}</small><b>${esc(SH.t(b.checkin_time))}</b></div><div><small>${esc(t.cf_left)}</small><b>${esc(left)}</b></div></div>`;
+}
 function confirmedHtml(na, target) {
   const t = RT(), b = V.booking, n = SH.nights(b.checkin_date, b.checkout_date), wait = V.next_action === 'wait';
   return `<section class="next ok confirmed" aria-live="polite"><div class="cf-top"><div class="tick-big sm" aria-hidden="true"><b>✓</b></div><div><h2>${esc(t.conf_h)}</h2><p>${esc(wait ? t.conf_p : t.conf_p1)}</p></div></div>${trackerHtml()}
-    <div class="cf-stay">${thumb() ? `<img src="${esc(thumb())}" alt="" width="64" height="64">` : ''}<div><b>${esc(b.unit)}</b><span>${esc(dfmt(b.checkin_date))} – ${esc(dfmt(b.checkout_date))} · ${n} ${esc(n > 1 ? T().nights : T().night)} · ${b.pax} ${esc(T().guests.toLowerCase())}</span></div></div>
+    <div class="cf-stay">${thumb() ? `<img src="${esc(thumb())}" alt="" width="64" height="64">` : ''}<div><b>${esc(b.unit)}</b><span>${esc(dfmt(b.checkin_date))} – ${esc(dfmt(b.checkout_date))} · ${n} ${esc(n > 1 ? T().nights : T().night)} · ${b.pax} ${esc(T().guests.toLowerCase())}</span></div></div>${cfFacts()}
     ${wait ? '' : `<p class="cf-next"><b>${esc(na[0])}</b> ${esc(na[1])}</p>`}<div class="pc-btns"><button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button><button type="button" class="btn btn-line" data-help>${esc(t.help_btn)}</button></div>${todoHtml()}</section>`;
 }
 // What happened so far, newest first, from documents, proofs, access and checkout (all already in the view).
@@ -748,7 +765,7 @@ function render() {
       <div class="st-out"><small><span aria-hidden="true">🧳</span> ${esc(t.checkout)}</small><b>${esc(dfmt(b.checkout_date))}</b><div class="st-t">${esc(t.by)} <strong>${esc(SH.t(b.checkout_time))}</strong></div></div>
       <div class="st-pax"><small><span aria-hidden="true">👥</span> ${esc(t.guests)}</small><b>${b.pax}</b><div class="st-t">🌙 ${n} ${esc(n > 1 ? t.nights : t.night)}</div></div></div>
     ${cdHtml() ? `<div class="hero-cd">${cdHtml()}</div>` : ''}
-    ${['wait', 'arrival', 'checkin'].includes(V.next_action) && V.payment.total_sen > 0 && !V.payment.due_sen && b.status.guest !== 'checked_out' && V.booking.checkin_date > SH.todayMyt() ? confirmedHtml(na, target) : `<section class="next ${okNa ? 'ok' : ''}" aria-live="polite">${after ? '' : `<small class="nx-e">${esc(t.checkin)} · ${esc(dfmt(b.checkin_date))} · ${esc(SH.t(b.checkin_time))}</small>`}<h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>${trackerHtml()}
+    ${['wait', 'arrival', 'checkin'].includes(V.next_action) && V.payment.total_sen > 0 && !V.payment.due_sen && b.status.guest !== 'checked_out' && V.booking.checkin_date > SH.todayMyt() ? confirmedHtml(na, target) : `<section class="next ${okNa ? 'ok' : ''}" aria-live="polite">${after ? '' : `<small class="nx-e">${esc(t.checkin)} · ${esc(dfmt(b.checkin_date))} · ${esc(SH.t(b.checkin_time))}</small>`}<h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>${trackerHtml()}${payChip()}
       ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}${todoHtml()}</section>`}
     ${myInfoHtml()}
     ${updatesHtml()}
