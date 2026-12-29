@@ -578,7 +578,10 @@ function wireSwipe(btn, form) {
 }
 const gurl = (p) => `/api/g/${encodeURIComponent(token)}/${p}`;
 const relTime = (iso) => iso ? new Date(iso).toLocaleString(lang === 'ms' ? 'ms-MY' : 'en-GB', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
-const L = (x) => x == null ? '' : typeof x === 'string' ? x : (x[lang] || x.en || '');
+const L0 = (x) => x == null ? '' : typeof x === 'string' ? x : (x[lang] || x.en || '');
+// Guide text may say {unit}: the mailbox number (same as the unit number), shown only once access is released.
+const unitNo = () => { const a = V && V.access; const i = a && a.status === 'released' && (a.items || []).find(x => x.k === 'mailbox_id'); return i ? i.value : ''; };
+const L = (x) => { const v = L0(x); return v.includes('{unit}') ? v.replace(/\{unit\}/g, unitNo() || (lang === 'ms' ? 'nombor sama dengan mailbox' : 'same number as the mailbox')) : v; };
 const dfmt = (iso, o = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(iso + 'T00:00:00Z').toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-GB', { ...o, timeZone: 'UTC' });
 
 async function load() {

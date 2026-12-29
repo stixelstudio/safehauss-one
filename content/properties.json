@@ -2966,6 +2966,10 @@
    {
     "en": "Tap card first, then press 10",
     "ms": "Tap kad dahulu, kemudian tekan 10"
+   },
+   {
+    "en": "Level 10: exit the lift, turn LEFT to your unit: {unit}",
+    "ms": "Tingkat 10: keluar lif, belok KIRI ke unit anda: {unit}"
    }
   ],
   "checkinSteps": [
@@ -3032,6 +3036,16 @@
     "d": {
      "en": "In the lift, tap the access card on the reader FIRST. After it beeps, press Level 10.",
      "ms": "Dalam lif, tap kad akses pada reader DAHULU. Selepas dikesan, tekan Tingkat 10."
+    }
+   },
+   {
+    "t": {
+     "en": "Level 10 · turn LEFT",
+     "ms": "Tingkat 10 · belok KIRI"
+    },
+    "d": {
+     "en": "Walk out of the lift at Level 10, turn LEFT and find your unit: {unit}.",
+     "ms": "Keluar lif di Tingkat 10, belok KIRI dan cari unit anda: {unit}."
     }
    },
    {
