@@ -288,7 +288,7 @@ const RVX = {
     kq1t: 'Directions', kq2t: 'Arrival time', kq2: 'When will you arrive?', kq2s: 'So your host knows when to expect you.', kq3t: 'House rules', kq3: 'House rules', kq3s: 'Please read and agree before you arrive.',
     pq1t: 'Amount', pq2t: 'How to pay', pq3t: 'Upload receipt',
     wz_guard: 'At the guard house', wz_guard_s: 'Show your visitor QR / give the guest name', wz_park_s: 'Follow the parking guide in the app', aq3q: 'QR to enter', aq3qs: 'Appears here once your host adds it.', wz_key_t: 'Remember: access card', wz_key_s: 'Collect it from the mailbox. Keep it with you for your whole stay.',
-    tr: ['Booked', 'Arrival', 'Paid', 'Check-in', 'Checkout'], my_h: '📌 My info (tap to read again)',
+    tr: ['Booked', 'Arrival', 'Paid', 'Check-in', 'Checkout'], my_h: '📌 Quick links',
     my_car: 'Car', my_nocar: 'No car', my_map: 'Map & directions', my_qr: 'Visitor QR / parking', my_qr_ok: 'ready', my_qr_wait: 'waiting', my_pay: 'Payment & receipts', my_paid: 'fully paid', my_due: '{rm} to pay', my_codes: 'Access codes', my_rules: 'House rules', my_todo: 'not yet',
     kb_h: 'Carry your access card everywhere', kb_p: 'Without it the lifts and facilities cannot be used',
     ap_tag: 'SAFEHAUSS KAJANG 2 · MUST READ', ap_h: 'Access card = your key 💳', ap_sub: 'For a smooth stay',
@@ -343,7 +343,7 @@ const RVX = {
     kq1t: 'Arah', kq2t: 'Masa tiba', kq2: 'Bila anda sampai?', kq2s: 'Supaya host tahu bila menjangka anda.', kq3t: 'Peraturan', kq3: 'Peraturan rumah', kq3s: 'Sila baca dan setuju sebelum tiba.',
     pq1t: 'Jumlah', pq2t: 'Cara bayar', pq3t: 'Muat naik resit',
     wz_guard: 'Di pondok pengawal', wz_guard_s: 'Tunjuk QR pelawat / sebut nama tetamu', wz_park_s: 'Ikut panduan parking dalam app', aq3q: 'QR untuk masuk', aq3qs: 'Muncul di sini bila host sudah letak.', wz_key_t: 'Ingat: kad akses', wz_key_s: 'Ambil dari peti surat. Simpan bersama anda sepanjang menginap.',
-    tr: ['Tempah', 'Ketibaan', 'Bayar', 'Check-in', 'Checkout'], my_h: '📌 Info saya (tekan untuk baca semula)',
+    tr: ['Tempah', 'Ketibaan', 'Bayar', 'Check-in', 'Checkout'], my_h: '📌 Pautan pantas',
     my_car: 'Kereta', my_nocar: 'Tiada kereta', my_map: 'Peta & arah', my_qr: 'QR pelawat / parking', my_qr_ok: 'sedia', my_qr_wait: 'menunggu', my_pay: 'Bayaran & resit', my_paid: 'dibayar penuh', my_due: '{rm} perlu dibayar', my_codes: 'Kod akses', my_rules: 'Peraturan rumah', my_todo: 'belum',
     kb_h: 'Bawa kad akses ke mana-mana', kb_p: 'Tanpa kad, lif dan fasiliti tidak boleh diguna',
     ap_tag: 'SAFEHAUSS KAJANG 2 · WAJIB BACA', ap_h: 'Kad akses = kunci anda 💳', ap_sub: 'Untuk penginapan yang lancar',
@@ -487,17 +487,17 @@ function chgName(l) { const t = T(); return l.kind === 'accommodation' || l.desc
 function myInfoHtml() {
   const b = V.booking, t = RT(), p = V.payment, a = V.arrival, ac = V.access || {};
   if (b.status.booking !== 'confirmed' || b.status.guest === 'checked_out') return '';
-  const row = (ic, label, val, go, ok) => `<button type="button" class="my-r" data-go="${go}"><span class="my-i" aria-hidden="true">${ic}</span><span class="my-t"><b>${esc(label)}</b>${val ? ` · ${esc(val)}` : ''}</span><span class="my-s ${ok ? 'ok' : ''}" aria-hidden="true">${ok ? '✓ ' : ''}›</span></button>`;
+  const row = (ic, label, val, go, ok) => `<button type="button" class="my-r" data-go="${go}"><span class="my-i" aria-hidden="true">${ic}</span><span class="my-t"><b>${esc(label)}</b>${val ? `<small>${esc(val)}</small>` : ''}</span><span class="my-s ${ok ? 'ok' : ''}" aria-hidden="true">${ok ? '✓' : '›'}</span></button>`;
   const car = a ? ((a.vehicles || [])[0] || {}).plate || (a.transport === 'car' ? '' : t.my_nocar) : t.my_todo;
   let h = '';
   if (isKj()) h += row('🚗', t.my_car, car, 'arrival', !!a);
-  h += row('🗺️', t.my_map, 'Waze / Google Maps', isKj() ? 'loc' : 'arrival', false);
+  h += row('🗺️', t.my_map, '', isKj() ? 'loc' : 'arrival', false);
   const started = SH.todayMyt() >= b.checkin_date;
   if (V.visitor_qr && b.status.guest !== 'checked_in' && SH.todayMyt() < b.checkout_date) h += row('🅿️', t.my_qr, V.visitor_qr.available ? t.my_qr_ok : t.my_qr_wait, 'in', V.visitor_qr.available);
   if (p.total_sen > 0) h += row('💳', t.my_pay, p.due_sen ? t.my_due.replace('{rm}', rm(p.due_sen)) : t.my_paid, 'pay', !p.due_sen);
   h += row('🔑', t.my_codes, '', 'in', ac.status === 'released');
   h += row('📋', t.my_rules, '', 'rules', !!b.rules_agreed);
-  return `<div class="secs"><div class="my"><h3>${esc(t.my_h)}</h3>${h}</div>${isKj() && started ? keyBandHtml() : ''}</div>`;
+  return `<div class="secs"><div class="my my-g"><h3>${esc(t.my_h)}</h3>${h}</div>${isKj() && started ? keyBandHtml() : ''}</div>`;
 }
 function keyBandHtml() { const t = RT(); return `<div class="keyb"><span class="kb-i" aria-hidden="true">💳</span><div><b>${esc(t.kb_h)}</b><span>${esc(t.kb_p)}</span></div></div>`; }
 function accessPosterHtml() {
@@ -598,6 +598,7 @@ function sec(id, ic, title, body, extra = '') {
 }
 // ---------- the stay as 4 stages, left → right ----------
 const STAGES = ['before', 'arrive', 'stay', 'out'];
+const STG_IC = ['🧾', '🚗', '🛏️', '🧳'];
 let stage = null, autoStageWas = null;
 function autoStage() {
   const b = V.booking, na = V.next_action, today = SH.todayMyt();
@@ -615,13 +616,13 @@ function stageDone(k) {
 }
 function stagesHtml(pages) {
   const t = T(), cur = stage, ci = STAGES.indexOf(cur);
-  const bar = `<nav class="stg" aria-label="${esc(t.stg_nav)}"><div class="stg-line"><i data-w="${ci}"></i></div><div class="stg-tabs" role="tablist">${STAGES.map((k, i) => {
+  const bar = `<nav class="stg" aria-label="${esc(t.stg_nav)}"><div class="stg-tabs" role="tablist">${STAGES.map((k, i) => {
     const done = stageDone(k), on = k === cur;
     const need = !done && k === autoStage() && todoItems(k).some(x => x.st === 'todo');
-    return `<button type="button" role="tab" class="stg-t ${on ? 'on' : ''} ${done ? 'done' : ''} ${need ? 'need' : ''}" id="tab-${k}" aria-selected="${on}" aria-controls="st-${k}" data-stg="${k}"><span class="stg-dot">${done ? '✓' : i + 1}${need ? `<i class="stg-need" aria-label="${esc(t.td_st_todo)}"></i>` : ''}</span><span class="stg-l">${esc(t['stg_' + k])}</span></button>`;
+    return `<button type="button" role="tab" class="stg-t ${on ? 'on' : ''} ${done ? 'done' : ''} ${need ? 'need' : ''}" id="tab-${k}" aria-selected="${on}" aria-controls="st-${k}" data-stg="${k}"><span class="stg-dot" aria-hidden="true">${STG_IC[i]}${need ? `<i class="stg-need" aria-label="${esc(t.td_st_todo)}"></i>` : ''}</span><span class="stg-l">${esc(t['stg_' + k])}</span></button>`;
   }).join('')}</div></nav>`;
   const body = STAGES.map((k, i) => `<div class="stg-p" role="tabpanel" id="st-${k}" aria-labelledby="tab-${k}" ${k === cur ? '' : 'hidden'}>
-    <div class="stg-head"><small>${esc(t.stg_of.replace('{n}', i + 1))}</small><h2>${esc(t['stg_' + k + '_h'])}</h2><p class="muted">${esc(t['stg_' + k + '_p'])}</p></div>
+    <div class="stg-head"><h2>${esc(t['stg_' + k + '_h'])}</h2><p class="muted">${esc(t['stg_' + k + '_p'])}</p></div>
     <div class="secs">${pages[k] || `<div class="note info small">${esc(t.after_note)}</div>`}</div>
     <div class="stg-nav">${i ? `<button type="button" class="btn btn-line" data-stg="${STAGES[i - 1]}">‹ ${esc(t['stg_' + STAGES[i - 1]])}</button>` : '<span></span>'}${i < 3 ? `<button type="button" class="btn btn-primary" data-stg="${STAGES[i + 1]}">${esc(t.stg_next)}: ${esc(t['stg_' + STAGES[i + 1]])} ›</button>` : ''}</div></div>`).join('');
   return bar + `<div class="stg-pages">${body}</div>`;

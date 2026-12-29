@@ -1430,3 +1430,18 @@ body.host { background: #FAF7F2; }
 .kc-pick .kc-me b { font-size: 1.15rem; }
 .kc-pick .kc-no { opacity: .6; }
 .kc-pick .kc-no b { text-decoration: line-through; }
+
+/* A3: one progress (next-step tracker); stage bar = section tabs; quick links as compact tiles */
+.stg-tabs { gap: .35rem; }
+.stg-t { grid-auto-flow: row; padding: .45rem .2rem; border-radius: 14px; border: 1px solid var(--line); background: #fff; min-height: 0; }
+.stg-t .stg-dot { width: auto; height: auto; border: 0; background: none; box-shadow: none; font-size: 1.15rem; line-height: 1; }
+.stg-t.done .stg-dot, .stg-t.on .stg-dot { background: none; border: 0; box-shadow: none; color: inherit; }
+.stg-t.on { background: var(--mocha-900); border-color: var(--mocha-900); }
+.stg-t.on .stg-l { color: var(--paper); }
+.stg-need { top: -6px; right: -9px; }
+.my-g { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.my-g h3 { grid-column: 1 / -1; }
+.my-g .my-r { padding: .55rem .6rem; gap: .45rem; border-radius: 14px; font-size: .85rem; min-height: 52px; }
+.my-g .my-t { min-width: 0; line-height: 1.2; }
+.my-g .my-t b { display: block; }
+.my-g .my-t small { display: block; color: #6B5F57; font-size: .75rem; }
