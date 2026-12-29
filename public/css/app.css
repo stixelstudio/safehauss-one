@@ -1419,3 +1419,14 @@ body.host { background: #FAF7F2; }
 .kc-ph2 { display: grid; gap: .7rem; }
 .kc-f { margin: 0; }
 .kc-f figcaption { margin-top: .3rem; font-size: .85rem; font-weight: 700; }
+.kc-mb { display: flex; flex-direction: column; gap: .15rem; padding: .7rem .9rem; border-radius: 14px; background: #fff; border: 2px solid #2F5D4E; }
+.kc-mb span { font-weight: 800; color: #2F5D4E; }
+.kc-mb b { font-size: 1.6rem; letter-spacing: .06em; }
+.kc-steps { margin: 0; padding-left: 1.25rem; display: grid; gap: .55rem; }
+.kc-pick { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .4rem; }
+.kc-pick li { display: flex; align-items: center; gap: .55rem; padding: .5rem .7rem; border-radius: 12px; border: 1px solid #E5DCCB; background: #fff; }
+.kc-pick li small { margin-left: auto; font-weight: 800; }
+.kc-pick .kc-me { background: #2F5D4E; border-color: #2F5D4E; color: #fff; }
+.kc-pick .kc-me b { font-size: 1.15rem; }
+.kc-pick .kc-no { opacity: .6; }
+.kc-pick .kc-no b { text-decoration: line-through; }

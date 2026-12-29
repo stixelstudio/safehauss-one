@@ -277,7 +277,9 @@ const RVX = {
     ci2kt: 'Overview', ci2k: 'Before you go up', ci2ks: 'A quick look at the way in.',
     ci3t: 'To the unit', ci3: 'Follow these steps', ci3s: 'From the car park to your door. Tap a photo to zoom.',
     kc_h: 'Your access card', kc_in: 'The mailbox has 3 cards. Take ONLY the card labelled {card}, with its keys. Leave {others} inside.', kc_out: 'Put the {card} card and ALL its keys back in the mailbox.',
-    kc_yours: '← your card', kc_mb: 'Open the mailbox', kc_cd: 'Which card to take',
+    kc_yours: '← your card', kc_mbx: 'Your mailbox', kc_mbx_none: 'Same number as your unit (Tower A · Level 10)',
+    kc_s1: 'Open mailbox {mb} with the PIN above.', kc_s1n: 'Open your mailbox with the PIN above.', kc_s2: 'Inside the box there are 3 cards. Choose THIS card:',
+    kc_take: 'TAKE', kc_leave: 'Do not take', kc_s3: 'Take ONE card only, with its keys. Do not take two. Close the mailbox again.', kc_mb: 'Open the mailbox', kc_cd: 'Which card to take',
     ci_ready: 'ready', ci_k1: 'Carry the card: Parking L5, L8, Facilities L6, Rooftop L27', ci_k2: 'Always lock the door', ci_k3: 'Checkout: car down first (L5 → L1), then card to the Block B mailbox', ci_k4: 'Watch children at the pool & playground', ci_full: 'Read the full poster', ci_rd: 'Read more', ci_gn: 'Next photo', ci_gall: 'All steps seen', ci_att: 'ATTENTION · read before you go up', ci_xv: 'Watch: after taking the key from the Block B mailbox, move your car from Visitor parking to Resident parking Level 5', ci_zoom: 'Tap: step-by-step photos', tut_h: 'Watch first', tut_steps: 'Photo steps', tut_more: 'More videos', wz_photo: 'Entrance to look for', ci_later: 'opens on check-in day', ci_steps: '{n} photo steps', ci_vid: 'Watch the full video', ci_more: 'Access card = your key (read)',
     wz_step: 'Step {n} of {m}', wz_next: 'Next', wz_back: 'Back', wz_need: 'Please complete this step first',
     aq1t: 'Your car', aq1: 'Which car are you bringing?', aq1s: 'For the guard house. You can change it later.',
@@ -330,7 +332,9 @@ const RVX = {
     ci2kt: 'Ringkasan', ci2k: 'Sebelum naik', ci2ks: 'Gambaran ringkas jalan masuk.',
     ci3t: 'Ke unit', ci3: 'Ikut langkah ini', ci3s: 'Dari parking ke pintu rumah. Tekan gambar untuk besarkan.',
     kc_h: 'Kad akses anda', kc_in: 'Dalam mailbox ada 3 kad. Ambil kad berlabel {card} SAHAJA, berserta kuncinya. Tinggalkan {others} di dalam.', kc_out: 'Masukkan semula kad {card} dan SEMUA kuncinya ke dalam mailbox.',
-    kc_yours: '← kad anda', kc_mb: 'Cara buka mailbox', kc_cd: 'Kad mana perlu diambil',
+    kc_yours: '← kad anda', kc_mbx: 'Mailbox anda', kc_mbx_none: 'Nombor sama dengan nombor unit anda (Tower A · Tingkat 10)',
+    kc_s1: 'Buka mailbox {mb} dengan PIN di atas.', kc_s1n: 'Buka mailbox anda dengan PIN di atas.', kc_s2: 'Dalam kotak ada 3 kad. Sila pilih kad INI:',
+    kc_take: 'AMBIL', kc_leave: 'Jangan ambil', kc_s3: 'Ambil SATU kad sahaja, berserta kuncinya. Jangan ambil dua. Tutup semula mailbox.', kc_mb: 'Cara buka mailbox', kc_cd: 'Kad mana perlu diambil',
     ci_ready: 'sedia', ci_k1: 'Bawa kad: Parking Tingkat 5, 8, Fasiliti L6, Rooftop L27', ci_k2: 'Sentiasa kunci pintu', ci_k3: 'Checkout: kereta turun dulu (Tingkat 5 → 1), baru kad ke peti surat Blok B', ci_k4: 'Awasi anak di kolam & taman permainan', ci_full: 'Baca poster penuh', ci_rd: 'Baca lagi', ci_gn: 'Gambar seterusnya', ci_gall: 'Semua langkah dilihat', ci_att: 'PERHATIAN · baca sebelum naik', ci_xv: 'Tonton: selepas ambil kunci di peti surat Blok B, alih kereta dari parking Visitor ke parking Resident Tingkat 5', ci_zoom: 'Tekan: gambar langkah demi langkah', tut_h: 'Tonton dulu', tut_steps: 'Langkah bergambar', tut_more: 'Video lain', wz_photo: 'Pintu masuk yang dicari', ci_later: 'dibuka pada hari check-in', ci_steps: '{n} langkah bergambar', ci_vid: 'Tonton video penuh', ci_more: 'Kad akses = kunci anda (baca)',
     wz_step: 'Langkah {n} daripada {m}', wz_next: 'Seterusnya', wz_back: 'Balik', wz_need: 'Sila lengkapkan langkah ini dahulu',
     aq1t: 'Kereta anda', aq1: 'Kereta yang anda bawa?', aq1s: 'Untuk pondok pengawal. Boleh ubah kemudian.',
@@ -1174,11 +1178,20 @@ function kkCardHtml(where = 'in') {
   const c = V.content, R = RT(), my = myCard();
   if (!my) return '';
   const st = c.checkinSteps || [], mb = st.find(s => s.img && /mailbox/i.test((s.t || {}).en || '')), cd = st.find(s => s.card && s.img);
-  const others = Object.values(c.cards).map(x => x.card).filter(x => x !== my.card).join(' & ');
   const ph = (s, cap) => s ? `<figure class="kc-f"><button type="button" class="gs-img" data-zoom="${esc(s.img)}" data-cap="${esc(cap)}"><img src="${esc(s.img)}" alt="${esc(cap)}" loading="lazy" width="1280" height="960"><span class="gs-zoom">🔍 ${esc(R.ci_zoom)}</span></button><figcaption>${esc(cap)}</figcaption></figure>` : '';
-  return `<div class="kcard stack"><p class="kc-k">${esc(R.kc_h)}</p><div class="kc-tag"><span aria-hidden="true">🏷️</span><b>${esc(my.card)}</b><small>${esc(L(my.label))}</small></div>
-    <p class="small">${esc((where === 'out' ? R.kc_out : R.kc_in).replace('{card}', my.card).replace('{others}', others))}</p>
-    ${where === 'in' ? `<div class="kc-ph2">${ph(mb, R.kc_mb)}${ph(cd, R.kc_cd)}</div>` : ''}</div>`;
+  if (where === 'out') return `<div class="kcard stack"><p class="kc-k">${esc(R.kc_h)}</p><div class="kc-tag"><span aria-hidden="true">🏷️</span><b>${esc(my.card)}</b><small>${esc(L(my.label))}</small></div>
+    <p class="small">${esc(R.kc_out.replace('{card}', my.card))}</p></div>`;
+  const a = V.access, rel = a && a.status === 'released', mbi = rel && (a.items || []).find(i => i.k === 'mailbox_id'), mbv = mbi && mbi.value;
+  const all = Object.values(c.cards);
+  return `<div class="kcard stack">
+    ${rel ? `<div class="kc-mb"><span>📬 ${esc(R.kc_mbx)}</span>${mbv ? `<b class="mono">${esc(mbv)}</b>` : `<small>${esc(R.kc_mbx_none)}</small>`}</div>` : ''}
+    <ol class="kc-steps">
+      <li>${esc(mbv ? R.kc_s1.replace('{mb}', mbv) : R.kc_s1n)}</li>
+      <li>${esc(R.kc_s2)}
+        <ul class="kc-pick">${all.map(x => { const me = x.card === my.card; return `<li class="${me ? 'kc-me' : 'kc-no'}"><span class="kc-ic" aria-hidden="true">${me ? '✅' : '✕'}</span><b>${esc(x.card)}</b><small>${esc(me ? R.kc_take : R.kc_leave)}</small></li>`; }).join('')}</ul></li>
+      <li><b>${esc(R.kc_s3)}</b></li>
+    </ol>
+    <div class="kc-ph2">${ph(mb, R.kc_mb)}${ph(cd, R.kc_cd)}</div></div>`;
 }
 const cardTag = (s) => { const my = s.card && myCard(); return my ? `<div class="kc-tag sm"><span aria-hidden="true">🏷️</span><b>${esc(my.card)}</b><small>${esc(RT().kc_yours)}</small></div>` : ''; };
 function checkinHtml() {

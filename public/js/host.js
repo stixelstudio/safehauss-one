@@ -1566,6 +1566,7 @@ async function secretsForm(pid) {
   const sh = sheet(`Access codes · ${pid === 'kajang2' ? 'Kajang 2' : 'Sutera Bay KK'}`, `<form id="sf" class="stack">
     ${S.staging ? '<div class="note warn small"><b>Staging:</b> use made-up demo codes only.</div>' : ''}
     ${pid === 'suterabay' ? '<p class="small muted">One mailbox PIN for Room 1, Room 2 and Entire Home. The rooms use manual keys kept in the mailbox.</p>' : ''}
+    ${pid === 'suterabay' && !(r.items.find(x => x.k === 'mailbox_id') || {}).value ? '<div class="note warn small">Mailbox number is empty: guests only see the PIN and may not know which mailbox to open.</div>' : ''}
     ${r.items.map((x, i) => `<label class="f">${esc(x.label)}<input name="v${i}" value="${esc(x.value)}" autocomplete="off" spellcheck="false" class="mono"></label>`).join('')}
     <div class="err hidden" id="serr" role="alert"></div><button class="btn btn-primary" type="submit">Save codes</button>
     <p class="small muted">Remember to change the real lock too when you rotate a code.</p></form>`);
