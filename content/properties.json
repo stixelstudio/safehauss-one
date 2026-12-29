@@ -2819,6 +2819,10 @@
     "hero": "assets/photos/kk-exterior-1.jpg"
    }
   },
+  "lockTip": {
+   "en": "Lock YOUR room door every time you go in or out, and before you sleep — the main entrance is shared. Lock the main door too. Room 2: once its door closes from the outside it can stay locked, so always carry the Room 2 key and open it with the key.",
+   "ms": "Kunci pintu BILIK anda setiap kali masuk atau keluar, dan sebelum tidur — pintu utama dikongsi. Kunci pintu utama juga. Room 2: bila pintu ditutup dari luar ia boleh terus berkunci, jadi sentiasa bawa kunci Room 2 dan buka dengan kunci."
+  },
   "dualKey": {
    "en": "Dual-key home: Room 1 and Room 2 share one main entrance, but each has its own door. There is no internal connecting door. Stay only within your booked space.",
    "ms": "Rumah dual-key: Room 1 dan Room 2 berkongsi pintu masuk utama, tetapi setiap satu ada pintu sendiri. Tiada pintu dalaman yang menyambung. Gunakan ruang yang ditempah sahaja."
@@ -2992,8 +2996,8 @@
      "ms": "Buka mailbox anda"
     },
     "d": {
-     "en": "Find your mailbox label. Enter the PIN slowly, one digit at a time → press OK → turn the knob.",
-     "ms": "Cari label mailbox anda. Masukkan PIN perlahan-lahan, satu demi satu → tekan OK → pusing tombol."
+     "en": "Find your mailbox label. Enter the PIN slowly, one digit at a time → press OK → turn the knob. Not opening? Wait 5 seconds and try again even more slowly — wait for the beep after each digit. Still stuck? WhatsApp the host — do not force the knob.",
+     "ms": "Cari label mailbox anda. Masukkan PIN perlahan-lahan, satu demi satu → tekan OK → pusing tombol. Tak terbuka? Tunggu 5 saat dan cuba lagi dengan lebih perlahan — tunggu bunyi selepas setiap nombor. Masih tak boleh? WhatsApp host — jangan paksa tombol."
     },
     "img": "assets/guide/kk-step2-mailbox.jpg"
    },
@@ -3036,8 +3040,8 @@
      "ms": "Masuk ruang yang ditempah sahaja"
     },
     "d": {
-     "en": "Find your unit door on Level 10 and use the keys provided. Room 1 → Room 1 only. Room 2 → Room 2 only. Entire Home → both spaces.",
-     "ms": "Cari pintu unit di Tingkat 10 dan guna kunci yang dibekalkan. Room 1 → Room 1 sahaja. Room 2 → Room 2 sahaja. Seluruh Rumah → kedua-dua ruang."
+     "en": "Find your unit door on Level 10 and use the keys provided. Room 1 → Room 1 only. Room 2 → Room 2 only. Entire Home → both spaces. Once inside, LOCK your room door — the main entrance is shared.",
+     "ms": "Cari pintu unit di Tingkat 10 dan guna kunci yang dibekalkan. Room 1 → Room 1 sahaja. Room 2 → Room 2 sahaja. Seluruh Rumah → kedua-dua ruang. Selepas masuk, KUNCI pintu bilik anda — pintu utama dikongsi."
     }
    }
   ],
