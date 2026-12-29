@@ -2748,8 +2748,8 @@
      "ms": "Sampah"
     },
     "d": {
-     "en": "Tie bags; nothing left in the corridor.",
-     "ms": "Ikat beg sampah; jangan tinggal di koridor."
+     "en": "Tie bags tightly — no tears or leaks. For now, put wet or large rubbish just outside your unit door, or in the bin in front of the lift. Building housekeeping will collect it.",
+     "ms": "Ikat beg dengan ketat dan kemas — jangan koyak atau bocor. Buat masa ini, sampah basah atau banyak boleh diletak di luar pintu unit, atau di tong sampah di hadapan lif. Housekeeping bangunan akan kutip."
     }
    }
   ],
@@ -3069,8 +3069,8 @@
     "ms": "Periksa katil, almari, bilik air, pengecas dan dapur — tiada barang tertinggal."
    },
    {
-    "en": "Wash dishes/cookware, tie rubbish and dispose of it in the permitted area (not the corridor).",
-    "ms": "Basuh pinggan/peralatan, ikat sampah dan buang di tempat dibenarkan (bukan koridor)."
+    "en": "Wash dishes/cookware. Tie rubbish tightly (no tears or leaks) and leave it outside your unit door or in the bin in front of the lift.",
+    "ms": "Basuh pinggan/peralatan. Ikat sampah dengan ketat (jangan koyak atau bocor) dan letak di luar pintu unit atau di tong sampah di hadapan lif."
    },
    {
     "en": "Switch off lights, aircond, taps and appliances. Close windows and lock doors.",
@@ -3132,8 +3132,8 @@
    },
    {
     "ic": "trash",
-    "en": "Tie rubbish; nothing left in the corridor",
-    "ms": "Ikat sampah; jangan tinggal di koridor"
+    "en": "Tie rubbish tightly — no tears or leaks",
+    "ms": "Ikat sampah dengan ketat — jangan koyak atau bocor"
    },
    {
     "ic": "key",
@@ -3161,8 +3161,8 @@
   "checkoutMust": [
    {
     "e": "🗑️",
-    "en": "Tie ALL rubbish and dispose of it in the permitted area — never in the corridor.",
-    "ms": "Ikat SEMUA sampah dan buang di kawasan yang dibenarkan — jangan di koridor."
+    "en": "Tie ALL rubbish tightly (no tears or leaks). Leave it just outside your unit door or in the bin in front of the lift — building housekeeping will collect it.",
+    "ms": "Ikat SEMUA sampah dengan ketat (jangan koyak atau bocor). Letak di luar pintu unit atau di tong sampah di hadapan lif — housekeeping bangunan akan kutip."
    },
    {
     "e": "🍽️",
@@ -3309,8 +3309,8 @@
       "ms": "Sisa & bungkusan makanan"
      },
      "d": {
-      "en": "Tie ALL food waste, drinks and takeaway bags and throw them in the building rubbish area. Do not keep them in the room overnight or leave them in the corridor — ants and smells come quickly.",
-      "ms": "Ikat SEMUA sisa makanan, minuman dan bungkusan takeaway dan buang di tempat sampah bangunan. Jangan simpan dalam bilik semalaman atau tinggal di koridor — cepat bersemut dan berbau."
+      "en": "Tie ALL food waste, drinks and takeaway bags tightly — no tears or leaks. Put them outside your unit door or in the bin in front of the lift; do not keep them in the room overnight — ants and smells come quickly.",
+      "ms": "Ikat SEMUA sisa makanan, minuman dan bungkusan takeaway dengan ketat — jangan koyak atau bocor. Letak di luar pintu unit atau di tong sampah di hadapan lif; jangan simpan dalam bilik semalaman — cepat bersemut dan berbau."
      }
     },
     {
