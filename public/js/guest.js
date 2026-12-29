@@ -276,6 +276,8 @@ const RVX = {
     ci2t: 'QR & parking', ci2: 'Enter & park', ci2s: 'Show the form at the guard house, park at VISITOR.',
     ci2kt: 'Overview', ci2k: 'Before you go up', ci2ks: 'A quick look at the way in.',
     ci3t: 'To the unit', ci3: 'Follow these steps', ci3s: 'From the car park to your door. Tap a photo to zoom.',
+    kc_h: 'Your access card', kc_in: 'The mailbox has 3 cards. Take ONLY the card labelled {card}, with its keys. Leave {others} inside.', kc_out: 'Put the {card} card and ALL its keys back in the mailbox.',
+    kc_yours: '← your card', kc_mb: 'Open the mailbox', kc_cd: 'Which card to take',
     ci_ready: 'ready', ci_k1: 'Carry the card: Parking L5, L8, Facilities L6, Rooftop L27', ci_k2: 'Always lock the door', ci_k3: 'Checkout: car down first (L5 → L1), then card to the Block B mailbox', ci_k4: 'Watch children at the pool & playground', ci_full: 'Read the full poster', ci_rd: 'Read more', ci_gn: 'Next photo', ci_gall: 'All steps seen', ci_att: 'ATTENTION · read before you go up', ci_xv: 'Watch: after taking the key from the Block B mailbox, move your car from Visitor parking to Resident parking Level 5', ci_zoom: 'Tap: step-by-step photos', tut_h: 'Watch first', tut_steps: 'Photo steps', tut_more: 'More videos', wz_photo: 'Entrance to look for', ci_later: 'opens on check-in day', ci_steps: '{n} photo steps', ci_vid: 'Watch the full video', ci_more: 'Access card = your key (read)',
     wz_step: 'Step {n} of {m}', wz_next: 'Next', wz_back: 'Back', wz_need: 'Please complete this step first',
     aq1t: 'Your car', aq1: 'Which car are you bringing?', aq1s: 'For the guard house. You can change it later.',
@@ -327,6 +329,8 @@ const RVX = {
     ci2t: 'QR & parking', ci2: 'Masuk & parking', ci2s: 'Tunjuk borang di pondok pengawal, parking di VISITOR.',
     ci2kt: 'Ringkasan', ci2k: 'Sebelum naik', ci2ks: 'Gambaran ringkas jalan masuk.',
     ci3t: 'Ke unit', ci3: 'Ikut langkah ini', ci3s: 'Dari parking ke pintu rumah. Tekan gambar untuk besarkan.',
+    kc_h: 'Kad akses anda', kc_in: 'Dalam mailbox ada 3 kad. Ambil kad berlabel {card} SAHAJA, berserta kuncinya. Tinggalkan {others} di dalam.', kc_out: 'Masukkan semula kad {card} dan SEMUA kuncinya ke dalam mailbox.',
+    kc_yours: '← kad anda', kc_mb: 'Cara buka mailbox', kc_cd: 'Kad mana perlu diambil',
     ci_ready: 'sedia', ci_k1: 'Bawa kad: Parking Tingkat 5, 8, Fasiliti L6, Rooftop L27', ci_k2: 'Sentiasa kunci pintu', ci_k3: 'Checkout: kereta turun dulu (Tingkat 5 → 1), baru kad ke peti surat Blok B', ci_k4: 'Awasi anak di kolam & taman permainan', ci_full: 'Baca poster penuh', ci_rd: 'Baca lagi', ci_gn: 'Gambar seterusnya', ci_gall: 'Semua langkah dilihat', ci_att: 'PERHATIAN · baca sebelum naik', ci_xv: 'Tonton: selepas ambil kunci di peti surat Blok B, alih kereta dari parking Visitor ke parking Resident Tingkat 5', ci_zoom: 'Tekan: gambar langkah demi langkah', tut_h: 'Tonton dulu', tut_steps: 'Langkah bergambar', tut_more: 'Video lain', wz_photo: 'Pintu masuk yang dicari', ci_later: 'dibuka pada hari check-in', ci_steps: '{n} langkah bergambar', ci_vid: 'Tonton video penuh', ci_more: 'Kad akses = kunci anda (baca)',
     wz_step: 'Langkah {n} daripada {m}', wz_next: 'Seterusnya', wz_back: 'Balik', wz_need: 'Sila lengkapkan langkah ini dahulu',
     aq1t: 'Kereta anda', aq1: 'Kereta yang anda bawa?', aq1s: 'Untuk pondok pengawal. Boleh ubah kemudian.',
@@ -1064,7 +1068,7 @@ function stepCards(steps, fullVid, key = 'g') {
     const title = L(s.t) || `${t.step_n} ${i + 1}`, main = s.img || s.ig, vid = s.video || fullVid;
     return `<li class="gstep ${i === cur ? 'on' : ''}" data-i="${i}" aria-hidden="${i !== cur}"><div class="gs-h"><span class="num">${i + 1}</span><div><small>${esc(t.stepof.replace('{n}', i + 1).replace('{m}', m))}</small><h3>${esc(title)}</h3></div></div>
       ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="${Math.abs(i - cur) <= 1 ? 'eager' : 'lazy'}" width="1280" height="960"></button>` : ''}
-      ${stepCodes(s)}
+      ${stepCodes(s)}${cardTag(s)}
       ${stepText(L(s.d) || (s.en || s.ms ? L(s) : ''))}
       ${(s.route || []).length ? `<p class="small muted swipe">${esc(t.swipe)}</p>${strip(s.route)}` : ''}
       ${vid ? `<button type="button" class="btn btn-soft btn-sm vbtn" data-vid="${esc(vid)}" data-vt="${esc(title)}">${icon('play')} ${esc(s.video ? t.vid_step : t.vid_full)}</button>` : ''}</li>`;
@@ -1079,7 +1083,7 @@ function stepList(steps, fullVid) {
     const title = L(s.t) || `${t.step_n} ${i + 1}`, main = s.img || s.ig || ((s.route || [])[0] || {}).img, vid = s.video || fullVid;
     return `<li class="gstep" data-i="${i}"><div class="gs-h"><span class="num">${i + 1}</span><div><h3>${esc(title)}</h3></div></div>
       ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="${i < 2 ? 'eager' : 'lazy'}" width="1280" height="960"><span class="gs-zoom">🔍 ${esc(RT().ci_zoom)}</span></button>` : ''}
-      ${stepCodes(s)}${(() => {
+      ${stepCodes(s)}${cardTag(s)}${(() => {
         const txt = L(s.d) || (s.en || s.ms ? L(s) : ''), parts = String(txt).split(/(?<=[.!?])\s+(?=[A-Z0-9(“"])/).map(x => x.trim()).filter(Boolean);
         const rest = parts.slice(1).join(' '), hasMore = rest || (s.route || []).length || vid;
         return `${parts[0] ? stepText(parts[0]) : ''}${hasMore ? `<details class="gs-more"><summary>${esc(RT().ci_rd)}</summary>${rest ? stepText(rest) : ''}
@@ -1164,6 +1168,19 @@ function tutBlock(group, mode, steps, cls = '', stepsMode = '') {
     ${modes.map(pane).join('')}
     ${!stepsMode && steps.length ? `<h3 class="tut-h">📸 ${esc(R.tut_steps)}</h3>${stepList(steps, null)}` : ''}</div>`;
 }
+// Sutera Bay: the one card this booking takes (its own label), with the mailbox and card photos.
+function myCard() { const c = V.content.cards || {}; return c[V.booking.unit_id] || null; }
+function kkCardHtml(where = 'in') {
+  const c = V.content, R = RT(), my = myCard();
+  if (!my) return '';
+  const st = c.checkinSteps || [], mb = st.find(s => s.img && /mailbox/i.test((s.t || {}).en || '')), cd = st.find(s => s.card && s.img);
+  const others = Object.values(c.cards).map(x => x.card).filter(x => x !== my.card).join(' & ');
+  const ph = (s, cap) => s ? `<figure class="kc-f"><button type="button" class="gs-img" data-zoom="${esc(s.img)}" data-cap="${esc(cap)}"><img src="${esc(s.img)}" alt="${esc(cap)}" loading="lazy" width="1280" height="960"><span class="gs-zoom">🔍 ${esc(R.ci_zoom)}</span></button><figcaption>${esc(cap)}</figcaption></figure>` : '';
+  return `<div class="kcard stack"><p class="kc-k">${esc(R.kc_h)}</p><div class="kc-tag"><span aria-hidden="true">🏷️</span><b>${esc(my.card)}</b><small>${esc(L(my.label))}</small></div>
+    <p class="small">${esc((where === 'out' ? R.kc_out : R.kc_in).replace('{card}', my.card).replace('{others}', others))}</p>
+    ${where === 'in' ? `<div class="kc-ph2">${ph(mb, R.kc_mb)}${ph(cd, R.kc_cd)}</div>` : ''}</div>`;
+}
+const cardTag = (s) => { const my = s.card && myCard(); return my ? `<div class="kc-tag sm"><span aria-hidden="true">🏷️</span><b>${esc(my.card)}</b><small>${esc(RT().kc_yours)}</small></div>` : ''; };
 function checkinHtml() {
   // Dashboard: one small card (3 steps + Start). Full screen: one step at a time, like the arrival flow.
   const c = V.content, t = T(), R = RT(), kj = V.booking.property_id === 'kajang2', a = V.access, vq = V.visitor_qr;
@@ -1179,7 +1196,7 @@ function checkinHtml() {
     ${row(2, '🚶', R.ci3t, R.ci_steps.replace('{n}', steps.length), false)}</div>
     <button type="button" class="btn btn-primary btn-block" data-go="in" data-step="0">${esc(R.ci_go)} ›</button></div>`;
   let w = `<div data-ws="0" data-wt="${esc(R.ci1t)}">${q(R.ci1, R.ci1s)}${accessHtml()}
-    ${kj ? `<p class="ci-att" role="note">⚠️ ${esc(R.ci_att)}</p>${accessPosterHtml()}` : ''}</div>`;
+    ${kj ? `<p class="ci-att" role="note">⚠️ ${esc(R.ci_att)}</p>${accessPosterHtml()}` : kkCardHtml('in')}</div>`;
   if (kj) w += `<div data-ws="1" data-wt="${esc(R.ci2t)}">${q(R.ci2, R.ci2s)}${visitorHtml() || `<div class="note info small">${esc(t.td_form_wait)}</div>`}
     ${mode === 'ehailing' && c.ehailing ? `<div class="note info small">${esc(L(c.ehailing))}</div>` : ''}</div>`;
   else w += `<div data-ws="1" data-wt="${esc(R.ci2kt)}">${q(R.ci2k, R.ci2ks)}${(c.checkinSummary || []).length ? `<ul class="ticks boxed">${c.checkinSummary.map(x => `<li>${esc(L(x))}</li>`).join('')}</ul>` : ''}
@@ -1435,7 +1452,7 @@ function outHtml() {
   }
   if ((c.checkoutBefore || []).length) h += `<details class="more"><summary>${esc(t.full_list)} (${c.checkoutBefore.length})</summary><ul class="ticks">${c.checkoutBefore.map(x => `<li>${esc(L(x))}</li>`).join('')}</ul></details>`;
   const ov = c.tutorials.find(v => v.group === 'checkout');
-  if ((c.checkoutRoute || []).length) h += `<h3 class="rh">🔑 ${esc(t.route)}</h3>${ov ? `<div class="fullvid">${videoCard(ov.id, L(ov), ov.poster)}</div>` : ''}${stepCards(c.checkoutRoute.map(x => ({ t: shortTitle(x), d: x, route: x.route, ig: x.ig })), ov && ov.id, 'out')}`;
+  if ((c.checkoutRoute || []).length) h += `<h3 class="rh">🔑 ${esc(t.route)}</h3>${ov ? `<div class="fullvid">${videoCard(ov.id, L(ov), ov.poster)}</div>` : ''}${stepCards(c.checkoutRoute.map(x => ({ t: shortTitle(x), d: x, route: x.route, ig: x.ig, card: x.card })), ov && ov.id, 'out')}`;
   const more = c.tutorials.filter(v => v.group === 'checkout' && (!ov || v.id !== ov.id));
   if (more.length) h += `<div class="stack">${more.map(v => videoCard(v.id, L(v), v.poster)).join('')}</div>`;
   if (!co.done) {
@@ -1468,7 +1485,7 @@ function checkoutForm() {
     [t.co_s2, `<label class="f">${esc(t.ck_photo)}<input type="file" name="key_photo" accept="image/*" capture="environment"></label><p class="small muted">${esc(t.ck_photo_tip)}</p>
     <label class="check"><input type="checkbox" name="nophoto"> <span>${esc(t.ck_nophoto)}</span></label>
     <label class="f hidden" id="conote">${esc(t.ck_note)}<textarea name="exception_note" rows="2"></textarea></label>`]];
-  if (kj && V.checkout.items.includes('key_returned')) steps.splice(1, 1, [RT().kco_s, tutBlock('checkout', V.arrival && V.arrival.transport === 'ehailing' ? 'ehailing' : 'car', (V.content.checkoutRoute || []).map(x => ({ t: shortTitle(x), d: x, route: x.route, ig: x.ig })), 'wz-only', 'car') + kjCheckoutStep() + `<div class="co-ph stack"><b>📸 ${esc(t.co_s2)}</b>${steps[1][1]}</div>`, 'kj']);
+  if (kj && V.checkout.items.includes('key_returned')) steps.splice(1, 1, [RT().kco_s, tutBlock('checkout', V.arrival && V.arrival.transport === 'ehailing' ? 'ehailing' : 'car', (V.content.checkoutRoute || []).map(x => ({ t: shortTitle(x), d: x, route: x.route, ig: x.ig, card: x.card })), 'wz-only', 'car') + kjCheckoutStep() + `<div class="co-ph stack"><b>📸 ${esc(t.co_s2)}</b>${steps[1][1]}</div>`, 'kj']);
   if (askRefund) steps.push([t.co_s3, destForm('co') + `<p class="small muted">${esc(t.rf_later)}</p>`]);
   steps.push([t.co_s4, '<ul class="ticks" id="cosum"></ul>']);
   return `<form id="cof" class="card stack cowiz" novalidate data-n="${steps.length}"><h3>${esc(t.ck_title)}</h3>

@@ -3074,7 +3074,8 @@
    },
    {
     "en": "Return your card and ALL keys for your booking.",
-    "ms": "Pulangkan kad dan SEMUA kunci tempahan anda."
+    "ms": "Pulangkan kad dan SEMUA kunci tempahan anda.",
+    "card": true
    },
    {
     "en": "Take a photo of the card & keys inside the mailbox.",

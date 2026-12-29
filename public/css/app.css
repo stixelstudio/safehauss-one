@@ -1408,3 +1408,14 @@ body.host { background: #FAF7F2; }
 .ps-flt .sw-l { flex: 1 1 100%; white-space: nowrap; }
 .ps-flt .sw-l input { width: 22px; height: 22px; min-height: 0; flex: none; margin: 0; accent-color: var(--ok-fg); }
 .ps-flt select { flex: 1 1 140px; }
+/* Sutera Bay: which access card to take */
+.kcard { margin-top: .9rem; padding: .9rem 1rem; border-radius: 18px; background: #FFF8EC; border: 1px solid #EAD9B8; }
+.kc-k { margin: 0; font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #7A5B2E; }
+.kc-tag { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: .55rem .8rem; border-radius: 12px; background: #2F5D4E; color: #fff; }
+.kc-tag b { font-size: 1.25rem; letter-spacing: .05em; }
+.kc-tag small { opacity: .85; font-weight: 600; }
+.kc-tag.sm { margin: .6rem 0; padding: .4rem .7rem; display: inline-flex; }
+.kc-tag.sm b { font-size: 1rem; }
+.kc-ph2 { display: grid; gap: .7rem; }
+.kc-f { margin: 0; }
+.kc-f figcaption { margin-top: .3rem; font-size: .85rem; font-weight: 700; }

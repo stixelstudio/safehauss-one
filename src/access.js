@@ -18,6 +18,7 @@ const KEYS = {
   ],
   // One mailbox PIN for Room 1, Room 2 and Entire Home; the rooms use manual keys inside the mailbox.
   suterabay: [
+    { k: 'mailbox_id', en: 'Mailbox number', ms: 'Nombor peti surat' },
     { k: 'mailbox_pin', en: 'Mailbox PIN', ms: 'PIN peti surat' },
   ],
 };
