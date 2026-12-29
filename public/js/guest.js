@@ -38,7 +38,7 @@ const TX = {
     na_wait: ['You are all set', 'Explore the home and read the check-in guide any time before you arrive.', 'View gallery'],
     na_checkin: ['Arrival day', 'Follow the self check-in guide step by step.', 'Open check-in guide'],
     na_stay: ['Enjoy your stay', 'House guide, Wi-Fi and help are here whenever you need them.', 'House guide'],
-    na_checkout: ['Checkout day', 'Follow the checkout list before you leave.', 'Checkout list'],
+    na_checkout: ['Checkout day', 'Follow the checkout list before you leave.', 'Checkout list'], co_today: 'Checkout · today · by {time}', pay_btn: 'Pay {rm}', chg_acc: 'Accommodation', chg_dep: 'Refundable security deposit', bank_other: 'Other',
     na_refund_status: ['Thank you for staying', 'Your deposit refund is being processed.', 'See status'],
     na_done: ['Thank you for staying with SafeHauss', 'Your documents remain available here.', 'My documents'],
     na_cancelled: ['This booking was cancelled', 'Contact your host on WhatsApp if this is unexpected.', 'WhatsApp host'],
@@ -79,7 +79,7 @@ const TX = {
     na_wait: ['Semua sudah siap', 'Terokai rumah dan baca panduan check-in bila-bila masa sebelum tiba.', 'Lihat galeri'],
     na_checkin: ['Hari ketibaan', 'Ikut panduan self check-in langkah demi langkah.', 'Buka panduan check-in'],
     na_stay: ['Selamat menginap', 'Panduan rumah, Wi-Fi dan bantuan ada di sini.', 'Panduan rumah'],
-    na_checkout: ['Hari checkout', 'Ikut senarai checkout sebelum keluar.', 'Senarai checkout'],
+    na_checkout: ['Hari checkout', 'Ikut senarai checkout sebelum keluar.', 'Senarai checkout'], co_today: 'Daftar keluar · hari ini · sebelum {time}', pay_btn: 'Bayar {rm}', chg_acc: 'Penginapan', chg_dep: 'Deposit keselamatan (dikembalikan)', bank_other: 'Lain-lain',
     na_refund_status: ['Terima kasih kerana menginap', 'Refund deposit anda sedang diproses.', 'Lihat status'],
     na_done: ['Terima kasih kerana menginap di SafeHauss', 'Dokumen anda masih boleh dilihat di sini.', 'Dokumen saya'],
     na_cancelled: ['Tempahan ini telah dibatalkan', 'Hubungi host di WhatsApp jika ini tidak dijangka.', 'WhatsApp host'],
@@ -288,7 +288,7 @@ const RVX = {
     kq1t: 'Directions', kq2t: 'Arrival time', kq2: 'When will you arrive?', kq2s: 'So your host knows when to expect you.', kq3t: 'House rules', kq3: 'House rules', kq3s: 'Please read and agree before you arrive.',
     pq1t: 'Amount', pq2t: 'How to pay', pq3t: 'Upload receipt',
     wz_guard: 'At the guard house', wz_guard_s: 'Show your visitor QR / give the guest name', wz_park_s: 'Follow the parking guide in the app', aq3q: 'QR to enter', aq3qs: 'Appears here once your host adds it.', wz_key_t: 'Remember: access card', wz_key_s: 'Collect it from the mailbox. Keep it with you for your whole stay.',
-    tr: ['Booked', 'Paid', 'Arrival', 'Check-in', 'Checkout'], my_h: '📌 My info (tap to read again)',
+    tr: ['Booked', 'Arrival', 'Paid', 'Check-in', 'Checkout'], my_h: '📌 My info (tap to read again)',
     my_car: 'Car', my_nocar: 'No car', my_map: 'Map & directions', my_qr: 'Visitor QR / parking', my_qr_ok: 'ready', my_qr_wait: 'waiting', my_pay: 'Payment & receipts', my_paid: 'fully paid', my_due: '{rm} to pay', my_codes: 'Access codes', my_rules: 'House rules', my_todo: 'not yet',
     kb_h: 'Carry your access card everywhere', kb_p: 'Without it the lifts and facilities cannot be used',
     ap_tag: 'SAFEHAUSS KAJANG 2 · MUST READ', ap_h: 'Access card = your key 💳', ap_sub: 'For a smooth stay',
@@ -343,7 +343,7 @@ const RVX = {
     kq1t: 'Arah', kq2t: 'Masa tiba', kq2: 'Bila anda sampai?', kq2s: 'Supaya host tahu bila menjangka anda.', kq3t: 'Peraturan', kq3: 'Peraturan rumah', kq3s: 'Sila baca dan setuju sebelum tiba.',
     pq1t: 'Jumlah', pq2t: 'Cara bayar', pq3t: 'Muat naik resit',
     wz_guard: 'Di pondok pengawal', wz_guard_s: 'Tunjuk QR pelawat / sebut nama tetamu', wz_park_s: 'Ikut panduan parking dalam app', aq3q: 'QR untuk masuk', aq3qs: 'Muncul di sini bila host sudah letak.', wz_key_t: 'Ingat: kad akses', wz_key_s: 'Ambil dari peti surat. Simpan bersama anda sepanjang menginap.',
-    tr: ['Tempah', 'Bayar', 'Ketibaan', 'Check-in', 'Checkout'], my_h: '📌 Info saya (tekan untuk baca semula)',
+    tr: ['Tempah', 'Ketibaan', 'Bayar', 'Check-in', 'Checkout'], my_h: '📌 Info saya (tekan untuk baca semula)',
     my_car: 'Kereta', my_nocar: 'Tiada kereta', my_map: 'Peta & arah', my_qr: 'QR pelawat / parking', my_qr_ok: 'sedia', my_qr_wait: 'menunggu', my_pay: 'Bayaran & resit', my_paid: 'dibayar penuh', my_due: '{rm} perlu dibayar', my_codes: 'Kod akses', my_rules: 'Peraturan rumah', my_todo: 'belum',
     kb_h: 'Bawa kad akses ke mana-mana', kb_p: 'Tanpa kad, lif dan fasiliti tidak boleh diguna',
     ap_tag: 'SAFEHAUSS KAJANG 2 · WAJIB BACA', ap_h: 'Kad akses = kunci anda 💳', ap_sub: 'Untuk penginapan yang lancar',
@@ -472,7 +472,8 @@ function resultSheet(o) {
 const isKj = () => V.booking.property_id === 'kajang2';
 function trackSteps() {
   const b = V.booking, p = V.payment, g = b.status.guest;
-  return [true, !p.due_sen, !!V.arrival && !!b.rules_agreed, g === 'checked_in' || g === 'checked_out', g === 'checked_out'];
+  // same order as the next-step card: arrival details first, then payment
+  return [true, !!V.arrival && !!b.rules_agreed, !p.due_sen, g === 'checked_in' || g === 'checked_out', g === 'checked_out'];
 }
 function trackerHtml() {
   if (['cancelled', 'closed'].includes(V.next_action)) return '';
@@ -481,6 +482,8 @@ function trackerHtml() {
   return `<div class="trk" role="img" aria-label="${esc(t.tr.map((x, i) => `${x}${st[i] ? ' ✓' : ''}`).join(', '))}"><div class="trk-l">${t.tr.map((_, i) => dot(i) + (i < 4 ? `<i class="${st[i + 1] || (st[i] && i + 1 === cur) ? 'd' : ''}"></i>` : '')).join('')}</div>
     <div class="trk-t">${t.tr.map((x, i) => `<span class="${i === cur ? 'c' : ''}">${esc(x)}</span>`).join('')}</div></div>`;
 }
+// Charge names are stored in English; show them in the guest's language.
+function chgName(l) { const t = T(); return l.kind === 'accommodation' || l.description === 'Accommodation' ? t.chg_acc : l.kind === 'deposit' || l.description === 'Refundable security deposit' ? t.chg_dep : l.description; }
 function myInfoHtml() {
   const b = V.booking, t = RT(), p = V.payment, a = V.arrival, ac = V.access || {};
   if (b.status.booking !== 'confirmed' || b.status.guest === 'checked_out') return '';
@@ -489,11 +492,12 @@ function myInfoHtml() {
   let h = '';
   if (isKj()) h += row('🚗', t.my_car, car, 'arrival', !!a);
   h += row('🗺️', t.my_map, 'Waze / Google Maps', isKj() ? 'loc' : 'arrival', false);
-  if (V.visitor_qr) h += row('🅿️', t.my_qr, V.visitor_qr.available ? t.my_qr_ok : t.my_qr_wait, 'in', V.visitor_qr.available);
+  const started = SH.todayMyt() >= b.checkin_date;
+  if (V.visitor_qr && b.status.guest !== 'checked_in' && SH.todayMyt() < b.checkout_date) h += row('🅿️', t.my_qr, V.visitor_qr.available ? t.my_qr_ok : t.my_qr_wait, 'in', V.visitor_qr.available);
   if (p.total_sen > 0) h += row('💳', t.my_pay, p.due_sen ? t.my_due.replace('{rm}', rm(p.due_sen)) : t.my_paid, 'pay', !p.due_sen);
   h += row('🔑', t.my_codes, '', 'in', ac.status === 'released');
   h += row('📋', t.my_rules, '', 'rules', !!b.rules_agreed);
-  return `<div class="secs"><div class="my"><h3>${esc(t.my_h)}</h3>${h}</div>${isKj() ? keyBandHtml() : ''}</div>`;
+  return `<div class="secs"><div class="my"><h3>${esc(t.my_h)}</h3>${h}</div>${isKj() && started ? keyBandHtml() : ''}</div>`;
 }
 function keyBandHtml() { const t = RT(); return `<div class="keyb"><span class="kb-i" aria-hidden="true">💳</span><div><b>${esc(t.kb_h)}</b><span>${esc(t.kb_p)}</span></div></div>`; }
 function accessPosterHtml() {
@@ -789,16 +793,17 @@ function todayHtml(wa) {
 function render() {
   const b = V.booking, t = T(), c = V.content;
   const n = SH.nights(b.checkin_date, b.checkout_date);
-  const na = t['na_' + V.next_action] || t.na_wait;
+  const nxa = V.next_action;
+  const na = nxa === 'pay' && V.payment.due_sen > 0 ? [...(t.na_pay || t.na_wait)].map((x, i) => i === 2 ? t.pay_btn.replace('{rm}', rm(V.payment.due_sen)) : x) : (t['na_' + nxa] || t.na_wait);
   const okNa = ['wait', 'stay', 'done', 'payment_review'].includes(V.next_action);
   const after = b.status.guest === 'checked_out' || ['cancelled', 'closed'].includes(V.next_action); // stay over: guides and codes are gone, refund + receipts stay
-  const target = { arrival: 'arrival', pay: 'pay', payment_review: 'pay', wait: 'gallery', checkin: 'in', stay: 'home', checkout: 'out', refund_status: 'out', refund_details: 'out', done: 'pay' }[V.next_action];
+  const target = { arrival: 'arrival', pay: 'pay', payment_review: 'pay', wait: 'gallery', checkin: 'in', stay: 'home', checkout: 'out', refund_status: 'out', refund_details: 'out', done: 'pay' }[nxa];
   const wa = V.host_whatsapp ? `https://wa.me/${V.host_whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(window.SHWA.guestHello({ name: b.guest_name, ref: b.ref, property_id: b.property_id, property: b.property }, lang))}` : null;
   const today = SH.todayMyt(), early = today < b.checkin_date;
   const timeSec = V.times && V.times.open && !after ? sec('time', 'clock', t.sec_time, timesHtml(), timesPill()) : '';
   const pages = {
     before: `${sec('booking', 'home', t.sec_booking, bookingHtml())}
-      ${b.status.booking === 'confirmed' ? sec('arrival', 'car', t.sec_arrival, arrivalHtml(), V.arrival ? '<span class="pill ok">✓</span>' : '<span class="pill warn">!</span>') : ''}
+      ${b.status.booking === 'confirmed' && !(V.arrival && b.rules_agreed && (b.status.guest === 'checked_in' || today >= b.checkout_date)) ? sec('arrival', 'car', t.sec_arrival, arrivalHtml(), V.arrival ? '<span class="pill ok">✓</span>' : '<span class="pill warn">!</span>') : ''}
       ${sec('pay', 'pay', t.sec_pay, payHtml(), V.payment.due_sen ? `<span class="pill warn">${rm(V.payment.due_sen)}</span>` : '')}
       ${after ? '' : sec('rules', 'rules', t.sec_rules, rulesHtml())}${early ? timeSec : ''}`,
     arrive: after ? '' : `${sec('in', 'key', t.sec_in, checkinHtml())}${sec('loc', 'pin', t.sec_loc, locHtml())}`,
@@ -815,7 +820,7 @@ function render() {
       <div class="st-out"><small><span aria-hidden="true">🧳</span> ${esc(t.checkout)}</small><b>${esc(dfmt(b.checkout_date))}</b><div class="st-t">${esc(t.by)} <strong>${esc(SH.t(b.checkout_time))}</strong></div></div>
       <div class="st-pax"><small><span aria-hidden="true">👥</span> ${esc(t.guests)}</small><b>${b.pax}</b><div class="st-t">🌙 ${n} ${esc(n > 1 ? t.nights : t.night)}</div></div></div>
     ${cdHtml() && !todayMode() ? `<div class="hero-cd">${cdHtml()}</div>` : ''}
-    ${todayMode() === 'full' ? todayHtml(wa) : ['wait', 'arrival', 'checkin'].includes(V.next_action) && V.payment.total_sen > 0 && !V.payment.due_sen && b.status.guest !== 'checked_out' && V.booking.checkin_date > SH.todayMyt() ? confirmedHtml(na, target) : `<section class="next ${okNa ? 'ok' : ''}" aria-live="polite">${after ? '' : `<small class="nx-e">${esc(t.checkin)} · ${esc(dfmt(b.checkin_date))} · ${esc(SH.t(b.checkin_time))}</small>`}<h2>${esc(na[0])}</h2><p>${esc(na[1])}${V.next_action === 'pay' ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>${trackerHtml()}${payChip()}
+    ${todayMode() === 'full' ? todayHtml(wa) : ['wait', 'arrival', 'checkin'].includes(V.next_action) && V.payment.total_sen > 0 && !V.payment.due_sen && b.status.guest !== 'checked_out' && V.booking.checkin_date > SH.todayMyt() ? confirmedHtml(na, target) : `<section class="next ${okNa ? 'ok' : ''}" aria-live="polite">${after ? '' : `<small class="nx-e">${nxa === 'checkout' ? esc(t.co_today.replace('{time}', SH.t(b.checkout_time))) : `${esc(t.checkin)} · ${esc(dfmt(b.checkin_date))} · ${esc(SH.t(b.checkin_time))}`}</small>`}<h2>${esc(na[0])}</h2><p>${esc(na[1])}${nxa === 'pay' && !/\d/.test(na[2]) ? ` <b>${rm(V.payment.due_sen)}</b>` : ''}</p>${trackerHtml()}${payChip()}
       ${['cancelled', 'closed'].includes(V.next_action) ? (wa ? `<a class="btn btn-primary" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${esc(na[2])}</a>` : '') : `<button class="btn btn-primary" data-go="${target}">${esc(na[2])}</button>`}${todoHtml()}</section>`}
     ${todayMode() === 'below' ? todayHtml(wa) : ''}
     ${myInfoHtml()}
@@ -988,7 +993,7 @@ function payHtml() {
     const n = SH.nights(b.checkin_date, b.checkout_date);
     const wz = !!(p.due_sen && p.receiving && !p.under_review);
     if (wz) h += `<div data-ws="0" data-wt="${esc(RT().pq1t)}">`;
-    h += payStatus(p) + `<div class="bill pay-card"><div class="rv-hd">${thumb() ? `<img src="${esc(thumb())}" alt="" width="54" height="54">` : ''}<div><b>${esc(b.unit)}</b><span>${esc(dfmt(b.checkin_date))} – ${esc(dfmt(b.checkout_date))} · ${n} ${esc(n > 1 ? t.nights : t.night)} · ${b.pax} ${esc(t.guests.toLowerCase())}</span></div></div>${p.lines.map(l => `<div class="money-line"><span>${esc(l.description)}</span><span class="mono">${rm(l.amount_sen)}</span></div>`).join('')}
+    h += payStatus(p) + `<div class="bill pay-card"><div class="rv-hd">${thumb() ? `<img src="${esc(thumb())}" alt="" width="54" height="54">` : ''}<div><b>${esc(b.unit)}</b><span>${esc(dfmt(b.checkin_date))} – ${esc(dfmt(b.checkout_date))} · ${n} ${esc(n > 1 ? t.nights : t.night)} · ${b.pax} ${esc(t.guests.toLowerCase())}</span></div></div>${p.lines.map(l => `<div class="money-line"><span>${esc(chgName(l))}</span><span class="mono">${rm(l.amount_sen)}</span></div>`).join('')}
       <div class="money-line total"><span>${esc(t.total)}</span><span class="mono">${rm(p.total_sen)}</span></div>
       ${p.received_sen ? `<div class="money-line"><span>${esc(t.received)}</span><span class="mono">− ${rm(p.received_sen)}</span></div>` : ''}
       <div class="pc-due ${p.due_sen ? '' : 'ok'}"><span>${esc(p.due_sen ? RT().pc_due : RT().pc_done)}</span><b class="mono">${rm(p.due_sen)}</b></div></div>`;
@@ -1073,7 +1078,7 @@ function stepCards(steps, fullVid, key = 'g') {
     return `<li class="gstep ${i === cur ? 'on' : ''}" data-i="${i}" aria-hidden="${i !== cur}"><div class="gs-h"><span class="num">${i + 1}</span><div><small>${esc(t.stepof.replace('{n}', i + 1).replace('{m}', m))}</small><h3>${esc(title)}</h3></div></div>
       ${main ? `<button type="button" class="gs-img" data-zoom="${esc(main)}" data-cap="${esc(title)}"><img src="${esc(main)}" alt="${esc(title)}" loading="${Math.abs(i - cur) <= 1 ? 'eager' : 'lazy'}" width="1280" height="960"></button>` : ''}
       ${stepCodes(s)}${cardTag(s)}
-      ${stepText(L(s.d) || (s.en || s.ms ? L(s) : ''))}
+      ${(() => { const b = L(s.d) || (s.en || s.ms ? L(s) : ''); return sameText(b, title) ? '' : stepText(b); })()}
       ${(s.route || []).length ? `<p class="small muted swipe">${esc(t.swipe)}</p>${strip(s.route)}` : ''}
       ${vid ? `<button type="button" class="btn btn-soft btn-sm vbtn" data-vid="${esc(vid)}" data-vt="${esc(title)}">${icon('play')} ${esc(s.video ? t.vid_step : t.vid_full)}</button>` : ''}</li>`;
   }).join('')}</ol>
@@ -1090,12 +1095,14 @@ function stepList(steps, fullVid) {
       ${stepCodes(s)}${cardTag(s)}${(() => {
         const txt = L(s.d) || (s.en || s.ms ? L(s) : ''), parts = String(txt).split(/(?<=[.!?])\s+(?=[A-Z0-9(“"])/).map(x => x.trim()).filter(Boolean);
         const rest = parts.slice(1).join(' '), hasMore = rest || (s.route || []).length || vid;
-        return `${parts[0] ? stepText(parts[0]) : ''}${hasMore ? `<details class="gs-more"><summary>${esc(RT().ci_rd)}</summary>${rest ? stepText(rest) : ''}
+        return `${parts[0] && !sameText(parts[0], title) ? stepText(parts[0]) : ''}${hasMore ? `<details class="gs-more"><summary>${esc(RT().ci_rd)}</summary>${rest ? stepText(rest) : ''}
           ${(s.route || []).length ? strip(s.route) : ''}
           ${vid ? `<button type="button" class="btn btn-soft btn-sm vbtn" data-vid="${esc(vid)}" data-vt="${esc(title)}">${icon('play')} ${esc(s.video ? t.vid_step : t.vid_full)}</button>` : ''}</details>` : ''}`;
       })()}</li>`;
   }).join('')}</ol><div class="gcar-nav"><button type="button" class="gcar-b" data-gp aria-label="${esc(t.wz_back)}">‹</button><button type="button" class="gcar-b gcar-n" data-gn>${esc(RT().ci_gn)} ›</button></div></div>`;
 }
+// A step whose text only repeats its title shows the title once.
+const sameText = (a, b) => { const n = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); return !!n(a) && n(a) === n(b); };
 // Long step text reads as short lines: one instruction per line, directions (LEFT, RIGHT, B1…) in bold.
 function stepText(txt) {
   const parts = String(txt || '').split(/(?<=[.!?])\s+(?=[A-Z0-9(“"])/).map(x => x.trim()).filter(Boolean);
@@ -1478,7 +1485,7 @@ function destForm(prefix) {
   const t = T(), r = V.refund;
   return `<fieldset class="fs stack" id="${prefix}rf"><legend>${esc(t.rf_title)}</legend><p class="small muted">${esc(t.rf_why)}</p>
     <div class="seg"><label><input type="radio" name="rkind" value="bank" checked><span>${esc(t.rf_bank)}</span></label><label><input type="radio" name="rkind" value="duitnow_qr"><span>${esc(t.rf_qr)}</span></label></div>
-    <div data-rk="bank" class="stack"><label class="f">${esc(t.rf_bankname)}<select name="bank_name"><option value=""></option>${r.banks.map(b => `<option>${esc(b)}</option>`).join('')}</select></label>
+    <div data-rk="bank" class="stack"><label class="f">${esc(t.rf_bankname)}<select name="bank_name"><option value=""></option>${r.banks.map(b => `<option value="${esc(b)}">${esc(b === 'Other' ? T().bank_other : b)}</option>`).join('')}</select></label>
       <label class="f">${esc(t.rf_acct)}<input name="account" inputmode="numeric" autocomplete="off"></label></div>
     <div data-rk="duitnow_qr" class="stack hidden"><label class="f">${esc(t.rf_qrfile)}<input type="file" name="rqr" accept="image/*"></label></div>
     <label class="f">${esc(t.rf_holder)}<input name="holder" autocomplete="name" value="${esc(V.booking.guest_name)}"></label></fieldset>`;
